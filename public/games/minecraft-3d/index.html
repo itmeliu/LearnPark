@@ -1,0 +1,1541 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>⛏️ 我的世界 1.21 无限世界 · 棘巧试炼版</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  html, body { width: 100%; height: 100%; overflow: hidden; background: #0f172a; font-family: "PingFang SC", "Microsoft YaHei", sans-serif; }
+  #glcanvas { display: block; width: 100vw; height: 100vh; cursor: crosshair; }
+
+  #crosshair {
+    position: fixed; left: 50%; top: 50%; width: 20px; height: 20px;
+    transform: translate(-50%, -50%); pointer-events: none; z-index: 10;
+  }
+  #crosshair::before, #crosshair::after {
+    content: ""; position: absolute; background: rgba(255,255,255,0.92);
+    box-shadow: 0 0 2px rgba(0,0,0,0.9);
+  }
+  #crosshair::before { left: 9px; top: 2px; width: 2px; height: 16px; }
+  #crosshair::after { top: 9px; left: 2px; height: 2px; width: 16px; }
+  #mineWrap {
+    position: fixed; left: 50%; top: 50%; transform: translate(-50%, 18px);
+    width: 68px; height: 7px; background: rgba(15,23,42,0.75);
+    border: 1px solid rgba(255,255,255,0.45); border-radius: 99px;
+    overflow: hidden; pointer-events: none; z-index: 11; display: none;
+  }
+  #mineBar { height: 100%; width: 0%; background: linear-gradient(90deg, #fde047, #f97316); }
+
+  #hud {
+    position: fixed; top: 12px; left: 12px; z-index: 12;
+    background: rgba(15, 23, 42, 0.78); color: #f8fafc;
+    border: 2px solid rgba(56, 189, 248, 0.35); border-radius: 12px;
+    padding: 9px 14px; font-size: 13px; line-height: 1.65;
+    backdrop-filter: blur(6px); pointer-events: none;
+  }
+  #hud b { color: #38bdf8; }
+  #hud .tag {
+    display: inline-block; padding: 1px 7px; border-radius: 6px;
+    background: rgba(56, 189, 248, 0.22); color: #7dd3fc; font-weight: 800; margin-right: 4px;
+  }
+  #hud .vtag {
+    display: inline-block; padding: 1px 7px; border-radius: 6px;
+    background: rgba(249, 115, 22, 0.28); color: #fed7aa; font-weight: 900; margin-right: 4px;
+  }
+
+  /* ===== Authentic Classic Minecraft Bevelled Pixel UI ===== */
+  #statusBar {
+    position: fixed; bottom: 78px; left: 50%; transform: translateX(-50%);
+    z-index: 12; width: min(94vw, 522px);
+    display: flex; flex-direction: column; gap: 4px; pointer-events: none;
+  }
+  .mcBarsRow {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 16px; text-shadow: 2px 2px 0 #000;
+  }
+  #xpBarOuter {
+    width: 100%; height: 7px; background: #1c1c1c;
+    border: 2px solid #000; position: relative;
+  }
+  #xpBarFill { height: 100%; width: 42%; background: #80ff20; }
+  #gearHud {
+    text-align: center; color: #ffff55; font-size: 12px; font-weight: 800;
+    text-shadow: 1.5px 1.5px 0 #000;
+  }
+
+  #hotbar {
+    position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%);
+    display: flex; gap: 2px; padding: 4px; z-index: 12;
+    background: #8b8b8b;
+    border-top: 3px solid #373737; border-left: 3px solid #373737;
+    border-right: 3px solid #ffffff; border-bottom: 3px solid #ffffff;
+    box-shadow: 0 0 0 2px #000;
+  }
+  .slot {
+    width: 54px; height: 54px;
+    background: #8b8b8b;
+    border-top: 3px solid #373737; border-left: 3px solid #373737;
+    border-right: 2px solid #dcdcdc; border-bottom: 2px solid #dcdcdc;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    position: relative; cursor: pointer;
+  }
+  .slot.active {
+    background: #a5a5a5;
+    outline: 3px solid #ffffff; outline-offset: -1px; z-index: 2;
+    box-shadow: 0 0 0 4px #1f1f1f;
+  }
+  .slot canvas { width: 32px; height: 32px; image-rendering: pixelated; }
+  .slot .num { position: absolute; top: 1px; left: 3px; font-size: 10px; font-weight: 800; color: #e2e8f0; text-shadow: 1px 1px 0 #000; }
+  .slot .cnt { position: absolute; bottom: 1px; right: 3px; font-size: 12px; font-weight: 900; color: #ffffff; text-shadow: 2px 2px 0 #000; }
+  .slot .name { display: none; }
+
+  #invModal {
+    position: fixed; inset: 0; z-index: 25; display: none;
+    align-items: center; justify-content: center;
+    background: rgba(0, 0, 0, 0.62);
+  }
+  #invBox {
+    background: #c6c6c6; color: #3f3f3f; width: 540px; max-width: 96vw;
+    padding: 14px 16px;
+    border-top: 4px solid #ffffff; border-left: 4px solid #ffffff;
+    border-right: 4px solid #555555; border-bottom: 4px solid #555555;
+    box-shadow: 0 0 0 3px #000, 0 24px 60px rgba(0,0,0,0.75);
+  }
+  #invBox h2 { font-size: 16px; color: #2b2b2b; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; font-weight: 900; }
+  .mcTopArea { display: flex; gap: 10px; margin-bottom: 10px; align-items: stretch; }
+  .mcArmorCol { display: flex; flex-direction: column; gap: 3px; }
+  .mcSlotSmall {
+    width: 38px; height: 38px; background: #8b8b8b;
+    border-top: 2px solid #373737; border-left: 2px solid #373737;
+    border-right: 2px solid #fff; border-bottom: 2px solid #fff;
+    display: flex; align-items: center; justify-content: center; font-size: 18px;
+  }
+  .mcCharBox {
+    background: #0f0f0f; border-top: 3px solid #373737; border-left: 3px solid #373737;
+    border-right: 3px solid #fff; border-bottom: 3px solid #fff;
+    width: 96px; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  #invGrid { display: grid; grid-template-columns: repeat(9, 1fr); gap: 3px; margin-bottom: 8px; }
+  .invItem {
+    background: #8b8b8b; height: 48px;
+    border-top: 2px solid #373737; border-left: 2px solid #373737;
+    border-right: 2px solid #ffffff; border-bottom: 2px solid #ffffff;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    position: relative; cursor: pointer;
+  }
+  .invItem:hover { background: #a8a8a8; }
+  .invItem canvas { width: 28px; height: 28px; image-rendering: pixelated; }
+  .invItem .icnt { position: absolute; bottom: 1px; right: 3px; font-size: 11px; font-weight: 900; color: #ffffff; text-shadow: 1.5px 1.5px 0 #000; }
+  .craftRow { display: flex; gap: 6px; flex-wrap: wrap; flex: 1; align-content: flex-start; }
+  .craftBtn {
+    background: #a0a0a0; color: #1f1f1f;
+    border-top: 2px solid #ffffff; border-left: 2px solid #ffffff;
+    border-right: 2px solid #555555; border-bottom: 2px solid #555555;
+    padding: 6px 9px; font-size: 12px; font-weight: 800; cursor: pointer;
+  }
+  .craftBtn:hover { background: #bdbdbd; }
+  #closeInvBtn {
+    background: #a0a0a0; color: #1f1f1f;
+    border-top: 2px solid #fff; border-left: 2px solid #fff;
+    border-right: 2px solid #555; border-bottom: 2px solid #555;
+    padding: 4px 10px; font-size: 12px; cursor: pointer; font-weight: 900;
+  }
+
+  #toast {
+    position: fixed; top: 50%; left: 50%; transform: translate(-50%, -86px);
+    z-index: 30; background: rgba(15,23,42,0.9); color: #fde047;
+    padding: 8px 18px; border-radius: 10px; font-size: 14px; font-weight: 800;
+    border: 1.5px solid #fde047; opacity: 0; transition: opacity 0.22s; pointer-events: none;
+  }
+  #flash {
+    position: fixed; inset: 0; z-index: 14; opacity: 0; pointer-events: none; transition: opacity 0.2s;
+  }
+
+  #overlay {
+    position: fixed; inset: 0; z-index: 20;
+    background: radial-gradient(circle at center, rgba(15,23,42,0.55), rgba(15,23,42,0.9));
+    display: flex; align-items: center; justify-content: center; backdrop-filter: blur(4px);
+  }
+  #card {
+    background: rgba(15, 23, 42, 0.94); border: 3px solid #f97316;
+    border-radius: 22px; padding: 26px 34px; text-align: center; color: #f8fafc;
+    max-width: 520px; box-shadow: 0 24px 60px rgba(0,0,0,0.65);
+  }
+  #card h1 { font-size: 30px; color: #fde047; margin-bottom: 8px; }
+  #card p { font-size: 14px; color: #cbd5e1; line-height: 1.75; margin-bottom: 16px; }
+  .keys {
+    text-align: left; background: rgba(30,41,59,0.8); border-radius: 12px;
+    padding: 12px 16px; margin-bottom: 18px; font-size: 13px; line-height: 1.85; color: #e2e8f0;
+  }
+  .keys b { color: #38bdf8; }
+  #startBtn {
+    background: linear-gradient(135deg, #f97316, #ea580c); color: #fff;
+    border: 2px solid #fde047; border-radius: 12px; padding: 13px 38px;
+    font-size: 18px; font-weight: 900; cursor: pointer;
+    box-shadow: 0 8px 24px rgba(249,115,22,0.45); transition: transform 0.12s;
+  }
+  #startBtn:hover { transform: scale(1.05); }
+</style>
+</head>
+<body>
+<canvas id="glcanvas"></canvas>
+<div id="crosshair"></div>
+<div id="mineWrap"><div id="mineBar"></div></div>
+
+<div id="hud">
+  <div><span class="vtag">1.21 棘巧试炼·无限地图</span><span class="tag" id="modeTag">生存模式</span><span class="tag" id="timeTag">白天</span> <span id="posTag">X:0 Y:0 Z:0</span></div>
+  <div><b>WASD</b> 移动 · <b>空格</b> 跳 · <b>Shift</b> 蹲下 · <b>Q键</b> 💨风弹超级跳 · <b>左键</b> ⛏️挖矿/🔨重锤攻击</div>
+  <div><b>右键/F键</b> 放方块 · <b>E键</b> 🎒背包合成 · <b>R键</b> 🍎吃苹果 · <b>G键</b> 切生存/创造 · <b>C键</b> 切昼夜</div>
+</div>
+
+<div id="flash"></div>
+<div id="toast"></div>
+<div id="statusBar">
+  <div id="gearHud">✋徒手 · 💨×8(Q) · 🍎×4(R) · 🔨重锤</div>
+  <div class="mcBarsRow">
+    <div id="hearts">❤️❤️❤️❤️❤️❤️❤️❤️❤️❤️</div>
+    <div id="hunger">🍗🍗🍗🍗🍗🍗🍗🍗🍗🍗</div>
+  </div>
+  <div id="xpBarOuter"><div id="xpBarFill"></div></div>
+</div>
+<div id="hotbar"></div>
+
+<div id="invModal">
+  <div id="invBox">
+    <h2>物品栏 (27格背包 · Minecraft 1.21) <button id="closeInvBtn">关闭 (E)</button></h2>
+    <div class="mcTopArea">
+      <div class="mcArmorCol" id="armorCol">
+        <div class="mcSlotSmall" title="头盔">🪖</div>
+        <div class="mcSlotSmall" title="胸甲">🦺</div>
+        <div class="mcSlotSmall" title="护腿">👖</div>
+        <div class="mcSlotSmall" title="靴子">🥾</div>
+      </div>
+      <div class="mcCharBox">
+        <svg width="56" height="106" viewBox="0 0 22 42">
+          <rect x="4" y="1" width="14" height="5" fill="#451a03"/>
+          <rect x="4" y="6" width="14" height="9" fill="#f5c29b"/>
+          <rect x="6" y="9" width="3" height="2" fill="#fff"/><rect x="7" y="9" width="2" height="2" fill="#1d4ed8"/>
+          <rect x="13" y="9" width="3" height="2" fill="#fff"/><rect x="13" y="9" width="2" height="2" fill="#1d4ed8"/>
+          <rect x="3" y="15" width="16" height="13" fill="#06b6d4"/>
+          <rect x="0" y="15" width="3" height="12" fill="#0891b2"/><rect x="19" y="15" width="3" height="12" fill="#0891b2"/>
+          <rect x="5" y="28" width="5" height="11" fill="#2563eb"/><rect x="12" y="28" width="5" height="11" fill="#2563eb"/>
+          <rect x="5" y="38" width="5" height="4" fill="#334155"/><rect x="12" y="38" width="5" height="4" fill="#334155"/>
+        </svg>
+      </div>
+      <div class="craftRow">
+        <button class="craftBtn" id="craftWoodPick">🪵 木镐</button>
+        <button class="craftBtn" id="craftStonePick">🪨 石镐</button>
+        <button class="craftBtn" id="craftIronPick">⚙️ 铁镐</button>
+        <button class="craftBtn" id="craftDiaPick">💎 钻石镐</button>
+        <button class="craftBtn" id="craftAxe">🪓 斧头</button>
+        <button class="craftBtn" id="craftShovel">🪏 铲子</button>
+        <button class="craftBtn" id="craftHoe">🌾 锄头</button>
+        <button class="craftBtn" id="craftArmor">🛡️ 钻甲</button>
+        <button class="craftBtn" id="craftBulb">💡 铜灯</button>
+        <button class="craftBtn" id="craftWind">💨 风弹</button>
+        <button class="craftBtn" id="eatAppleBtn">🍎 吃苹果</button>
+      </div>
+    </div>
+    <div style="font-size:11px;font-weight:800;margin-bottom:3px">背包 (27格)</div>
+    <div id="invGrid"></div>
+    <div style="font-size:11px;font-weight:800;margin:6px 0 3px">快捷栏 (9格 · 共36格)</div>
+    <div id="invHotbarGrid" style="display:grid;grid-template-columns:repeat(9,1fr);gap:3px"></div>
+  </div>
+</div>
+
+<div id="overlay">
+  <div id="card">
+    <h1>⛏️ 我的世界 1.21 · 无限大世界</h1>
+    <p>全新 <b>1.21 棘巧试炼（Tricky Trials）</b> 升级！无边无际的森林、沙漠、雪山无限延伸，脚下就有一座 <b>1.21 试炼密室</b> 等你探索！</p>
+    <div class="keys">
+      <div>🌍 <b>无限区块地图</b>：往任意方向走都会源源不断生成新地形与群系！</div>
+      <div>💨 <b>Q 键发射风弹</b>：朝脚下发射可以把自己弹飞上天并免疫摔伤！</div>
+      <div>🔨 <b>重锤下落重击</b>：从高空落下时左键攻击 <b>旋风人</b> 直接触发重锤秒杀！</div>
+      <div>🏛️ <b>试炼密室与宝库</b>：沿着出生点旁边的铜块楼梯往下走，敲开金色宝库领钻石和风弹！</div>
+    </div>
+    <button id="startBtn">进入 1.21 无限世界！</button>
+  </div>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('glcanvas');
+  const gl = canvas.getContext('webgl', { antialias: true, alpha: false });
+  if (!gl) { alert('浏览器不支持 WebGL'); return; }
+
+  // ===== Web Audio Mini SFX =====
+  let ac = null;
+  function beep(f, d, type = 'sine', vol = 0.08, f2 = null) {
+    if (!ac) { const AC = window.AudioContext || window.webkitAudioContext; if (AC) ac = new AC(); }
+    if (!ac) return;
+    if (ac.state === 'suspended') ac.resume();
+    const t = ac.currentTime;
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t);
+    if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + d);
+    o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + d);
+  }
+  const sfxWind = () => beep(320, 0.22, 'triangle', 0.12, 880);
+  const sfxSmash = () => { beep(160, 0.25, 'sawtooth', 0.16, 40); beep(520, 0.18, 'square', 0.09, 140); };
+  const sfxVault = () => [523, 659, 784, 1047].forEach((f, i) => setTimeout(() => beep(f, 0.12, 'triangle', 0.1), i * 70));
+
+  // ===== Infinite Chunk Constants (Exact 50-block Deepslate + 70-block Stone!) =====
+  const CS = 16;          // Chunk width/depth (16x16)
+  const WY = 144;         // yIdx 0=Bedrock, 1..50=Deepslate(50格), 51..120=Stone(70格), 121..143=Surface/Mountains
+  const Y_OFFSET = 51;    // Real Y = yIdx - 51 (Y=-51 bedrock, Y=-50..-1 Deepslate, Y=0..+70 Stone!)
+  const RENDER_DIST = 3;  // 7x7 = 49 chunks loaded around player!
+  const chunks = new Map(); // key "cx,cz" -> { cx, cz, data: Uint8Array, vbo, vertCount, dirty, modified }
+
+  // ===== 1.21 Block Definitions (1..9 buildable + 10..19 biome & world blocks) =====
+  // Atlas tiles (16x16 each, 22 tiles total)
+  const BLOCKS = [
+    null,
+    { name: '草方块',   top: 0,  side: 1,  bottom: 2 },
+    { name: '泥土',     top: 2,  side: 2,  bottom: 2 },
+    { name: '圆石',     top: 3,  side: 3,  bottom: 3 },
+    { name: '原木',     top: 5,  side: 4,  bottom: 5 },
+    { name: '树叶',     top: 6,  side: 6,  bottom: 6 },
+    { name: '切制铜块', top: 7,  side: 7,  bottom: 7 },
+    { name: '凝灰岩砖', top: 8,  side: 8,  bottom: 8 },
+    { name: '钻石矿',   top: 9,  side: 9,  bottom: 9 },
+    { name: '铜灯',     top: 10, side: 10, bottom: 10 },
+    { name: '基岩',     top: 11, side: 11, bottom: 11 }, // 10
+    { name: '沙子',     top: 12, side: 12, bottom: 12 }, // 11
+    { name: '雪块',     top: 13, side: 13, bottom: 13 }, // 12
+    { name: '试炼宝库', top: 14, side: 14, bottom: 14 }, // 13
+    { name: '氧化铜块', top: 15, side: 15, bottom: 15 }, // 14
+    { name: '白桦原木', top: 5,  side: 17, bottom: 5  }, // 15: Birch Log!
+    { name: '草原草块', top: 18, side: 18, bottom: 2  }, // 16: Savanna Grass!
+    { name: '沼泽草块', top: 19, side: 19, bottom: 2  }, // 17: Swamp Grass!
+    { name: '沼泽水',   top: 20, side: 20, bottom: 20 }, // 18: Swamp Water!
+    { name: '云杉树叶', top: 21, side: 21, bottom: 21 }, // 19
+    { name: '红沙陶瓦', top: 22, side: 22, bottom: 22 }, // 20
+    { name: '樱花树叶', top: 23, side: 23, bottom: 23 }, // 21
+    { name: '深板岩',   top: 28, side: 28, bottom: 28 }, // 22: Deepslate!
+    { name: '煤矿石',   top: 29, side: 29, bottom: 29 }, // 23: Coal Ore!
+    { name: '铁矿石',   top: 30, side: 30, bottom: 30 }, // 24
+    { name: '铜矿石',   top: 31, side: 31, bottom: 31 }, // 25
+    { name: '岩浆',     top: 35, side: 35, bottom: 35 }, // 26: Glowing Lava!
+  ];
+  const ATLAS_TILES = 36;
+
+  // ===== Procedural 16x16 Pixel-Art Atlas (with 1.21 Textures!) =====
+  function createAtlasCanvas() {
+    const c = document.createElement('canvas');
+    c.width = 16 * ATLAS_TILES; c.height = 16;
+    const ctx = c.getContext('2d');
+    let seed = 2026;
+    const rand = () => { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; };
+    function fillNoise(tile, base, colors) {
+      const ox = tile * 16; ctx.fillStyle = base; ctx.fillRect(ox, 0, 16, 16);
+      for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
+        if (rand() < 0.36) { ctx.fillStyle = colors[Math.floor(rand() * colors.length)]; ctx.fillRect(ox + x, y, 1, 1); }
+      }
+    }
+    fillNoise(0, '#4ade80', ['#22c55e', '#16a34a', '#86efac']);
+    fillNoise(1, '#8b5a2b', ['#6b4226', '#a06d3b', '#5c3a21']);
+    ctx.fillStyle = '#22c55e'; ctx.fillRect(16, 0, 16, 4);
+    for (let x = 0; x < 16; x++) { ctx.fillStyle = x % 2 ? '#16a34a' : '#4ade80'; ctx.fillRect(16 + x, 0, 1, 3 + ((x * 5) % 3)); }
+    fillNoise(2, '#8b5a2b', ['#6b4226', '#a06d3b', '#5c3a21']);
+    fillNoise(3, '#64748b', ['#475569', '#94a3b8', '#334155']);
+    fillNoise(4, '#78350f', ['#92400e', '#451a03', '#b45309']);
+    for (let x = 0; x < 16; x += 4) { ctx.fillStyle = '#451a03'; ctx.fillRect(4 * 16 + x, 0, 1, 16); }
+    ctx.fillStyle = '#d97706'; ctx.fillRect(5 * 16, 0, 16, 16);
+    ctx.fillStyle = '#78350f'; ctx.strokeStyle = '#78350f'; ctx.lineWidth = 2; ctx.strokeRect(5 * 16 + 1, 1, 14, 14);
+    ctx.fillStyle = '#fde68a'; ctx.fillRect(5 * 16 + 4, 4, 8, 8);
+    fillNoise(6, '#15803d', ['#16a34a', '#22c55e', '#14532d', '#4ade80']);
+    // 7: 1.21 Cut Copper (shiny orange-bronze tiles)
+    fillNoise(7, '#c25934', ['#e07a52', '#9a3e20', '#f4a261']);
+    ctx.fillStyle = '#7c2d12'; ctx.fillRect(7 * 16, 7, 16, 1); ctx.fillRect(7 * 16 + 7, 0, 1, 16);
+    // 8: 1.21 Tuff Bricks (cool slate-grey trial chamber bricks!)
+    fillNoise(8, '#525b56', ['#3f4743', '#6b7570', '#333b37']);
+    ctx.fillStyle = '#272e2b';
+    ctx.fillRect(8 * 16, 7, 16, 1); ctx.fillRect(8 * 16, 15, 16, 1);
+    ctx.fillRect(8 * 16 + 7, 0, 1, 8); ctx.fillRect(8 * 16 + 15, 8, 1, 8);
+    // 9: Diamond Ore
+    fillNoise(9, '#64748b', ['#475569', '#94a3b8']);
+    [[3,3],[10,5],[6,10],[12,11]].forEach(([x, y]) => {
+      ctx.fillStyle = '#22d3ee'; ctx.fillRect(9 * 16 + x, y, 2, 2);
+      ctx.fillStyle = '#ecfeff'; ctx.fillRect(9 * 16 + x, y, 1, 1);
+    });
+    // 10: 1.21 Copper Bulb (glowing amber core inside copper frame!)
+    fillNoise(10, '#b45309', ['#c25934', '#78350f']);
+    ctx.fillStyle = '#fde047'; ctx.fillRect(10 * 16 + 4, 4, 8, 8);
+    ctx.fillStyle = '#ffffff'; ctx.fillRect(10 * 16 + 6, 6, 4, 4);
+    // 11: Bedrock
+    fillNoise(11, '#1e293b', ['#0f172a', '#334155', '#020617']);
+    // 12: Sand
+    fillNoise(12, '#e9d28a', ['#f3e2a9', '#d4b86a', '#c9aa58']);
+    // 13: Snow
+    fillNoise(13, '#f1f5f9', ['#ffffff', '#e2e8f0', '#cbd5e1']);
+    // 14: 1.21 Trial Vault (dark iron + glowing golden keyhole!)
+    fillNoise(14, '#1e293b', ['#334155', '#0f172a']);
+    ctx.strokeStyle = '#f97316'; ctx.lineWidth = 2; ctx.strokeRect(14 * 16 + 1, 1, 14, 14);
+    ctx.fillStyle = '#fde047'; ctx.fillRect(14 * 16 + 6, 4, 4, 4); ctx.fillRect(14 * 16 + 7, 8, 2, 4);
+    // 15: Oxidized Copper (iconic 1.21 turquoise patina!)
+    fillNoise(15, '#2a9d8f', ['#48bfe3', '#1f7a6e', '#56cfe1']);
+    ctx.fillStyle = '#155e55'; ctx.fillRect(15 * 16, 7, 16, 1); ctx.fillRect(15 * 16 + 7, 0, 1, 16);
+    // 16: Breeze Mob texture (1.21 blue-violet swirl!)
+    fillNoise(16, '#7c3aed', ['#38bdf8', '#c4b5fd', '#bae6fd']);
+    ctx.fillStyle = '#fde047'; ctx.fillRect(16 * 16 + 3, 5, 3, 3); ctx.fillRect(16 * 16 + 10, 5, 3, 3);
+    // 17: Birch Log (crisp white bark with dark horizontal stripes!)
+    fillNoise(17, '#f1f5f9', ['#e2e8f0', '#ffffff', '#cbd5e1']);
+    [[2,3,5],[9,6,4],[3,10,6],[10,13,4]].forEach(([x,y,w]) => {
+      ctx.fillStyle = '#1e293b'; ctx.fillRect(17 * 16 + x, y, w, 2);
+    });
+    // 18: Savanna Grass (authentic golden-olive dry savanna grass!)
+    fillNoise(18, '#a3a847', ['#8f9638', '#b8bc5c', '#7a802d']);
+    // 19: Swamp Grass (deep murky olive-green!)
+    fillNoise(19, '#4a6b3b', ['#3a552e', '#5a7d48', '#2f4525']);
+    // 20: Clear River / Swamp Water
+    fillNoise(20, '#0ea5e9', ['#38bdf8', '#0284c7', '#7dd3fc']);
+    // 21: Dark Spruce Leaves (Tall Forest Taiga)
+    fillNoise(21, '#14532d', ['#166534', '#0f3d21', '#1e7a44']);
+    // 22: Badlands Red Terracotta
+    fillNoise(22, '#c25934', ['#b44322', '#d97736', '#9a3412']);
+    // 23: Cherry Blossom Pink Leaves
+    fillNoise(23, '#f472b6', ['#f9a8d4', '#ec4899', '#fbcfe8']);
+    // 24: Sheep (fluffy white wool + cute face)
+    fillNoise(24, '#f8fafc', ['#e2e8f0', '#ffffff']);
+    ctx.fillStyle = '#334155'; ctx.fillRect(24 * 16 + 3, 5, 3, 3); ctx.fillRect(24 * 16 + 10, 5, 3, 3);
+    // 25: Cow (brown & white patches)
+    fillNoise(25, '#6b4226', ['#5c3a21', '#7c4d2b']);
+    ctx.fillStyle = '#f8fafc'; ctx.fillRect(25 * 16 + 2, 2, 6, 5); ctx.fillRect(25 * 16 + 9, 9, 5, 5);
+    ctx.fillStyle = '#0f172a'; ctx.fillRect(25 * 16 + 4, 6, 2, 2); ctx.fillRect(25 * 16 + 10, 6, 2, 2);
+    // 26: Pig (cute pink + snout)
+    fillNoise(26, '#f9a8d4', ['#f472b6', '#fbcfe8']);
+    ctx.fillStyle = '#ec4899'; ctx.fillRect(26 * 16 + 5, 8, 6, 4);
+    ctx.fillStyle = '#0f172a'; ctx.fillRect(26 * 16 + 3, 5, 2, 2); ctx.fillRect(26 * 16 + 11, 5, 2, 2);
+    // 27: Chicken (white + orange beak + red comb)
+    fillNoise(27, '#ffffff', ['#f1f5f9']);
+    ctx.fillStyle = '#f97316'; ctx.fillRect(27 * 16 + 6, 8, 4, 3);
+    ctx.fillStyle = '#ef4444'; ctx.fillRect(27 * 16 + 7, 11, 2, 2);
+    ctx.fillStyle = '#0f172a'; ctx.fillRect(27 * 16 + 4, 5, 2, 2); ctx.fillRect(27 * 16 + 10, 5, 2, 2);
+    // 28: Deepslate (dark layered slate rock!)
+    fillNoise(28, '#2d3239', ['#1f2329', '#3d444d', '#181c21']);
+    ctx.fillStyle = '#181c21'; ctx.fillRect(28 * 16, 5, 16, 1); ctx.fillRect(28 * 16, 11, 16, 1);
+    // 29: Coal Ore
+    fillNoise(29, '#64748b', ['#475569', '#94a3b8']);
+    [[3,3],[9,4],[5,10],[11,11]].forEach(([x,y]) => { ctx.fillStyle = '#0f172a'; ctx.fillRect(29*16+x, y, 3, 2); });
+    // 30: Iron Ore
+    fillNoise(30, '#64748b', ['#475569', '#94a3b8']);
+    [[4,3],[10,5],[3,10],[11,11]].forEach(([x,y]) => { ctx.fillStyle = '#e2b992'; ctx.fillRect(30*16+x, y, 3, 2); });
+    // 31: Copper Ore
+    fillNoise(31, '#64748b', ['#475569', '#94a3b8']);
+    [[3,4],[9,3],[6,10],[11,9]].forEach(([x,y]) => { ctx.fillStyle = '#e07a52'; ctx.fillRect(31*16+x, y, 2, 2); ctx.fillStyle = '#2a9d8f'; ctx.fillRect(31*16+x+1, y+1, 2, 2); });
+    // 32: Zombie (classic Minecraft green skin!)
+    fillNoise(32, '#4d7c0f', ['#3f6212', '#65a30d']);
+    ctx.fillStyle = '#0f172a'; ctx.fillRect(32*16+3, 5, 3, 2); ctx.fillRect(32*16+10, 5, 3, 2);
+    // 33: Creeper (classic iconic pixelated green + black sad face!)
+    fillNoise(33, '#22c55e', ['#16a34a', '#4ade80', '#15803d']);
+    ctx.fillStyle = '#000'; ctx.fillRect(33*16+3, 4, 3, 3); ctx.fillRect(33*16+10, 4, 3, 3);
+    ctx.fillRect(33*16+6, 7, 4, 4); ctx.fillRect(33*16+4, 9, 2, 4); ctx.fillRect(33*16+10, 9, 2, 4);
+    // 34: Skeleton (classic pale bone white!)
+    fillNoise(34, '#e2e8f0', ['#cbd5e1', '#f8fafc']);
+    ctx.fillStyle = '#1e293b'; ctx.fillRect(34*16+3, 5, 3, 3); ctx.fillRect(34*16+10, 5, 3, 3); ctx.fillRect(34*16+4, 11, 8, 2);
+    // 35: Glowing Molten Lava!
+    fillNoise(35, '#ea580c', ['#f97316', '#fde047', '#dc2626', '#fef08a']);
+    return c;
+  }
+  const atlasCanvas = createAtlasCanvas();
+
+  // ===== Infinite Procedural Terrain + Biomes + 1.21 Trial Chambers =====
+  // ===== Random Infinite World Seed (unique world every time!) =====
+  const WORLD_SEED = Math.floor(Math.random() * 8999999 + 1000000);
+  const SEED_OX = (WORLD_SEED % 997) * 1.37;
+  const SEED_OZ = (Math.floor(WORLD_SEED / 997) % 997) * 1.73;
+
+  function hash2(x, z) {
+    let n = Math.sin((x + SEED_OX) * 127.1 + (z + SEED_OZ) * 311.7) * 43758.5453;
+    return n - Math.floor(n);
+  }
+  function getBiome(wx, wz) {
+    // 10 distinct Minecraft biomes driven by WORLD_SEED!
+    const sx = wx + SEED_OX * 10, sz = wz + SEED_OZ * 10;
+    const temp = Math.sin(sx * 0.017 + 0.4) * 0.6 + Math.cos(sz * 0.015) * 0.4;
+    const humid = Math.cos(sx * 0.014 - sz * 0.016);
+    if (temp < -0.55) return 'snow';           // ❄️ 雪原群系
+    if (temp > 0.62 && humid < -0.25) return 'badlands'; // 🏜️ 恶地红沙峡谷
+    if (temp > 0.45 && humid < 0.05) return 'desert';    // 🏜️ 沙漠群系
+    if (temp > 0.20 && humid < 0.25) return 'savanna';   // 🦒 热带草原
+    if (temp > 0.20 && humid >= 0.25) return 'jungle';   // 🌴 热带丛林
+    if (humid > 0.50) return 'swamp';          // 🐸 沼泽群系
+    if (temp < -0.15 && humid > 0.0) return 'taiga';     // 🌲 高树丛针叶林
+    if (temp < -0.05 && humid < -0.35) return 'cherry';  // 🌸 樱花树林
+    if (humid < -0.20) return 'birch';         // 🤍 白桦木林
+    return 'forest';                           // 🌳 橡木森林
+  }
+  const BIOME_NAMES = {
+    forest: '🌳 橡木森林', birch: '🤍 白桦木林', savanna: '🦒 热带草原',
+    swamp: '🐸 沼泽群系', taiga: '🌲 高树丛针叶林', snow: '❄️ 雪原群系',
+    desert: '🏜️ 沙漠群系', jungle: '🌴 热带丛林', badlands: '🏜️ 恶地红沙', cherry: '🌸 樱花树林'
+  };
+  function getSurfaceY(wx, wz) {
+    const sx = wx + SEED_OX * 10, sz = wz + SEED_OZ * 10;
+    const b = getBiome(wx, wz);
+    if (b === 'swamp') {
+      return Math.floor(118 + Math.sin(sx * 0.08) * 1.4 + Math.cos(sz * 0.08) * 1.4);
+    }
+    if (b === 'snow') {
+      // Towering Alpine Snowy Peaks (up to yIdx 139 = Y +88)!
+      const ridge = Math.abs(Math.sin(sx * 0.032) * Math.cos(sz * 0.032)) * 16;
+      return Math.max(122, Math.min(139, Math.floor(122 + ridge + Math.sin(sx * 0.07) * 3 + Math.cos(sz * 0.07) * 3)));
+    }
+    const amp = b === 'taiga' ? 4.5 : (b === 'savanna' ? 2.5 : 3.6);
+    const h = 121 + Math.sin(sx * 0.055) * amp + Math.cos(sz * 0.055) * amp +
+              Math.sin((sx + sz) * 0.025) * 3.0 + Math.cos((sx - sz) * 0.11) * 1.2;
+    return Math.max(116, Math.min(134, Math.floor(h)));
+  }
+
+  function cIdx(lx, y, lz) { return (y * CS + lz) * CS + lx; }
+  function chunkKey(cx, cz) { return cx + ',' + cz; }
+  function floorDiv(a, b) { return Math.floor(a / b); }
+  function mod(a, b) { return ((a % b) + b) % b; }
+
+  function generateChunk(cx, cz) {
+    const data = new Uint8Array(CS * WY * CS);
+    const setL = (lx, y, lz, v) => {
+      if (lx >= 0 && lx < CS && y >= 0 && y < WY && lz >= 0 && lz < CS) data[cIdx(lx, y, lz)] = v;
+    };
+    const baseX = cx * CS, baseZ = cz * CS;
+
+    for (let lx = 0; lx < CS; lx++) {
+      for (let lz = 0; lz < CS; lz++) {
+        const wx = baseX + lx, wz = baseZ + lz;
+        const biome = getBiome(wx, wz);
+        const topY = getSurfaceY(wx, wz);
+        // Winding River carving across biomes (seed-driven)!
+        const rsx = wx + SEED_OX * 10, rsz = wz + SEED_OZ * 10;
+        const riverBand = Math.abs(Math.sin(rsx * 0.028) * 14 + Math.cos(rsz * 0.024) * 14 - Math.sin((rsx + rsz) * 0.015) * 10);
+        const isRiver = riverBand < 2.2 && !(cx === 0 && cz === 0 && lx >= 4 && lx <= 11 && lz >= 4 && lz <= 13);
+        const effTop = isRiver ? Math.min(topY, 117) : topY;
+
+        for (let y = 0; y <= effTop; y++) {
+          if (y === 0) setL(lx, y, lz, 10); // Y=-51 Bedrock!
+          else {
+            // 🕳️ Large Open-Air & Deep Abyss Caves down to Y=-50!
+            const caveVal = Math.sin(rsx * 0.075 + y * 0.12) * Math.cos(rsz * 0.075 - y * 0.11) +
+                            Math.sin((rsx - rsz) * 0.05 + y * 0.09) * 0.55;
+            const inCave = !isRiver && y >= 2 && caveVal > 0.78 && !(cx === 0 && cz === 0 && lx >= 4 && lx <= 11 && lz >= 4 && lz <= 13);
+            if (inCave) {
+              // Deep caves at Y=-50..-42 fill with Glowing Lava pools!
+              setL(lx, y, lz, y <= 9 ? 26 : 0);
+              continue;
+            }
+            if (y < Y_OFFSET) {
+              // Exact 50-block Deepslate layer (Y = -50 .. -1) with deep Diamond Ore!
+              const h = Math.abs((wx * 73856093) ^ (y * 19349663) ^ (wz * 83492791)) % (y <= 22 ? 26 : 60);
+              setL(lx, y, lz, (y <= 28 && h === 0) ? 8 : 22);
+            } else if (y < effTop - 2) {
+              // Exact 70-block Upper Stone layer (Y = 0 .. +69): Coal, Iron & Copper Ores!
+              const h = Math.abs((wx * 19349663) ^ (y * 83492791) ^ (wz * 73856093)) % 30;
+              const ore = h === 0 ? 23 : (h === 1 ? 24 : (h === 2 ? 25 : (biome === 'badlands' ? 20 : 3)));
+              setL(lx, y, lz, ore);
+            } else if (y < effTop) setL(lx, y, lz, (biome === 'desert' || isRiver) ? 11 : (biome === 'badlands' ? 20 : 2));
+            else {
+              const topBlk = isRiver ? 11 : (biome === 'desert' ? 11 : (biome === 'badlands' ? 20 : (biome === 'snow' ? 12 : (biome === 'savanna' ? 16 : (biome === 'swamp' ? 17 : 1)))));
+              setL(lx, y, lz, topBlk);
+            }
+          }
+        }
+        // Fill Rivers & Swamps with swimmable water at sea level yIdx=119!
+        if (isRiver) {
+          for (let wy = effTop + 1; wy <= 119; wy++) setL(lx, wy, lz, 18);
+        } else if (biome === 'swamp' && effTop <= 118) {
+          setL(lx, 119, lz, 18);
+        }
+        // Distinct Biome Trees (only on dry solid ground)!
+        const rv = hash2(wx, wz);
+        if (!isRiver && lx >= 2 && lx <= 13 && lz >= 2 && lz <= 13 && data[cIdx(lx, topY, lz)] !== 0) {
+          if (biome === 'forest' && rv > 0.978) {
+            for (let h = 1; h <= 4; h++) setL(lx, topY + h, lz, 4);
+            for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) for (let dy = 3; dy <= 5; dy++)
+              if (Math.abs(dx) + Math.abs(dz) + (dy === 5 ? 2 : 0) <= 3) setL(lx + dx, topY + dy, lz + dz, 5);
+          } else if (biome === 'birch' && rv > 0.972) {
+            for (let h = 1; h <= 5; h++) setL(lx, topY + h, lz, 15);
+            for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) for (let dy = 4; dy <= 6; dy++)
+              if (Math.abs(dx) + Math.abs(dz) + (dy === 6 ? 2 : 0) <= 3) setL(lx + dx, topY + dy, lz + dz, 5);
+          } else if (biome === 'taiga' && rv > 0.976) {
+            for (let h = 1; h <= 8; h++) setL(lx, topY + h, lz, 4);
+            for (let dy = 3; dy <= 9; dy++) {
+              const rad = dy <= 5 ? 2 : (dy <= 7 ? 1 : 0);
+              for (let dx = -rad; dx <= rad; dx++) for (let dz = -rad; dz <= rad; dz++)
+                if (Math.abs(dx) + Math.abs(dz) <= rad + (dy === 4 ? 1 : 0)) setL(lx + dx, topY + dy, lz + dz, 19);
+            }
+          } else if (biome === 'jungle' && rv > 0.974) {
+            // Giant Jungle Tree!
+            for (let h = 1; h <= 9; h++) setL(lx, topY + h, lz, 4);
+            for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) {
+              if (Math.abs(dx) + Math.abs(dz) <= 3) { setL(lx + dx, topY + 8, lz + dz, 5); setL(lx + dx, topY + 9, lz + dz, 5); }
+            }
+          } else if (biome === 'cherry' && rv > 0.976) {
+            // Pink Cherry Blossom Tree!
+            for (let h = 1; h <= 5; h++) setL(lx, topY + h, lz, 4);
+            for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) for (let dy = 4; dy <= 6; dy++)
+              if (Math.abs(dx) + Math.abs(dz) + (dy === 6 ? 2 : 0) <= 3) setL(lx + dx, topY + dy, lz + dz, 21);
+          } else if (biome === 'savanna' && rv > 0.985) {
+            for (let h = 1; h <= 4; h++) setL(lx, topY + h, lz, 4);
+            setL(lx + 1, topY + 5, lz, 4);
+            for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++)
+              if (Math.abs(dx) + Math.abs(dz) <= 3) setL(lx + 1 + dx, topY + 6, lz + dz, 16);
+          } else if (biome === 'swamp' && topY >= 16 && rv > 0.980) {
+            for (let h = 1; h <= 4; h++) setL(lx, topY + h, lz, 4);
+            for (let dx = -2; dx <= 2; dx++) for (let dz = -2; dz <= 2; dz++) {
+              if (Math.abs(dx) + Math.abs(dz) <= 3) setL(lx + dx, topY + 4, lz + dz, 19);
+              if ((Math.abs(dx) === 2 || Math.abs(dz) === 2) && Math.abs(dx) + Math.abs(dz) <= 3) setL(lx + dx, topY + 3, lz + dz, 19);
+            }
+          } else if (biome === 'snow' && rv > 0.986) {
+            for (let h = 1; h <= 6; h++) setL(lx, topY + h, lz, 4);
+            for (let dx = -1; dx <= 1; dx++) for (let dz = -1; dz <= 1; dz++) {
+              setL(lx + dx, topY + 5, lz + dz, 19); setL(lx + dx, topY + 6, lz + dz, 12);
+            }
+            setL(lx, topY + 7, lz, 12);
+          }
+        }
+      }
+    }
+
+    // 🏛️ 1.21 Trial Chamber! Guaranteed in chunk (0, 0) + every 4 chunks!
+    if ((cx === 0 && cz === 0) || (mod(cx, 4) === 2 && mod(cz, 4) === 2)) {
+      const floorY = 104;
+      for (let x = 2; x <= 13; x++) {
+        for (let z = 2; z <= 13; z++) {
+          for (let y = floorY; y <= floorY + 5; y++) {
+            const wall = (x === 2 || x === 13 || z === 2 || z === 13 || y === floorY || y === floorY + 5);
+            if (wall) {
+              const isCopper = (x + y + z) % 4 === 0;
+              setL(x, y, z, isCopper ? ((x + z) % 2 === 0 ? 6 : 14) : 7);
+            } else {
+              setL(x, y, z, 0);
+            }
+          }
+        }
+      }
+      // Glowing 1.21 Copper Bulbs in corners + Trial Vault in center!
+      setL(3, floorY + 4, 3, 9); setL(12, floorY + 4, 3, 9);
+      setL(3, floorY + 4, 12, 9); setL(12, floorY + 4, 12, 9);
+      setL(7, floorY + 1, 7, 13); // 1.21 Trial Vault!
+      setL(8, floorY + 1, 7, 6);
+      // Surface entrance staircase at chunk (0,0) so player finds it easily!
+      if (cx === 0 && cz === 0) {
+        for (let step = 0; step < 12; step++) {
+          const sy = floorY + 1 + step;
+          const sz = Math.min(14, 3 + Math.floor(step / 2));
+          setL(7, sy, sz, 0); setL(8, sy, sz, 0);
+          setL(7, sy + 1, sz, 0); setL(8, sy + 1, sz, 0);
+          setL(7, sy + 2, sz, 0); setL(8, sy + 2, sz, 0);
+          setL(6, sy, sz, 6); setL(9, sy, sz, 14);
+        }
+        // Copper beacon arch on surface
+        const surfY = getSurfaceY(7, 8);
+        for (let dy = 1; dy <= 4; dy++) { setL(6, surfY + dy, 8, 6); setL(9, surfY + dy, 8, 14); }
+        setL(6, surfY + 5, 8, 9); setL(7, surfY + 5, 8, 6); setL(8, surfY + 5, 8, 14); setL(9, surfY + 5, 8, 9);
+      }
+    }
+
+    const ch = { cx, cz, data, vbo: gl.createBuffer(), vertCount: 0, dirty: true, modified: false };
+    chunks.set(chunkKey(cx, cz), ch);
+    // Mark neighbor chunks dirty so borders stitch cleanly
+    for (const [dx, dz] of [[1,0],[-1,0],[0,1],[0,-1]]) {
+      const nb = chunks.get(chunkKey(cx + dx, cz + dz));
+      if (nb) nb.dirty = true;
+    }
+    return ch;
+  }
+
+  function getBlock(wx, wy, wz) {
+    if (wy < 0 || wy >= WY) return 0;
+    const cx = floorDiv(wx, CS), cz = floorDiv(wz, CS);
+    const ch = chunks.get(chunkKey(cx, cz));
+    if (!ch) return 0;
+    return ch.data[cIdx(mod(wx, CS), wy, mod(wz, CS))];
+  }
+
+  function setBlock(wx, wy, wz, v) {
+    if (wy < 0 || wy >= WY) return;
+    const cx = floorDiv(wx, CS), cz = floorDiv(wz, CS);
+    let ch = chunks.get(chunkKey(cx, cz));
+    if (!ch) ch = generateChunk(cx, cz);
+    const lx = mod(wx, CS), lz = mod(wz, CS);
+    ch.data[cIdx(lx, wy, lz)] = v;
+    ch.dirty = true; ch.modified = true;
+    if (lx === 0) { const n = chunks.get(chunkKey(cx - 1, cz)); if (n) n.dirty = true; }
+    if (lx === CS - 1) { const n = chunks.get(chunkKey(cx + 1, cz)); if (n) n.dirty = true; }
+    if (lz === 0) { const n = chunks.get(chunkKey(cx, cz - 1)); if (n) n.dirty = true; }
+    if (lz === CS - 1) { const n = chunks.get(chunkKey(cx, cz + 1)); if (n) n.dirty = true; }
+  }
+
+  // ===== WebGL Shaders =====
+  const vsSource = `
+    attribute vec3 aPos;
+    attribute vec2 aUV;
+    attribute float aShade;
+    uniform mat4 uMVP;
+    varying vec2 vUV;
+    varying float vShade;
+    varying float vDist;
+    void main() {
+      vec4 clip = uMVP * vec4(aPos, 1.0);
+      gl_Position = clip;
+      vUV = aUV; vShade = aShade; vDist = clip.z;
+    }
+  `;
+  const fsSource = `
+    precision mediump float;
+    uniform sampler2D uTex;
+    uniform vec3 uFogColor;
+    uniform float uAmbient;
+    varying vec2 vUV;
+    varying float vShade;
+    varying float vDist;
+    void main() {
+      vec4 tex = texture2D(uTex, vUV);
+      vec3 col = tex.rgb * (vShade * uAmbient);
+      float fog = clamp((vDist - 32.0) / 30.0, 0.0, 1.0);
+      gl_FragColor = vec4(mix(col, uFogColor, fog), 1.0);
+    }
+  `;
+  const lineVS = `attribute vec3 aPos; uniform mat4 uMVP; void main() { gl_Position = uMVP * vec4(aPos, 1.0); }`;
+  const lineFS = `precision mediump float; void main() { gl_FragColor = vec4(1.0, 1.0, 1.0, 1.0); }`;
+
+  function compile(t, s) { const sh = gl.createShader(t); gl.shaderSource(sh, s); gl.compileShader(sh); return sh; }
+  function mkProg(v, f) { const p = gl.createProgram(); gl.attachShader(p, compile(gl.VERTEX_SHADER, v)); gl.attachShader(p, compile(gl.FRAGMENT_SHADER, f)); gl.linkProgram(p); return p; }
+  const prog = mkProg(vsSource, fsSource);
+  const lineProg = mkProg(lineVS, lineFS);
+
+  const texture = gl.createTexture();
+  gl.bindTexture(gl.TEXTURE_2D, texture);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, atlasCanvas);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+
+  const FACES = [
+    { d: [0,1,0],  shade: 1.0,  face: 'top',    v: [[0,1,1,0,1],[1,1,1,1,1],[1,1,0,1,0],[0,1,0,0,0]] },
+    { d: [0,-1,0], shade: 0.55, face: 'bottom', v: [[0,0,0,0,0],[1,0,0,1,0],[1,0,1,1,1],[0,0,1,0,1]] },
+    { d: [1,0,0],  shade: 0.82, face: 'side',   v: [[1,0,1,0,1],[1,0,0,1,1],[1,1,0,1,0],[1,1,1,0,0]] },
+    { d: [-1,0,0], shade: 0.72, face: 'side',   v: [[0,0,0,0,1],[0,0,1,1,1],[0,1,1,1,0],[0,1,0,0,0]] },
+    { d: [0,0,1],  shade: 0.88, face: 'side',   v: [[0,0,1,0,1],[1,0,1,1,1],[1,1,1,1,0],[0,1,1,0,0]] },
+    { d: [0,0,-1], shade: 0.76, face: 'side',   v: [[1,0,0,0,1],[0,0,0,1,1],[0,1,0,1,0],[1,1,0,0,0]] },
+  ];
+
+  function rebuildChunkMesh(ch) {
+    const verts = [];
+    const du = 1 / ATLAS_TILES;
+    const bx0 = ch.cx * CS, bz0 = ch.cz * CS;
+    for (let y = 0; y < WY; y++) {
+      for (let lz = 0; lz < CS; lz++) {
+        for (let lx = 0; lx < CS; lx++) {
+          const b = ch.data[cIdx(lx, y, lz)];
+          if (!b) continue;
+          const def = BLOCKS[b];
+          const glow = (b === 9 || b === 13 || b === 26) ? 1.45 : 1.0;
+          const wx = bx0 + lx, wz = bz0 + lz;
+          for (const f of FACES) {
+            const nb = getBlock(wx + f.d[0], y + f.d[1], wz + f.d[2]);
+            const isFluid = (b === 18 || b === 26);
+            const nbFluid = (nb === 18 || nb === 26);
+            if (nb !== 0 && !( !isFluid && nbFluid )) continue;
+            if (isFluid && nb === b) continue;
+            const tile = def[f.face];
+            const u0 = tile * du + 0.0005, u1 = (tile + 1) * du - 0.0005;
+            const sh = f.shade * glow;
+            const p = f.v;
+            for (const ti of [0, 1, 2, 0, 2, 3]) {
+              verts.push(wx + p[ti][0], y + p[ti][1], wz + p[ti][2], p[ti][3] ? u1 : u0, p[ti][4], sh);
+            }
+          }
+        }
+      }
+    }
+    ch.vertCount = verts.length / 6;
+    gl.bindBuffer(gl.ARRAY_BUFFER, ch.vbo);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(verts), gl.STATIC_DRAW);
+    ch.dirty = false;
+  }
+
+  // ===== Entities: 1.21 Breeze + Cute Animals (Sheep, Cow, Pig, Chicken) + Wind Charges =====
+  const mobs = [];
+  const windBalls = [];
+  const entityBuf = gl.createBuffer();
+  let entityVertCount = 0;
+
+  const DAY_MOBS = [
+    { kind: 'breeze',  name: '🌪️旋风人', tile: 16, size: 1.1, hp: 3, hostile: false },
+    { kind: 'sheep',   name: '🐑绵羊',   tile: 24, size: 1.0, hp: 2, hostile: false },
+    { kind: 'cow',     name: '🐄奶牛',   tile: 25, size: 1.15, hp: 2, hostile: false },
+    { kind: 'pig',     name: '🐷小猪',   tile: 26, size: 0.9, hp: 2, hostile: false },
+    { kind: 'chicken', name: '🐔小鸡',   tile: 27, size: 0.6, hp: 1, hostile: false }
+  ];
+  const NIGHT_MOBS = [
+    { kind: 'zombie',   name: '🧟僵尸',     tile: 32, size: 1.0, hp: 3, hostile: true },
+    { kind: 'creeper',  name: '💥苦力怕',   tile: 33, size: 1.0, hp: 3, hostile: true },
+    { kind: 'skeleton', name: '💀骷髅射手', tile: 34, size: 1.0, hp: 2, hostile: true }
+  ];
+
+  function spawnMobAround(px, pz) {
+    const a = Math.random() * Math.PI * 2;
+    const dist = 10 + Math.random() * 20;
+    const mx = px + Math.cos(a) * dist, mz = pz + Math.sin(a) * dist;
+    const pool = isNight ? NIGHT_MOBS : DAY_MOBS;
+    const def = pool[Math.floor(Math.random() * pool.length)];
+    mobs.push({
+      kind: def.kind, name: def.name, tile: def.tile, size: def.size, hp: def.hp, hostile: def.hostile,
+      x: mx, y: getSurfaceY(Math.floor(mx), Math.floor(mz)) + 2, z: mz,
+      vx: 0, vy: 0, vz: 0, hopT: 0.5 + Math.random(), atkCd: 0
+    });
+  }
+
+  function rebuildEntityMesh() {
+    const ev = [];
+    const du = 1 / ATLAS_TILES;
+    function pushBox(cx, cy, cz, sx, sy, sz, tile, shade = 1.12) {
+      const u0 = tile * du + 0.0005, u1 = (tile + 1) * du - 0.0005;
+      for (const f of FACES) {
+        const p = f.v;
+        for (const ti of [0, 1, 2, 0, 2, 3]) {
+          ev.push(
+            cx - sx / 2 + p[ti][0] * sx,
+            cy - sy / 2 + p[ti][1] * sy,
+            cz - sz / 2 + p[ti][2] * sz,
+            p[ti][3] ? u1 : u0, p[ti][4], f.shade * shade
+          );
+        }
+      }
+    }
+    for (const m of mobs) {
+      const x = m.x, y = m.y, z = m.z;
+      if (m.kind === 'breeze') {
+        pushBox(x, y + 1.35, z, 0.56, 0.56, 0.56, 16, 1.25);
+        pushBox(x, y + 0.72, z, 0.72, 0.34, 0.72, 13, 1.35);
+        pushBox(x, y + 0.32, z, 0.32, 0.45, 0.32, 16, 1.15);
+      } else if (m.kind === 'zombie' || m.kind === 'creeper' || m.kind === 'skeleton') {
+        // Classic Tall Humanoid Hostile Mobs (Head + Torso + Legs)!
+        pushBox(x - 0.16, y + 0.35, z, 0.24, 0.7, 0.24, m.tile, 0.85);
+        pushBox(x + 0.16, y + 0.35, z, 0.24, 0.7, 0.24, m.tile, 0.85);
+        pushBox(x, y + 1.05, z, 0.54, 0.72, 0.32, m.tile, 1.05);
+        pushBox(x, y + 1.68, z, 0.52, 0.52, 0.52, m.tile, 1.2);
+      } else if (m.kind === 'chicken') {
+        // Cute multi-part Chicken: body + head + 2 legs + wings!
+        pushBox(x, y + 0.42, z, 0.42, 0.36, 0.52, 27, 1.15);
+        pushBox(x, y + 0.68, z + 0.24, 0.28, 0.28, 0.28, 27, 1.2);
+        pushBox(x - 0.12, y + 0.14, z, 0.08, 0.28, 0.08, 7, 1.0);
+        pushBox(x + 0.12, y + 0.14, z, 0.08, 0.28, 0.08, 7, 1.0);
+      } else {
+        // Multi-part Minecraft Quadruped (Sheep / Cow / Pig): 4 legs + body + head!
+        const s = m.kind === 'pig' ? 0.85 : (m.kind === 'cow' ? 1.08 : 0.96);
+        const legH = 0.45 * s, bodyH = 0.56 * s, bodyW = 0.68 * s, bodyL = 1.08 * s;
+        // 4 Legs
+        const lx = bodyW * 0.34, lz = bodyL * 0.34;
+        pushBox(x - lx, y + legH / 2, z - lz, 0.18 * s, legH, 0.18 * s, m.tile, 0.88);
+        pushBox(x + lx, y + legH / 2, z - lz, 0.18 * s, legH, 0.18 * s, m.tile, 0.88);
+        pushBox(x - lx, y + legH / 2, z + lz, 0.18 * s, legH, 0.18 * s, m.tile, 0.88);
+        pushBox(x + lx, y + legH / 2, z + lz, 0.18 * s, legH, 0.18 * s, m.tile, 0.88);
+        // Body
+        pushBox(x, y + legH + bodyH / 2, z, bodyW, bodyH, bodyL, m.tile, 1.12);
+        // Head sticking out in front!
+        pushBox(x, y + legH + bodyH * 0.72, z + bodyL * 0.56, 0.48 * s, 0.46 * s, 0.48 * s, m.tile, 1.2);
+      }
+    }
+    for (const w of windBalls) pushBox(w.x, w.y, w.z, 0.45, 0.45, 0.45, 13, 1.45);
+    entityVertCount = ev.length / 6;
+    gl.bindBuffer(gl.ARRAY_BUFFER, entityBuf);
+    gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(ev), gl.DYNAMIC_DRAW);
+  }
+
+  const boxBuf = gl.createBuffer();
+  function buildBoxLines(bx, by, bz) {
+    const e = 0.006, x0 = bx - e, y0 = by - e, z0 = bz - e, x1 = bx + 1 + e, y1 = by + 1 + e, z1 = bz + 1 + e;
+    return new Float32Array([
+      x0,y0,z0,x1,y0,z0, x1,y0,z0,x1,y0,z1, x1,y0,z1,x0,y0,z1, x0,y0,z1,x0,y0,z0,
+      x0,y1,z0,x1,y1,z0, x1,y1,z0,x1,y1,z1, x1,y1,z1,x0,y1,z1, x0,y1,z1,x0,y1,z0,
+      x0,y0,z0,x0,y1,z0, x1,y0,z0,x1,y1,z0, x1,y0,z1,x1,y1,z1, x0,y0,z1,x0,y1,z1
+    ]);
+  }
+
+  // ===== Math Helpers =====
+  function mat4Perspective(fov, aspect, near, far) {
+    const f = 1 / Math.tan(fov / 2), nf = 1 / (near - far);
+    return new Float32Array([f / aspect,0,0,0, 0,f,0,0, 0,0,(far+near)*nf,-1, 0,0,2*far*near*nf,0]);
+  }
+  function mat4Mul(a, b) {
+    const o = new Float32Array(16);
+    for (let c = 0; c < 4; c++) for (let r = 0; r < 4; r++)
+      o[c*4+r] = a[r]*b[c*4] + a[4+r]*b[c*4+1] + a[8+r]*b[c*4+2] + a[12+r]*b[c*4+3];
+    return o;
+  }
+  function mat4View(x, y, z, yaw, pitch) {
+    const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+    const rot = new Float32Array([cy,-sp*sy,-cp*sy,0, 0,cp,-sp,0, sy,sp*cy,cp*cy,0, 0,0,0,1]);
+    const tr = new Float32Array([1,0,0,0, 0,1,0,0, 0,0,1,0, -x,-y,-z,1]);
+    return mat4Mul(rot, tr);
+  }
+
+  // ===== UI & Survival Inventory (with 1.21 Wind Charges & Mace!) =====
+  const hotbarEl = document.getElementById('hotbar');
+  const statusBarEl = document.getElementById('statusBar');
+  const heartsEl = document.getElementById('hearts');
+  const hungerEl = document.getElementById('hunger');
+  const gearHudEl = document.getElementById('gearHud');
+  const invModal = document.getElementById('invModal');
+  const invGrid = document.getElementById('invGrid');
+  const toastEl = document.getElementById('toast');
+  const flashEl = document.getElementById('flash');
+
+  // Start with completely EMPTY survival inventory (true fresh start)!
+  let survival = true, hp = 10, hunger = 10, apples = 0, windCharges = 0, lavaCd = 0;
+  let toolLv = 0, hasAxe = false, hasShovel = false, hasHoe = false, hasArmor = false;
+  const TOOLS = [
+    { name: '✋徒手', mult: 1.0 },
+    { name: '🪵木镐', mult: 2.2 },
+    { name: '🪨石镐', mult: 3.6 },
+    { name: '⚙️铁镐', mult: 5.5 },
+    { name: '💎钻石镐', mult: 9.0 }
+  ];
+  let hungerTick = 0, invOpen = false, selectedBlock = 1;
+  const inv = [0, 0, 0, 0, 0, 0, 0, 0, 0, 0];
+  const invHotbarGrid = document.getElementById('invHotbarGrid');
+  const slotEls = [], cntEls = [];
+
+  let toastTimer = null;
+  function showToast(msg) {
+    toastEl.textContent = msg; toastEl.style.opacity = '1';
+    clearTimeout(toastTimer); toastTimer = setTimeout(() => { toastEl.style.opacity = '0'; }, 1500);
+  }
+  function flashScreen(color) {
+    flashEl.style.background = color; flashEl.style.opacity = '1';
+    setTimeout(() => { flashEl.style.opacity = '0'; }, 220);
+  }
+  function updateHeartsUI() {
+    statusBarEl.style.display = survival ? 'flex' : 'none';
+    heartsEl.textContent = '❤️'.repeat(Math.max(0, hp)) + '🖤'.repeat(Math.max(0, 10 - hp));
+    hungerEl.textContent = '🍗'.repeat(Math.max(0, hunger)) + '🦴'.repeat(Math.max(0, 10 - hunger));
+    const extras = (hasAxe ? '🪓' : '') + (hasShovel ? '🪏' : '') + (hasHoe ? '🌾' : '') + (hasArmor ? '🛡️钻甲' : '');
+    gearHudEl.textContent = `${TOOLS[toolLv].name}${extras ? ' ' + extras : ''} · 💨×${survival ? windCharges : '∞'}(Q) · 🍎×${apples}(R) · 🔨重锤`;
+  }
+  function updateInvUI() {
+    for (let k = 1; k <= 9; k++) cntEls[k].textContent = survival ? String(inv[k]) : '∞';
+  }
+  function selectSlot(i) {
+    selectedBlock = i;
+    for (let k = 1; k <= 9; k++) slotEls[k].classList.toggle('active', k === i);
+  }
+  for (let i = 1; i <= 9; i++) {
+    const slot = document.createElement('div');
+    slot.className = 'slot' + (i === selectedBlock ? ' active' : '');
+    const num = document.createElement('span'); num.className = 'num'; num.textContent = i;
+    const cnt = document.createElement('span'); cnt.className = 'cnt'; cnt.textContent = String(inv[i]);
+    const th = document.createElement('canvas'); th.width = 16; th.height = 16;
+    th.getContext('2d').drawImage(atlasCanvas, BLOCKS[i].side * 16, 0, 16, 16, 0, 0, 16, 16);
+    const lb = document.createElement('span'); lb.className = 'name'; lb.textContent = BLOCKS[i].name;
+    slot.append(num, cnt, th, lb);
+    slot.addEventListener('click', () => selectSlot(i));
+    hotbarEl.appendChild(slot);
+    slotEls[i] = slot; cntEls[i] = cnt;
+  }
+  updateHeartsUI(); updateInvUI();
+
+  function eatApple() {
+    if (!survival) { showToast('创造模式不会饿哦！'); return; }
+    if (apples <= 0) { showToast('没有苹果啦！去挖树叶试试 🌳'); return; }
+    apples--; hunger = Math.min(10, hunger + 3); hp = Math.min(10, hp + 1);
+    updateHeartsUI(); if (invOpen) renderBackpack();
+    showToast('啃了红苹果 🍎 饱食度+3！');
+  }
+  function renderBackpack() {
+    invGrid.innerHTML = '';
+    invHotbarGrid.innerHTML = '';
+    // 27-slot (3x9) main backpack
+    for (let s = 0; s < 27; s++) {
+      const it = document.createElement('div');
+      it.className = 'invItem';
+      if (s === 0 && windCharges > 0) {
+        it.title = '1.21风弹';
+        it.innerHTML = `<div style="font-size:22px">💨</div><span class="icnt">${windCharges}</span>`;
+      } else if (s === 1 && apples > 0) {
+        it.title = '红苹果';
+        it.innerHTML = `<div style="font-size:22px">🍎</div><span class="icnt">${apples}</span>`;
+        it.addEventListener('click', eatApple);
+      }
+      invGrid.appendChild(it);
+    }
+    // 9-slot (1x9) hotbar row = exact 36 total slots!
+    for (let i = 1; i <= 9; i++) {
+      const it = document.createElement('div');
+      it.className = 'invItem';
+      if (!survival || inv[i] > 0) {
+        const th = document.createElement('canvas'); th.width = 16; th.height = 16;
+        th.getContext('2d').drawImage(atlasCanvas, BLOCKS[i].side * 16, 0, 16, 16, 0, 0, 16, 16);
+        it.title = BLOCKS[i].name;
+        it.innerHTML = `<span class="icnt">${survival ? inv[i] : '∞'}</span>`;
+        it.prepend(th);
+      }
+      it.addEventListener('click', () => { selectSlot(i); showToast(`选中快捷栏 ${i}：${BLOCKS[i].name}`); });
+      invHotbarGrid.appendChild(it);
+    }
+  }
+  function toggleBackpack() {
+    invOpen = !invOpen;
+    if (invOpen) {
+      renderBackpack(); invModal.style.display = 'flex';
+      if (document.exitPointerLock) try { document.exitPointerLock(); } catch (_) {}
+    } else {
+      invModal.style.display = 'none';
+      if (playing && canvas.requestPointerLock) try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (_) {}
+    }
+  }
+  document.getElementById('closeInvBtn').addEventListener('click', toggleBackpack);
+  document.getElementById('eatAppleBtn').addEventListener('click', eatApple);
+  document.getElementById('craftWoodPick').addEventListener('click', () => {
+    if (inv[4] >= 2) { inv[4] -= 2; toolLv = Math.max(toolLv, 1); updateHeartsUI(); updateInvUI(); renderBackpack(); showToast('合成成功：🪵 木镐（挖掘速度 ×2.2）！'); }
+    else showToast('需要 2 个原木！');
+  });
+  document.getElementById('craftStonePick').addEventListener('click', () => {
+    if (inv[3] >= 3) { inv[3] -= 3; toolLv = Math.max(toolLv, 2); updateHeartsUI(); updateInvUI(); renderBackpack(); showToast('合成成功：🪨 石镐（挖掘速度 ×3.6）！'); }
+    else showToast('需要 3 个圆石！');
+  });
+  document.getElementById('craftIronPick').addEventListener('click', () => {
+    if (inv[6] >= 2 && inv[3] >= 2) { inv[6] -= 2; inv[3] -= 2; toolLv = Math.max(toolLv, 3); updateHeartsUI(); updateInvUI(); renderBackpack(); showToast('合成成功：⚙️ 铁镐（挖掘速度 ×5.5）！'); }
+    else showToast('需要 2 个切制铜块 + 2 个圆石！');
+  });
+  document.getElementById('craftDiaPick').addEventListener('click', () => {
+    if (inv[8] >= 2) { inv[8] -= 2; toolLv = 4; updateHeartsUI(); updateInvUI(); renderBackpack(); sfxVault(); showToast('合成成功：💎 钻石镐（挖掘速度 ×9.0）！'); }
+    else showToast('需要 2 颗钻石！');
+  });
+  document.getElementById('craftAxe').addEventListener('click', () => {
+    if (inv[3] >= 2) { inv[3] -= 2; hasAxe = true; updateHeartsUI(); updateInvUI(); renderBackpack(); showToast('合成成功：🪓 斧头（砍木头提速 ×4）！'); }
+    else showToast('需要 2 个圆石！');
+  });
+  document.getElementById('craftShovel').addEventListener('click', () => {
+    if (inv[3] >= 2) { inv[3] -= 2; hasShovel = true; updateHeartsUI(); updateInvUI(); renderBackpack(); showToast('合成成功：🪏 铲子（挖土/沙子提速 ×4）！'); }
+    else showToast('需要 2 个圆石！');
+  });
+  document.getElementById('craftHoe').addEventListener('click', () => {
+    if (inv[3] >= 2) { inv[3] -= 2; hasHoe = true; updateHeartsUI(); updateInvUI(); renderBackpack(); showToast('合成成功：🌾 锄头已装备！'); }
+    else showToast('需要 2 个圆石！');
+  });
+  document.getElementById('craftArmor').addEventListener('click', () => {
+    if (inv[8] >= 2) { inv[8] -= 2; hasArmor = true; updateHeartsUI(); updateInvUI(); renderBackpack(); sfxVault(); showToast('穿上 🛡️ 钻石盔甲套装（大幅减伤）！'); }
+    else showToast('需要 2 颗钻石！');
+  });
+  document.getElementById('craftBulb').addEventListener('click', () => {
+    if (inv[8] >= 1) { inv[8] -= 1; inv[9] += 4; updateInvUI(); renderBackpack(); showToast('合成 +4 1.21 铜灯 💡！'); }
+    else showToast('钻石不够！去挖深层矿或开试炼宝库 💎');
+  });
+  document.getElementById('craftWind').addEventListener('click', () => {
+    if (inv[8] >= 1) { inv[8] -= 1; windCharges += 8; updateHeartsUI(); updateInvUI(); renderBackpack(); showToast('合成 +8 旋风弹 💨！'); }
+    else showToast('钻石不够！');
+  });
+
+  function findSafeSpawnY(wx, wz) {
+    const ix = Math.floor(wx), iz = Math.floor(wz);
+    for (let y = WY - 3; y >= 1; y--) {
+      const b = getBlock(ix, y, iz);
+      if (b !== 0 && b !== 18) {
+        // Ensure 2 blocks of clear air above!
+        if (getBlock(ix, y + 1, iz) === 0 && getBlock(ix, y + 2, iz) === 0) return y + 1.1;
+      }
+    }
+    return getSurfaceY(ix, iz) + 2;
+  }
+
+  // ===== Player State & Controls =====
+  generateChunk(0, 0);
+  const player = {
+    x: 7.5, y: findSafeSpawnY(7.5, 11.5), z: 11.5,
+    vy: 0, yaw: 0, pitch: -0.15,
+    onGround: false, flying: false, crouching: false, eyeH: 1.62,
+    windImmune: false
+  };
+  let isNight = false, playing = false, dragging = false, dragMoved = false, lastMX = 0, lastMY = 0, lastSpace = 0;
+  let leftHeld = false, mineTargetKey = '', mineProg = 0;
+  const mineWrap = document.getElementById('mineWrap'), mineBar = document.getElementById('mineBar');
+  // Base hand-mining time in seconds (faster with 木镐/石镐/铁镐/钻石镐!)
+  const HARDNESS = [0, 0.55, 0.45, 1.80, 1.10, 0.25, 1.70, 1.90, 2.80, 0.90, 999, 0.40, 0.35, 1.00, 1.70, 1.10, 0.55, 0.55, 0.30, 0.25, 1.50, 0.25, 2.50, 1.60, 2.00, 1.70];
+  const keys = {};
+  const overlay = document.getElementById('overlay');
+  const modeTag = document.getElementById('modeTag');
+  const timeTag = document.getElementById('timeTag');
+  const posTag = document.getElementById('posTag');
+
+  document.getElementById('startBtn').addEventListener('click', () => {
+    playing = true; overlay.style.display = 'none';
+    try { if (canvas.requestPointerLock) { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } } catch (_) {}
+  });
+  document.addEventListener('pointerlockchange', () => {
+    if (document.pointerLockElement === canvas) { playing = true; overlay.style.display = 'none'; }
+  });
+  document.addEventListener('mousemove', (e) => {
+    if (!playing || invOpen) return;
+    if (document.pointerLockElement === canvas) {
+      player.yaw += e.movementX * 0.0019;
+      player.pitch = Math.max(-1.52, Math.min(1.52, player.pitch - e.movementY * 0.0019));
+    } else if (dragging) {
+      const dx = e.clientX - lastMX, dy = e.clientY - lastMY;
+      if (Math.abs(dx) + Math.abs(dy) > 2) dragMoved = true;
+      lastMX = e.clientX; lastMY = e.clientY;
+      player.yaw += dx * 0.0032;
+      player.pitch = Math.max(-1.52, Math.min(1.52, player.pitch - dy * 0.0032));
+    }
+  });
+  window.addEventListener('mouseup', (e) => {
+    if (e.button === 0) { leftHeld = false; mineProg = 0; mineWrap.style.display = 'none'; }
+    if (!playing || invOpen) return;
+    if (document.pointerLockElement !== canvas && dragging) {
+      if (!dragMoved) { if (e.button === 0 && !survival) leftClickAction(); else if (e.button === 2) placeTargetBlock(); }
+      dragging = false;
+    }
+  });
+  window.addEventListener('contextmenu', e => e.preventDefault());
+  canvas.addEventListener('mousedown', (e) => {
+    if (!playing || invOpen) return;
+    if (e.button === 0) {
+      leftHeld = true;
+      if (tryAttackMob() || !survival) { leftHeld = false; if (!survival) leftClickAction(); return; }
+    }
+    if (document.pointerLockElement === canvas) {
+      if (e.button === 2) placeTargetBlock();
+    } else {
+      dragging = true; dragMoved = false; lastMX = e.clientX; lastMY = e.clientY;
+    }
+  });
+  window.addEventListener('wheel', (e) => {
+    let n = selectedBlock + (e.deltaY > 0 ? 1 : -1);
+    if (n > 9) n = 1; if (n < 1) n = 9; selectSlot(n);
+  });
+
+  function shootWindCharge() {
+    if (survival && windCharges <= 0) { showToast('风弹用完啦！打旋风人或背包合成 💨'); return; }
+    if (survival) { windCharges--; updateHeartsUI(); }
+    const dx = Math.sin(player.yaw) * Math.cos(player.pitch);
+    const dy = Math.sin(player.pitch);
+    const dz = -Math.cos(player.yaw) * Math.cos(player.pitch);
+    windBalls.push({
+      x: player.x + dx * 0.6, y: player.y + player.eyeH + dy * 0.6, z: player.z + dz * 0.6,
+      vx: dx * 22, vy: dy * 22, vz: dz * 22, life: 2.0
+    });
+    sfxWind();
+  }
+
+  window.addEventListener('keydown', (e) => {
+    if (e.code === 'Escape') {
+      if (invOpen) { toggleBackpack(); return; }
+      playing = false; overlay.style.display = 'flex'; return;
+    }
+    if (e.code === 'KeyE' && !e.repeat && playing) { toggleBackpack(); return; }
+    if (e.code === 'KeyR' && !e.repeat && playing) { eatApple(); return; }
+    if (e.code === 'KeyQ' && !e.repeat && playing && !invOpen) { shootWindCharge(); return; }
+    if (e.code >= 'Digit1' && e.code <= 'Digit9') selectSlot(parseInt(e.code.slice(5), 10));
+    if (e.code === 'KeyC' && !e.repeat) { isNight = !isNight; timeTag.textContent = isNight ? '星空夜晚' : '白天'; }
+    if (e.code === 'KeyG' && !e.repeat) {
+      survival = !survival; if (survival) player.flying = false;
+      modeTag.textContent = survival ? '生存模式' : (player.flying ? '创造·飞行' : '创造模式');
+      updateHeartsUI(); updateInvUI();
+      showToast(survival ? '已切换：生存模式 ❤️' : '已切换：创造模式 ✨');
+    }
+    if (e.code === 'KeyF' && !e.repeat && playing && !invOpen) placeTargetBlock();
+    if (e.code === 'Space' && !e.repeat) {
+      const now = performance.now();
+      if (!survival && now - lastSpace < 300) {
+        player.flying = !player.flying; player.vy = 0;
+        modeTag.textContent = player.flying ? '创造·飞行' : '创造模式';
+      }
+      lastSpace = now;
+    }
+    keys[e.code] = true;
+  });
+  window.addEventListener('keyup', (e) => { keys[e.code] = false; });
+
+  // ===== Raycast + 1.21 Mace Smash Attack + Trial Vault Opening =====
+  function raycast(maxDist = 6.5) {
+    const ox = player.x, oy = player.y + player.eyeH, oz = player.z;
+    const dx = Math.sin(player.yaw) * Math.cos(player.pitch);
+    const dy = Math.sin(player.pitch);
+    const dz = -Math.cos(player.yaw) * Math.cos(player.pitch);
+    let prev = null;
+    for (let t = 0.1; t < maxDist; t += 0.06) {
+      const bx = Math.floor(ox + dx * t), by = Math.floor(oy + dy * t), bz = Math.floor(oz + dz * t);
+      const b = getBlock(bx, by, bz);
+      if (b !== 0 && b !== 18 && b !== 26) return { hit: [bx, by, bz], prev }; // Water & Lava are fluids!
+      prev = [bx, by, bz];
+    }
+    return null;
+  }
+
+  function tryAttackMob() {
+    const ox = player.x, oy = player.y + player.eyeH, oz = player.z;
+    const dx = Math.sin(player.yaw) * Math.cos(player.pitch);
+    const dy = Math.sin(player.pitch);
+    const dz = -Math.cos(player.yaw) * Math.cos(player.pitch);
+    for (let i = mobs.length - 1; i >= 0; i--) {
+      const m = mobs[i];
+      const vx = m.x - ox, vy = (m.y + 0.85) - oy, vz = m.z - oz;
+      const dist = Math.hypot(vx, vy, vz);
+      const dot = (vx * dx + vy * dy + vz * dz) / (dist || 1);
+      if (dist < 4.5 && dot > 0.88) {
+        const isSmash = !player.onGround && player.vy < -3.5;
+        const dmg = isSmash ? 5 : 1;
+        m.hp -= dmg;
+        m.vx = dx * 8; m.vy = 6; m.vz = dz * 8;
+        if (isSmash) {
+          player.vy = 6.5; player.windImmune = true;
+          sfxSmash(); flashScreen('rgba(250, 204, 21, 0.35)');
+          showToast('🔨 重锤下落重击 SMASH!! 一锤暴击！');
+        } else {
+          beep(260, 0.08, 'square', 0.08, 120);
+        }
+        if (m.hp <= 0) {
+          mobs.splice(i, 1);
+          if (m.kind === 'breeze') {
+            windCharges += 4; inv[8] += 1;
+            showToast('🌪️ 击败旋风人！掉落 +4风弹 +1钻石 💎');
+          } else {
+            apples += 2;
+            showToast(`${m.name} 掉落了食物 (+2 🍎)！`);
+          }
+          updateHeartsUI(); updateInvUI();
+        }
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function leftClickAction() {
+    if (tryAttackMob()) return;
+    const r = raycast();
+    if (!r) return;
+    const [bx, by, bz] = r.hit;
+    const mined = getBlock(bx, by, bz);
+    if (mined === 10) { showToast('这是坚不可摧的基岩层！🪨'); return; }
+    if (mined === 13) {
+      setBlock(bx, by, bz, 6);
+      inv[8] += 3; windCharges += 6; apples += 2;
+      updateHeartsUI(); updateInvUI(); sfxVault(); flashScreen('rgba(253, 224, 71, 0.38)');
+      showToast('🗝️ 打开 1.21 试炼宝库！获得 💎×3 💨×6 🍎×2！');
+      return;
+    }
+    if (mined > 0) {
+      setBlock(bx, by, bz, 0);
+      if (survival) {
+        const dropId = mined <= 9 ? mined : (mined === 14 || mined === 25 ? 6 : (mined === 22 || mined === 23 || mined === 24 ? 3 : 2));
+        inv[dropId] = (inv[dropId] || 0) + 1;
+        if (mined === 5 && Math.random() < 0.35) { apples++; updateHeartsUI(); showToast('掉了一个红苹果 🍎！'); }
+        updateInvUI();
+      }
+    }
+  }
+
+  function placeTargetBlock() {
+    const r = raycast();
+    if (r && r.prev) {
+      if (survival && inv[selectedBlock] <= 0) { showToast(`${BLOCKS[selectedBlock].name}不够啦！先去挖一些吧`); return; }
+      const [px, py, pz] = r.prev;
+      const ovX = Math.abs(player.x - (px + 0.5)) < 0.78;
+      const ovZ = Math.abs(player.z - (pz + 0.5)) < 0.78;
+      const ovY = (player.y < py + 1) && (player.y + 1.8 > py);
+      if (!(ovX && ovY && ovZ) && py >= 0 && py < WY) {
+        setBlock(px, py, pz, selectedBlock);
+        if (survival) { inv[selectedBlock]--; updateInvUI(); }
+      }
+    }
+  }
+
+  function hurtPlayer(dmg) {
+    if (!survival || dmg <= 0) return;
+    const realDmg = hasArmor ? Math.max(1, Math.floor(dmg * 0.4)) : dmg;
+    hp = Math.max(0, hp - realDmg); updateHeartsUI();
+    flashScreen('rgba(239, 68, 68, 0.38)');
+    if (hp <= 0) {
+      hp = 10; hunger = 10;
+      player.x = 7.5; player.z = 11.5; player.y = findSafeSpawnY(7.5, 11.5); player.vy = 0;
+      updateHeartsUI(); showToast('已安全复活 ❤️');
+    }
+  }
+
+  function collides(px, py, pz) {
+    const r = 0.28, h = 1.75;
+    for (let y = Math.floor(py); y <= Math.floor(py + h); y++)
+      for (let z = Math.floor(pz - r); z <= Math.floor(pz + r); z++)
+        for (let x = Math.floor(px - r); x <= Math.floor(px + r); x++) {
+          const b = getBlock(x, y, z);
+          if (b !== 0 && b !== 18 && b !== 26) return true; // Swim through water/lava!
+        }
+    return false;
+  }
+
+  // ===== Infinite Chunk Streaming + Physics =====
+  function streamChunks() {
+    const pcx = floorDiv(Math.floor(player.x), CS);
+    const pcz = floorDiv(Math.floor(player.z), CS);
+    let generatedThisFrame = 0;
+    for (let r = 0; r <= RENDER_DIST; r++) {
+      for (let dz = -r; dz <= r; dz++) {
+        for (let dx = -r; dx <= r; dx++) {
+          if (Math.abs(dx) !== r && Math.abs(dz) !== r) continue;
+          const k = chunkKey(pcx + dx, pcz + dz);
+          if (!chunks.has(k) && generatedThisFrame < 2) {
+            generateChunk(pcx + dx, pcz + dz);
+            generatedThisFrame++;
+          }
+        }
+      }
+    }
+    // Unload distant unmodified chunks to keep RAM & FPS ultra-fast forever!
+    for (const [k, ch] of chunks.entries()) {
+      if (!ch.modified && (Math.abs(ch.cx - pcx) > RENDER_DIST + 2 || Math.abs(ch.cz - pcz) > RENDER_DIST + 2)) {
+        gl.deleteBuffer(ch.vbo);
+        chunks.delete(k);
+      }
+    }
+    let meshed = 0;
+    for (const ch of chunks.values()) {
+      if (ch.dirty && meshed < 3) { rebuildChunkMesh(ch); meshed++; }
+    }
+  }
+
+  function updateWorld(dt) {
+    const shiftHeld = !!(keys['ShiftLeft'] || keys['ShiftRight']);
+    player.crouching = !player.flying && shiftHeld;
+    player.eyeH += ((player.crouching ? 1.22 : 1.62) - player.eyeH) * Math.min(1, dt * 16);
+
+    const speed = player.flying ? 11.0 : (player.crouching ? 2.5 : 5.6);
+    let mx = 0, mz = 0;
+    const fX = Math.sin(player.yaw), fZ = -Math.cos(player.yaw);
+    const rX = Math.cos(player.yaw), rZ = Math.sin(player.yaw);
+    if (keys['KeyW'] || keys['ArrowUp'])    { mx += fX; mz += fZ; }
+    if (keys['KeyS'] || keys['ArrowDown'])  { mx -= fX; mz -= fZ; }
+    if (keys['KeyD'] || keys['ArrowRight']) { mx += rX; mz += rZ; }
+    if (keys['KeyA'] || keys['ArrowLeft'])  { mx -= rX; mz -= rZ; }
+    const len = Math.hypot(mx, mz);
+    if (len > 0) { mx = (mx / len) * speed * dt; mz = (mz / len) * speed * dt; }
+
+    if (!collides(player.x + mx, player.y, player.z) && (!player.crouching || !player.onGround || collides(player.x + mx, player.y - 0.25, player.z))) player.x += mx;
+    if (!collides(player.x, player.y, player.z + mz) && (!player.crouching || !player.onGround || collides(player.x, player.y - 0.25, player.z + mz))) player.z += mz;
+
+    const feetBlk = getBlock(Math.floor(player.x), Math.floor(player.y + 0.3), Math.floor(player.z));
+    const headBlk = getBlock(Math.floor(player.x), Math.floor(player.y + player.eyeH), Math.floor(player.z));
+    const inWater = (feetBlk === 18 || headBlk === 18);
+    const inLava = (feetBlk === 26 || headBlk === 26);
+    if (lavaCd > 0) lavaCd -= dt;
+    if (inLava && survival && lavaCd <= 0) {
+      lavaCd = 0.65;
+      hurtPlayer(2);
+      showToast('🔥 掉进岩浆啦！快跳出来！');
+    }
+
+    if (player.flying) {
+      let dy = 0;
+      if (keys['Space']) dy += 8.0 * dt;
+      if (shiftHeld) dy -= 8.0 * dt;
+      if (!collides(player.x, player.y + dy, player.z)) player.y += dy;
+    } else if (inWater) {
+      // 🏊 Real Water Swimming & Buoyancy Physics!
+      player.windImmune = true;
+      player.vy = Math.max(-3.0, player.vy - 5.5 * dt);
+      if (keys['Space']) player.vy = 4.2;
+      else if (shiftHeld) player.vy = -3.0;
+      const ny = player.y + player.vy * dt;
+      if (!collides(player.x, ny, player.z)) player.y = ny; else player.vy = 0;
+    } else {
+      player.vy = Math.max(-26, player.vy - 22.0 * dt);
+      const ny = player.y + player.vy * dt;
+      if (collides(player.x, ny, player.z)) {
+        if (player.vy < 0) {
+          if (player.vy < -13.5 && !player.windImmune) {
+            hurtPlayer(Math.max(1, Math.floor((-player.vy - 12.5) * 0.6)));
+          }
+          player.windImmune = false;
+          player.onGround = true;
+        }
+        player.vy = 0;
+      } else {
+        player.y = ny; player.onGround = false;
+      }
+      if (keys['Space'] && player.onGround) { player.vy = 8.4; player.onGround = false; }
+    }
+    if (player.y < 1) { player.y = findSafeSpawnY(player.x, player.z); player.vy = 0; }
+
+    // Wind Charges physics & burst jump!
+    for (let i = windBalls.length - 1; i >= 0; i--) {
+      const w = windBalls[i];
+      w.x += w.vx * dt; w.y += w.vy * dt; w.z += w.vz * dt; w.life -= dt;
+      const hitBlock = getBlock(Math.floor(w.x), Math.floor(w.y), Math.floor(w.z)) !== 0;
+      if (hitBlock || w.life <= 0) {
+        const dp = Math.hypot(player.x - w.x, (player.y + 0.9) - w.y, player.z - w.z);
+        if (dp < 4.5) {
+          player.vy = 13.8; player.onGround = false; player.windImmune = true;
+          flashScreen('rgba(186, 230, 253, 0.35)');
+          showToast('💨 风弹超级跳！下落时左键可用重锤重击！');
+        }
+        for (const m of mobs) {
+          const dm = Math.hypot(m.x - w.x, m.y - w.y, m.z - w.z);
+          if (dm < 5.0) { m.vy = 10; m.vx = (m.x - w.x) * 3; m.vz = (m.z - w.z) * 3; }
+        }
+        windBalls.splice(i, 1);
+      }
+    }
+
+    // Spawn Breeze + Cute Animals (Sheep, Cow, Pig, Chicken)!
+    if (mobs.length < 10 && Math.random() < 0.03) spawnMobAround(player.x, player.z);
+    for (let i = mobs.length - 1; i >= 0; i--) {
+      const m = mobs[i];
+      if (Math.hypot(m.x - player.x, m.z - player.z) > 48) { mobs.splice(i, 1); continue; }
+      m.hopT -= dt;
+      if (m.atkCd > 0) m.atkCd -= dt;
+      const distP = Math.hypot(m.x - player.x, m.z - player.z);
+      if (m.hostile && survival && distP < 1.8 && m.atkCd <= 0) {
+        m.atkCd = 1.4;
+        if (m.kind === 'creeper') {
+          hurtPlayer(3); sfxSmash();
+          showToast('💥 苦力怕爆炸啦！');
+          mobs.splice(i, 1); continue;
+        } else {
+          hurtPlayer(1);
+          showToast(`${m.name} 攻击了你！左键反击！`);
+        }
+      }
+      if (m.hopT <= 0) {
+        m.hopT = m.hostile ? 0.85 : (1.6 + Math.random() * 1.5);
+        const a = (m.kind === 'breeze' || m.hostile)
+          ? Math.atan2(player.z - m.z, player.x - m.x) + (Math.random() - 0.5) * 0.5
+          : Math.random() * Math.PI * 2;
+        const spd = m.hostile ? 3.2 : (m.kind === 'breeze' ? 3.5 : 1.8);
+        m.vx = Math.cos(a) * spd; m.vz = Math.sin(a) * spd;
+        m.vy = m.kind === 'breeze' ? 6.5 : 3.6;
+      }
+      m.vy -= 18 * dt;
+      m.x += m.vx * dt; m.z += m.vz * dt; m.vx *= 0.94; m.vz *= 0.94;
+      const ny = m.y + m.vy * dt;
+      const mb = getBlock(Math.floor(m.x), Math.floor(ny), Math.floor(m.z));
+      if (mb !== 0 && mb !== 18) { m.vy = 0; }
+      else m.y = ny;
+    }
+
+    // Survival hold-to-mine progress bar!
+    if (survival && leftHeld) {
+      const r = raycast();
+      if (r) {
+        const key = r.hit.join(',');
+        const bid = getBlock(r.hit[0], r.hit[1], r.hit[2]);
+        if (bid === 10) {
+          mineWrap.style.display = 'none';
+          showToast('基岩层挖不动！🪨');
+          leftHeld = false;
+        } else if (bid > 0) {
+          if (key !== mineTargetKey) { mineTargetKey = key; mineProg = 0; }
+          const isWood = (bid === 4 || bid === 15);
+          const isSoft = (bid === 1 || bid === 2 || bid === 11 || bid === 12 || bid === 16 || bid === 17);
+          const mult = isWood ? (hasAxe ? 4.0 : 1.0) : (isSoft ? (hasShovel ? 4.0 : 1.0) : TOOLS[toolLv].mult);
+          const hard = (HARDNESS[bid] || 0.8) / mult;
+          mineProg += dt / hard;
+          mineWrap.style.display = 'block';
+          mineBar.style.width = Math.min(100, Math.round(mineProg * 100)) + '%';
+          if (mineProg >= 1) {
+            leftClickAction();
+            mineProg = 0; mineTargetKey = ''; mineWrap.style.display = 'none';
+          }
+        }
+      } else {
+        mineProg = 0; mineWrap.style.display = 'none';
+      }
+    } else {
+      mineWrap.style.display = 'none';
+    }
+
+    // Hunger
+    if (survival) {
+      hungerTick += dt * (len > 0 || keys['Space'] ? 1.2 : 0.3);
+      if (hungerTick >= 20) {
+        hungerTick = 0;
+        if (hunger > 0) { hunger--; updateHeartsUI(); }
+        else { hurtPlayer(1); showToast('太饿了！按 R 吃苹果 🍎'); }
+      }
+    }
+    const bName = BIOME_NAMES[getBiome(Math.floor(player.x), Math.floor(player.z))] || '森林';
+    posTag.textContent = `X:${Math.floor(player.x)} Y:${Math.floor(player.y) - Y_OFFSET} Z:${Math.floor(player.z)} · ${bName} · 种子:${WORLD_SEED}`;
+  }
+
+  // ===== Render Loop =====
+  function resize() { canvas.width = window.innerWidth; canvas.height = window.innerHeight; gl.viewport(0, 0, canvas.width, canvas.height); }
+  window.addEventListener('resize', resize); resize();
+  gl.enable(gl.DEPTH_TEST); gl.enable(gl.CULL_FACE);
+
+  const aPos = gl.getAttribLocation(prog, 'aPos');
+  const aUV = gl.getAttribLocation(prog, 'aUV');
+  const aShade = gl.getAttribLocation(prog, 'aShade');
+
+  let lastT = performance.now();
+  function frame(now) {
+    const dt = Math.min(0.05, (now - lastT) / 1000);
+    lastT = now;
+
+    streamChunks();
+    if (playing && !invOpen) updateWorld(dt);
+
+    const sky = isNight ? [0.05, 0.08, 0.18] : [0.46, 0.78, 0.98];
+    const amb = isNight ? 0.54 : 1.05;
+    gl.clearColor(sky[0], sky[1], sky[2], 1);
+    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+
+    const proj = mat4Perspective(64 * Math.PI / 180, canvas.width / canvas.height, 0.08, 85);
+    const view = mat4View(player.x, player.y + player.eyeH, player.z, player.yaw, player.pitch);
+    const mvp = mat4Mul(proj, view);
+
+    gl.useProgram(prog);
+    gl.uniformMatrix4fv(gl.getUniformLocation(prog, 'uMVP'), false, mvp);
+    gl.uniform3fv(gl.getUniformLocation(prog, 'uFogColor'), sky);
+    gl.uniform1f(gl.getUniformLocation(prog, 'uAmbient'), amb);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, texture);
+    gl.uniform1i(gl.getUniformLocation(prog, 'uTex'), 0);
+
+    const stride = 6 * 4;
+    gl.enableVertexAttribArray(aPos);
+    gl.enableVertexAttribArray(aUV);
+    gl.enableVertexAttribArray(aShade);
+
+    const pcx = floorDiv(Math.floor(player.x), CS), pcz = floorDiv(Math.floor(player.z), CS);
+    for (const ch of chunks.values()) {
+      if (ch.vertCount === 0) continue;
+      if (Math.abs(ch.cx - pcx) > RENDER_DIST + 1 || Math.abs(ch.cz - pcz) > RENDER_DIST + 1) continue;
+      gl.bindBuffer(gl.ARRAY_BUFFER, ch.vbo);
+      gl.vertexAttribPointer(aPos, 3, gl.FLOAT, false, stride, 0);
+      gl.vertexAttribPointer(aUV, 2, gl.FLOAT, false, stride, 3 * 4);
+      gl.vertexAttribPointer(aShade, 1, gl.FLOAT, false, stride, 5 * 4);
+      gl.drawArrays(gl.TRIANGLES, 0, ch.vertCount);
+    }
+
+    // Draw 1.21 Breeze Mobs & Wind Charges
+    rebuildEntityMesh();
+    if (entityVertCount > 0) {
+      gl.bindBuffer(gl.ARRAY_BUFFER, entityBuf);
+      gl.vertexAttribPointer(aPos, 3, gl.FLOAT, false, stride, 0);
+      gl.vertexAttribPointer(aUV, 2, gl.FLOAT, false, stride, 3 * 4);
+      gl.vertexAttribPointer(aShade, 1, gl.FLOAT, false, stride, 5 * 4);
+      gl.drawArrays(gl.TRIANGLES, 0, entityVertCount);
+    }
+
+    // Draw target wireframe
+    const target = raycast();
+    if (target) {
+      gl.useProgram(lineProg);
+      gl.uniformMatrix4fv(gl.getUniformLocation(lineProg, 'uMVP'), false, mvp);
+      gl.bindBuffer(gl.ARRAY_BUFFER, boxBuf);
+      gl.bufferData(gl.ARRAY_BUFFER, buildBoxLines(...target.hit), gl.DYNAMIC_DRAW);
+      const lPos = gl.getAttribLocation(lineProg, 'aPos');
+      gl.enableVertexAttribArray(lPos);
+      gl.vertexAttribPointer(lPos, 3, gl.FLOAT, false, 0, 0);
+      gl.drawArrays(gl.LINES, 0, 24);
+    }
+
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

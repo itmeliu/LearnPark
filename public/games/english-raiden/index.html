@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>🎙️⚡ 雷电语音英语大冒险 · 开口射击学英语</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #040610; color: #f8fafc;
+    font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    padding: 8px 12px 10px;
+  }
+  #topBar {
+    width: 100%;
+    display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between;
+    background: rgba(10, 16, 36, 0.92); border: 2px solid rgba(56, 189, 248, 0.45);
+    border-radius: 14px; padding: 7px 14px;
+    box-shadow: 0 0 20px rgba(56, 189, 248, 0.18);
+  }
+  .stats { display: flex; gap: 12px; font-size: 14px; font-weight: 800; align-items: center; flex-wrap: wrap; }
+  .stats b { color: #fde047; }
+  .badge {
+    padding: 2px 9px; border-radius: 7px; font-size: 12px; font-weight: 900;
+    background: rgba(168, 85, 247, 0.25); border: 1px solid #c084fc; color: #e9d5ff;
+  }
+  .ultWrap { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #7dd3fc; font-weight: 800; }
+  #ultOuter {
+    width: 82px; height: 10px; background: rgba(255,255,255,0.12);
+    border-radius: 999px; overflow: hidden; border: 1px solid rgba(125,211,252,0.4);
+  }
+  #ultBar {
+    height: 100%; width: 0%; border-radius: 999px;
+    background: linear-gradient(90deg, #38bdf8, #a855f7, #fde047);
+    transition: width 0.12s;
+  }
+  .controls { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  select, button {
+    background: #1e293b; color: #f8fafc; border: 1.5px solid #475569;
+    border-radius: 9px; padding: 5px 10px; font-size: 13px; font-weight: 700; cursor: pointer;
+  }
+  button.primary {
+    background: linear-gradient(135deg, #0ea5e9, #6366f1); border-color: #7dd3fc; padding: 5px 14px;
+  }
+  button.primary:hover { filter: brightness(1.12); }
+
+  #stageWrap {
+    position: relative; width: 100%; flex: 1; min-height: 260px;
+    margin: 7px 0; border-radius: 16px; overflow: hidden;
+    border: 2px solid rgba(56, 189, 248, 0.5);
+    box-shadow: 0 0 36px rgba(37, 99, 235, 0.28), inset 0 0 40px rgba(0,0,0,0.6);
+    background: #040714;
+  }
+  #canvas { width: 100%; height: 100%; display: block; cursor: pointer; }
+
+  #overlay {
+    position: absolute; inset: 0; z-index: 10;
+    background: radial-gradient(circle at center, rgba(15, 23, 42, 0.78), rgba(4, 6, 16, 0.94));
+    backdrop-filter: blur(5px);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; gap: 14px; padding: 22px;
+  }
+  #overlay h1 {
+    font-size: clamp(26px, 3vw, 38px);
+    background: linear-gradient(90deg, #38bdf8, #c084fc, #fde047);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  #overlay p { font-size: 15px; color: #cbd5e1; max-width: 580px; line-height: 1.8; }
+  .tipBox {
+    background: rgba(30, 41, 59, 0.85); border: 1px solid rgba(125,211,252,0.35);
+    border-radius: 12px; padding: 10px 16px; font-size: 13px; color: #bae6fd;
+    max-width: 580px; text-align: left; line-height: 1.8;
+  }
+  #startBtn {
+    background: linear-gradient(135deg, #22c55e, #0ea5e9, #6366f1); color: #fff;
+    border: 2px solid #fde047; border-radius: 14px;
+    padding: 13px 40px; font-size: 20px; font-weight: 900;
+    cursor: pointer; box-shadow: 0 8px 28px rgba(14,165,233,0.45);
+    transition: transform 0.12s;
+  }
+  #startBtn:hover { transform: scale(1.05); }
+
+  /* Bottom Voice Radar Panel */
+  #voiceBar {
+    width: 100%;
+    background: rgba(10, 16, 36, 0.94); border: 2px solid rgba(56, 189, 248, 0.38);
+    border-radius: 14px; padding: 9px 16px;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  .micStatus { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 800; }
+  #micDot {
+    width: 12px; height: 12px; border-radius: 50%; background: #64748b;
+    box-shadow: 0 0 8px rgba(100,116,139,0.5); transition: all 0.2s;
+  }
+  #micDot.on { background: #22c55e; box-shadow: 0 0 14px #22c55e; }
+  #micDot.err { background: #ef4444; box-shadow: 0 0 14px #ef4444; }
+  #heardBox {
+    flex: 1; min-width: 220px;
+    background: #0f172a; border: 1.5px solid #334155; border-radius: 10px;
+    padding: 6px 14px; font-size: 15px; font-weight: 800; color: #fde047;
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+  }
+  #waveCanvas { width: 150px; height: 26px; display: block; }
+  #demoHint { font-size: 12px; color: #94a3b8; font-weight: 700; }
+</style>
+</head>
+<body>
+
+<div id="topBar">
+  <div class="stats">
+    <span>分数: <b id="scoreEl">0</b></span>
+    <span>波次: <b id="waveEl">Wave 1</b></span>
+    <span>连击: <b id="comboEl">0</b> 🔥</span>
+    <span class="badge" id="weaponBadge">Lv.1 脉冲火神炮</span>
+    <span class="ultWrap">⚡核弹(Enter): <span id="ultOuter"><span id="ultBar"></span></span></span>
+    <span id="lifeEl">🛡️🛡️🛡️🛡️🛡️</span>
+  </div>
+  <div class="controls">
+    <select id="modeSel" title="朗读内容">
+      <option value="alpha">① 26个英文字母 (A-Z)</option>
+      <option value="words" selected>② 趣味英语单词</option>
+      <option value="phrases">③ 实用英语短语</option>
+      <option value="grade6">④ 北京六年级18课词库</option>
+    </select>
+    <select id="speedSel" title="下落速度">
+      <option value="slow" selected>🐢 慢速（跟读启蒙）</option>
+      <option value="mid">🚀 中速（标准雷电）</option>
+      <option value="fast">⚡ 快速（口语高手）</option>
+    </select>
+    <button id="helpSpeakBtn" title="示范朗读最低敌机">🔊 示范朗读(空格)</button>
+    <button class="primary" id="restartBtn">重新出击</button>
+  </div>
+</div>
+
+<div id="stageWrap">
+  <canvas id="canvas"></canvas>
+  <div id="overlay">
+    <h1 id="ovTitle">🎙️⚡ 雷电语音英语大冒险</h1>
+    <p id="ovDesc">打开麦克风，<b>大声读出</b>屏幕上落下的英文字母、单词或短语！<br/>读对立刻发射雷电激光击毁敌机，连击还能解锁 <b>紫色追踪闪电</b> 与 <b>全屏核爆</b>！</p>
+    <div class="tipBox">
+      <div>🎙️ <b>建议使用 Chrome / Edge / Safari 浏览器</b>，点击开始后请允许使用麦克风</div>
+      <div>🔊 <b>遇到不会读的词？</b>点击那架敌机（或按<b>空格键</b>），外教立刻示范朗读一遍！</div>
+      <div>⚡ <b>全屏大招</b>：能量攒满 100% 后按 <b>Enter 回车键</b> 释放全屏核爆清场</div>
+    </div>
+    <button id="startBtn">🎙️ 打开麦克风 · 战机起飞！</button>
+  </div>
+</div>
+
+<div id="voiceBar">
+  <div class="micStatus">
+    <span id="micDot"></span>
+    <span id="micText">麦克风待命</span>
+  </div>
+  <div id="heardBox">
+    <span id="heardText">🎙️ 准备聆听你的英语朗读...</span>
+    <canvas id="waveCanvas" width="150" height="26"></canvas>
+  </div>
+  <div id="demoHint">💡 点敌机或按空格听标准发音 · 连击≥8解锁紫电⚡</div>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+  const stageWrap = document.getElementById('stageWrap');
+  const waveCanvas = document.getElementById('waveCanvas');
+  const wctx = waveCanvas.getContext('2d');
+
+  // ===== Web Audio Arcade SFX =====
+  let ac = null;
+  function ensureAudio() {
+    if (!ac) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) ac = new AC();
+    }
+    if (ac && ac.state === 'suspended') ac.resume();
+  }
+  function tone(f, d, type = 'sine', vol = 0.08, f2 = null, delay = 0) {
+    if (!ac) return;
+    const t = ac.currentTime + delay;
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t);
+    if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
+    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + d);
+    o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + d);
+  }
+  function noiseBoom(dur = 0.24, vol = 0.13) {
+    if (!ac) return;
+    const buf = ac.createBuffer(1, ac.sampleRate * dur, ac.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length);
+    const src = ac.createBufferSource(); src.buffer = buf;
+    const flt = ac.createBiquadFilter(); flt.type = 'lowpass'; flt.frequency.value = 500;
+    const g = ac.createGain(); g.gain.value = vol;
+    src.connect(flt); flt.connect(g); g.connect(ac.destination); src.start();
+  }
+  const SFX = {
+    vulcan: () => tone(920, 0.09, 'square', 0.07, 360),
+    plasma: () => tone(1280, 0.11, 'triangle', 0.09, 480),
+    purple: () => { tone(740, 0.11, 'sawtooth', 0.07, 1360); tone(1480, 0.1, 'sine', 0.06, 620); },
+    boom: () => { noiseBoom(0.24, 0.13); tone(180, 0.18, 'sawtooth', 0.08, 45); },
+    nuke: () => { noiseBoom(0.75, 0.22); tone(90, 0.65, 'sawtooth', 0.14, 30); },
+    powerup: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.09, 'triangle', 0.08, null, i * 0.05)),
+    damage: () => { noiseBoom(0.28, 0.15); tone(200, 0.24, 'sawtooth', 0.1, 60); }
+  };
+
+  // ===== Clean Natural English TTS for Demo Pronunciation =====
+  const BAD_VOICES = /Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Eddy|Flo|Good News|Grandma|Grandpa|Jester|Junior|Kathy|Organ|Ralph|Reed|Rocko|Sandy|Shelley|Superstar|Trinoids|Whisper|Wobble|Zarvox|Fred/i;
+  const PREF_VOICES = ['Samantha', 'Google US English', 'Ava', 'Allison', 'Daniel', 'Karen', 'Alex'];
+  let cleanVoice = null;
+  function pickVoice() {
+    if (!('speechSynthesis' in window)) return;
+    const all = window.speechSynthesis.getVoices().filter(v => /^en[-_]/i.test(v.lang) && !BAD_VOICES.test(v.name));
+    all.sort((a, b) => {
+      const ia = PREF_VOICES.findIndex(p => a.name.toLowerCase().includes(p.toLowerCase()));
+      const ib = PREF_VOICES.findIndex(p => b.name.toLowerCase().includes(p.toLowerCase()));
+      return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
+    });
+    cleanVoice = all[0] || null;
+  }
+  if ('speechSynthesis' in window) {
+    pickVoice();
+    window.speechSynthesis.onvoiceschanged = pickVoice;
+  }
+  let demoMuteUntil = 0;
+  function speakDemo(text) {
+    if (!('speechSynthesis' in window)) return;
+    if (!cleanVoice) pickVoice();
+    window.speechSynthesis.cancel();
+    // Briefly pause matching for 1.3s so TTS speaker output doesn't auto-shoot the enemy!
+    demoMuteUntil = performance.now() + 1400;
+    const u = new SpeechSynthesisUtterance(text);
+    if (cleanVoice) { u.voice = cleanVoice; u.lang = cleanVoice.lang; } else u.lang = 'en-US';
+    u.rate = 0.85;
+    window.speechSynthesis.speak(u);
+  }
+
+  // ===== Word Banks & Homophone Map (Critical for Kids & Single Letters!) =====
+  const LETTER_HOMOPHONES = {
+    A: ['a','ay','hey','eh'], B: ['b','be','bee','bea'], C: ['c','see','sea','si'],
+    D: ['d','dee','di'], E: ['e','ee'], F: ['f','ef','eff'], G: ['g','gee','ji'],
+    H: ['h','aitch','age','each'], I: ['i','eye','aye'], J: ['j','jay','jae'],
+    K: ['k','kay','okay'], L: ['l','el','ell'], M: ['m','em','am'],
+    N: ['n','en','in','an'], O: ['o','oh','owe'], P: ['p','pee','pea'],
+    Q: ['q','cue','queue','cute'], R: ['r','are','our'], S: ['s','es','yes'],
+    T: ['t','tea','tee','ti'], U: ['u','you','yew'], V: ['v','vee','we'],
+    W: ['w','double u','double you'], X: ['x','ex','axe','eggs'],
+    Y: ['y','why','wye'], Z: ['z','zee','zed']
+  };
+
+  const BANKS = {
+    alpha: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(c => ({ text: c, hint: `读字母 ${c}` })),
+    words: [
+      { text: 'cat', hint: '小猫' }, { text: 'dog', hint: '小狗' }, { text: 'sun', hint: '太阳' },
+      { text: 'star', hint: '星星' }, { text: 'moon', hint: '月亮' }, { text: 'book', hint: '书本' },
+      { text: 'apple', hint: '苹果' }, { text: 'happy', hint: '开心' }, { text: 'blue', hint: '蓝色' },
+      { text: 'red', hint: '红色' }, { text: 'green', hint: '绿色' }, { text: 'bird', hint: '小鸟' },
+      { text: 'fish', hint: '小鱼' }, { text: 'tree', hint: '大树' }, { text: 'water', hint: '水' },
+      { text: 'fire', hint: '火焰' }, { text: 'music', hint: '音乐' }, { text: 'space', hint: '太空' },
+      { text: 'robot', hint: '机器人' }, { text: 'panda', hint: '熊猫' }, { text: 'tiger', hint: '老虎' },
+      { text: 'magic', hint: '魔法' }, { text: 'super', hint: '超级' }, { text: 'rocket', hint: '火箭' },
+      { text: 'cloud', hint: '白云' }, { text: 'hello', hint: '你好' }, { text: 'friend', hint: '朋友' }
+    ],
+    phrases: [
+      { text: 'good morning', hint: '早上好' }, { text: 'thank you', hint: '谢谢你' },
+      { text: 'good job', hint: '干得好' }, { text: 'ice cream', hint: '冰淇淋' },
+      { text: 'blue sky', hint: '蓝天' }, { text: 'happy day', hint: '开心的一天' },
+      { text: 'good night', hint: '晚安' }, { text: 'super hero', hint: '超级英雄' },
+      { text: 'space ship', hint: '宇宙飞船' }, { text: 'fast car', hint: '极速赛车' },
+      { text: 'play games', hint: '玩游戏' }, { text: 'my world', hint: '我的世界' },
+      { text: 'best friend', hint: '好朋友' }, { text: 'fly high', hint: '高高飞翔' },
+      { text: 'see you', hint: '再见' }, { text: 'well done', hint: '做得好' },
+      { text: 'how are you', hint: '你好吗' }, { text: 'let us go', hint: '我们走吧' }
+    ],
+    grade6: [
+      { text: 'inventor', hint: '发明家' }, { text: 'invention', hint: '发明物' },
+      { text: 'printing', hint: '印刷术' }, { text: 'spread', hint: '传播' },
+      { text: 'knowledge', hint: '知识' }, { text: 'light bulb', hint: '电灯泡' },
+      { text: 'useful', hint: '有用的' }, { text: 'hobbies', hint: '爱好' },
+      { text: 'reading', hint: '阅读' }, { text: 'never give up', hint: '永不放弃' },
+      { text: 'poet', hint: '诗人' }, { text: 'ancient', hint: '古代的' },
+      { text: 'nature', hint: '大自然' }, { text: 'friendship', hint: '友谊' },
+      { text: 'recite', hint: '背诵' }, { text: 'silent night', hint: '静夜' },
+      { text: 'Germany', hint: '德国' }, { text: 'hearing', hint: '听力' },
+      { text: 'musician', hint: '音乐家' }, { text: 'history', hint: '历史' },
+      { text: 'famous people', hint: '历史名人' }, { text: 'great music', hint: '伟大的音乐' }
+    ]
+  };
+
+  // ===== Fuzzy Speech Matching =====
+  function editDist(a, b) {
+    const dp = Array.from({ length: a.length + 1 }, (_, i) => [i]);
+    for (let j = 1; j <= b.length; j++) dp[0][j] = j;
+    for (let i = 1; i <= a.length; i++) {
+      for (let j = 1; j <= b.length; j++) {
+        dp[i][j] = a[i - 1] === b[j - 1]
+          ? dp[i - 1][j - 1]
+          : 1 + Math.min(dp[i - 1][j], dp[i][j - 1], dp[i - 1][j - 1]);
+      }
+    }
+    return dp[a.length][b.length];
+  }
+
+  function matchesTarget(spokenRaw, targetText) {
+    const clean = spokenRaw.toLowerCase().replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!clean) return false;
+    const tokens = clean.split(' ');
+    const target = targetText.toLowerCase().trim();
+
+    // Single-letter mode: check homophone table!
+    if (target.length === 1) {
+      const alts = LETTER_HOMOPHONES[target.toUpperCase()] || [target];
+      return tokens.some(tok => alts.includes(tok)) || alts.some(a => a.includes(' ') && clean.includes(a));
+    }
+    // Direct substring match
+    if (clean.includes(target)) return true;
+
+    // Multi-word phrase: check if every word in target matches a spoken token (with tiny fuzzy tolerance)
+    const tWords = target.split(' ');
+    if (tWords.length > 1) {
+      return tWords.every(tw => tokens.some(st => st === tw || (tw.length >= 4 && editDist(st, tw) <= 1)));
+    }
+    // Single word: exact or Levenshtein <= 1 for words >= 4 chars
+    return tokens.some(st => st === target || (target.length >= 4 && editDist(st, target) <= 1));
+  }
+
+  // ===== Game State =====
+  let W = 960, H = 440, running = false, tick = 0;
+  let enemies = [], beams = [], shockwaves = [], sparks = [], popups = [], starLayers = [];
+  let score = 0, combo = 0, maxCombo = 0, lives = 5, kills = 0, wave = 1, ultCharge = 0, weaponLv = 1;
+  let shake = 0, shipX = 480, shipTilt = 0, flashAlpha = 0, spawnTimer = 0;
+
+  const scoreEl = document.getElementById('scoreEl');
+  const waveEl = document.getElementById('waveEl');
+  const comboEl = document.getElementById('comboEl');
+  const weaponBadge = document.getElementById('weaponBadge');
+  const ultBar = document.getElementById('ultBar');
+  const lifeEl = document.getElementById('lifeEl');
+  const modeSel = document.getElementById('modeSel');
+  const speedSel = document.getElementById('speedSel');
+  const overlay = document.getElementById('overlay');
+  const ovTitle = document.getElementById('ovTitle');
+  const ovDesc = document.getElementById('ovDesc');
+  const startBtn = document.getElementById('startBtn');
+  const micDot = document.getElementById('micDot');
+  const micText = document.getElementById('micText');
+  const heardText = document.getElementById('heardText');
+
+  function resize() {
+    W = stageWrap.clientWidth; H = stageWrap.clientHeight;
+    canvas.width = W; canvas.height = H;
+    shipX = W / 2;
+    starLayers = [
+      Array.from({ length: 55 }, () => ({ x: Math.random() * W, y: Math.random() * H, r: 1.0, s: 0.45, c: '#64748b' })),
+      Array.from({ length: 35 }, () => ({ x: Math.random() * W, y: Math.random() * H, r: 1.6, s: 1.15, c: '#93c5fd' })),
+      Array.from({ length: 18 }, () => ({ x: Math.random() * W, y: Math.random() * H, r: 2.3, s: 2.2, c: '#fef08a' }))
+    ];
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  function updateHUD() {
+    scoreEl.textContent = score;
+    waveEl.textContent = 'Wave ' + wave;
+    comboEl.textContent = combo;
+    ultBar.style.width = Math.min(100, ultCharge) + '%';
+    lifeEl.textContent = '🛡️'.repeat(Math.max(0, lives));
+    const newLv = combo >= 8 ? 3 : (combo >= 4 ? 2 : 1);
+    if (newLv > weaponLv) {
+      SFX.powerup();
+      popups.push({ x: shipX, y: H - 85, text: newLv === 3 ? '⚡ 紫色追踪闪电已激活！' : '🔵 蓝色等离子激光升级！', color: newLv === 3 ? '#e879f9' : '#38bdf8', life: 55 });
+    }
+    weaponLv = newLv;
+    weaponBadge.textContent = weaponLv === 3 ? 'Lv.3 雷电追踪紫电⚡' : (weaponLv === 2 ? 'Lv.2 等离子激光' : 'Lv.1 脉冲火神炮');
+  }
+
+  function triggerExplosion(x, y, color, big = false) {
+    shockwaves.push({ x, y, r: 8, maxR: big ? 130 : 62, color, life: big ? 26 : 18, maxLife: big ? 26 : 18 });
+    const count = big ? 44 : 24;
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = 1.6 + Math.random() * (big ? 8 : 5.5);
+      const cols = ['#ffffff', '#fef08a', '#f97316', color];
+      sparks.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, size: 2.5 + Math.random() * 3, color: cols[i % cols.length], life: 26 + Math.random() * 12 });
+    }
+    shake = Math.max(shake, big ? 15 : 7);
+  }
+
+  function blastEnemy(en) {
+    combo++;
+    if (combo > maxCombo) maxCombo = combo;
+    ultCharge = Math.min(100, ultCharge + 14);
+    const pts = en.text.length * 25 + Math.min(100, combo * 10);
+    score += pts;
+    kills++;
+    if (weaponLv === 3) SFX.purple(); else if (weaponLv === 2) SFX.plasma(); else SFX.vulcan();
+    SFX.boom();
+    beams.push({ x1: shipX, y1: H - 56, x2: en.x, y2: en.y, lv: weaponLv, life: 16 });
+    triggerExplosion(en.x, en.y, en.color, en.text.length >= 9);
+    popups.push({ x: en.x, y: en.y - 10, text: `🎯 读对啦! +${pts}`, color: '#4ade80', life: 45 });
+    enemies = enemies.filter(x => x !== en);
+
+    const nextWave = 1 + Math.floor(kills / 8);
+    if (nextWave > wave) {
+      wave = nextWave;
+      popups.push({ x: W / 2, y: H * 0.35, text: `🚀 进入 Wave ${wave}！`, color: '#fde047', life: 60 });
+    }
+    updateHUD();
+  }
+
+  function fireNuke() {
+    if (!running || ultCharge < 100) return;
+    ultCharge = 0; flashAlpha = 0.85; SFX.nuke();
+    shockwaves.push({ x: shipX, y: H - 40, r: 20, maxR: Math.max(W, H), color: '#fde047', life: 34, maxLife: 34 });
+    for (const en of enemies) { score += 100; kills++; triggerExplosion(en.x, en.y, en.color, true); }
+    enemies = [];
+    popups.push({ x: W / 2, y: H / 2, text: '💥 雷电核爆！全屏清空！', color: '#fde047', life: 60 });
+    updateHUD();
+  }
+
+  function spawnEnemy() {
+    const bank = BANKS[modeSel.value];
+    // Avoid duplicating a word already on screen
+    const onScreen = new Set(enemies.map(e => e.text.toLowerCase()));
+    const pool = bank.filter(b => !onScreen.has(b.text.toLowerCase()));
+    const item = (pool.length ? pool : bank)[Math.floor(Math.random() * (pool.length || bank.length))];
+
+    const spdMap = { slow: 0.34, mid: 0.56, fast: 0.84 };
+    const waveBoost = Math.min(0.4, (wave - 1) * 0.06);
+    const lenFactor = item.text.length > 7 ? 0.72 : 1.0;
+    const palette = ['#38bdf8', '#f43f5e', '#a855f7', '#fb923c', '#22c55e'];
+    const pad = 110;
+    enemies.push({
+      x: pad + Math.random() * Math.max(80, W - pad * 2),
+      y: -36,
+      vy: (spdMap[speedSel.value] + waveBoost) * lenFactor,
+      text: item.text,
+      hint: item.hint,
+      color: palette[Math.floor(Math.random() * palette.length)]
+    });
+  }
+
+  // ===== Live Speech Recognition + Microphone Waveform =====
+  let recognition = null;
+  let analyser = null, freqData = null;
+
+  async function initMicWaveform() {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      ensureAudio();
+      const src = ac.createMediaStreamSource(stream);
+      analyser = ac.createAnalyser();
+      analyser.fftSize = 64;
+      freqData = new Uint8Array(analyser.frequencyBinCount);
+      src.connect(analyser);
+    } catch (_) {}
+  }
+
+  function initSpeechRecognition() {
+    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!SR) {
+      micDot.className = 'err';
+      micText.textContent = '当前浏览器不支持语音识别';
+      heardText.textContent = '⚠️ 请使用最新版 Chrome 或 Edge 浏览器打开！';
+      return;
+    }
+    if (recognition) { try { recognition.stop(); } catch (_) {} }
+    recognition = new SR();
+    recognition.lang = 'en-US';
+    recognition.continuous = true;
+    recognition.interimResults = true;
+    recognition.maxAlternatives = 3;
+
+    recognition.onstart = () => {
+      micDot.className = 'on';
+      micText.textContent = '麦克风收音中';
+    };
+    recognition.onerror = (ev) => {
+      if (ev.error === 'not-allowed') {
+        micDot.className = 'err';
+        micText.textContent = '未允许麦克风权限';
+        heardText.textContent = '⚠️ 请在浏览器地址栏点击麦克风图标允许权限后刷新！';
+      }
+    };
+    recognition.onend = () => {
+      if (running) {
+        setTimeout(() => { try { recognition.start(); } catch (_) {} }, 180);
+      } else {
+        micDot.className = '';
+        micText.textContent = '麦克风已暂停';
+      }
+    };
+    recognition.onresult = (ev) => {
+      if (!running || performance.now() < demoMuteUntil) return;
+      // Inspect newest result & all alternatives immediately (interim + final = ultra-low latency!)
+      const res = ev.results[ev.results.length - 1];
+      const candidates = [];
+      for (let i = 0; i < res.length; i++) candidates.push(res[i].transcript);
+      const displayStr = candidates[0] ? candidates[0].trim() : '';
+      if (displayStr) heardText.textContent = `🎙️ 听到你说: "${displayStr}"`;
+
+      // Match against lowest matching enemy on screen first!
+      const sorted = [...enemies].sort((a, b) => b.y - a.y);
+      for (const en of sorted) {
+        if (candidates.some(c => matchesTarget(c, en.text))) {
+          blastEnemy(en);
+          break;
+        }
+      }
+    };
+    try { recognition.start(); } catch (_) {}
+  }
+
+  function startGame() {
+    ensureAudio();
+    initMicWaveform();
+    enemies = []; beams = []; shockwaves = []; sparks = []; popups = [];
+    score = 0; combo = 0; maxCombo = 0; lives = 5; kills = 0; wave = 1; ultCharge = 0; weaponLv = 1;
+    spawnTimer = 0; running = true;
+    overlay.style.display = 'none';
+    initSpeechRecognition();
+    spawnEnemy();
+    updateHUD();
+  }
+
+  startBtn.addEventListener('click', startGame);
+  document.getElementById('restartBtn').addEventListener('click', startGame);
+  modeSel.addEventListener('change', () => { if (running) startGame(); });
+  speedSel.addEventListener('change', () => { if (running) startGame(); });
+
+  function demoLowestEnemy() {
+    if (!enemies.length) return;
+    const lowest = enemies.reduce((a, b) => (a.y > b.y ? a : b));
+    speakDemo(lowest.text);
+    popups.push({ x: lowest.x, y: lowest.y - 24, text: `🔊 ${lowest.text}`, color: '#7dd3fc', life: 45 });
+  }
+  document.getElementById('helpSpeakBtn').addEventListener('click', demoLowestEnemy);
+  window.addEventListener('keydown', (e) => {
+    if (!running) return;
+    if (e.code === 'Space') { e.preventDefault(); demoLowestEnemy(); }
+    if (e.code === 'Enter') { e.preventDefault(); fireNuke(); }
+  });
+  // Click any enemy on canvas to hear its standard pronunciation!
+  canvas.addEventListener('click', (e) => {
+    if (!running) return;
+    const rect = canvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+    for (const en of enemies) {
+      if (Math.hypot(mx - en.x, my - (en.y + 24)) < 68) {
+        speakDemo(en.text);
+        popups.push({ x: en.x, y: en.y - 24, text: `🔊 ${en.text}`, color: '#7dd3fc', life: 45 });
+        return;
+      }
+    }
+  });
+
+  // ===== Drawing =====
+  function drawFighter(x, y, tilt) {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(tilt);
+    const fl = 14 + Math.random() * 12;
+    [-9, 9].forEach(ox => {
+      ctx.fillStyle = weaponLv === 3 ? '#e879f9' : '#38bdf8';
+      ctx.beginPath(); ctx.moveTo(ox - 4, 16); ctx.lineTo(ox + 4, 16); ctx.lineTo(ox, 16 + fl); ctx.fill();
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath(); ctx.moveTo(ox - 2, 16); ctx.lineTo(ox + 2, 16); ctx.lineTo(ox, 16 + fl * 0.6); ctx.fill();
+    });
+    ctx.fillStyle = '#e2e8f0';
+    ctx.beginPath();
+    ctx.moveTo(0, -28); ctx.lineTo(30, 12); ctx.lineTo(24, 18); ctx.lineTo(8, 12);
+    ctx.lineTo(-8, 12); ctx.lineTo(-24, 18); ctx.lineTo(-30, 12); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#ef4444';
+    ctx.beginPath(); ctx.moveTo(-10, -8); ctx.lineTo(-26, 12); ctx.lineTo(-18, 15); ctx.lineTo(-7, 2); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(10, -8); ctx.lineTo(26, 12); ctx.lineTo(18, 15); ctx.lineTo(7, 2); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.ellipse(0, -4, 5, 11, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(0, -7, 2, 5, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.strokeStyle = weaponLv === 3 ? 'rgba(232,121,249,0.5)' : 'rgba(56,189,248,0.35)';
+    ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, -2, 34, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawEnemy(en, isLowest) {
+    ctx.save(); ctx.translate(en.x, en.y);
+    ctx.fillStyle = en.color;
+    ctx.beginPath();
+    ctx.moveTo(0, 18); ctx.lineTo(22, -10); ctx.lineTo(10, -16);
+    ctx.lineTo(0, -6); ctx.lineTo(-10, -16); ctx.lineTo(-22, -10); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.arc(0, 0, 4.5, 0, Math.PI * 2); ctx.fill();
+    if (isLowest) {
+      ctx.strokeStyle = '#fde047'; ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(0, 0, 26, tick * 0.08, tick * 0.08 + Math.PI * 1.4); ctx.stroke();
+    }
+    ctx.font = '900 22px system-ui, sans-serif';
+    const tw = ctx.measureText(en.text).width;
+    const boxW = Math.max(76, tw + 28), boxH = 52, by = 22;
+    ctx.fillStyle = isLowest ? 'rgba(250, 204, 21, 0.2)' : 'rgba(7, 11, 25, 0.88)';
+    ctx.strokeStyle = isLowest ? '#fde047' : en.color;
+    ctx.lineWidth = isLowest ? 3 : 2;
+    ctx.beginPath(); ctx.roundRect(-boxW / 2, by, boxW, boxH, 12); ctx.fill(); ctx.stroke();
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillStyle = '#ffffff'; ctx.fillText(en.text, 0, by + 19);
+    ctx.font = 'bold 12px sans-serif'; ctx.fillStyle = '#94a3b8';
+    ctx.fillText(en.hint, 0, by + 39);
+    ctx.restore();
+  }
+
+  function drawWaveform() {
+    wctx.clearRect(0, 0, 150, 26);
+    if (!analyser || !freqData) return;
+    analyser.getByteFrequencyData(freqData);
+    for (let i = 0; i < 18; i++) {
+      const v = freqData[i] / 255;
+      const h = Math.max(3, v * 24);
+      wctx.fillStyle = v > 0.45 ? '#fde047' : '#38bdf8';
+      wctx.fillRect(i * 8 + 2, 26 - h, 5, h);
+    }
+  }
+
+  function loop() {
+    tick++;
+    ctx.save();
+    if (shake > 0.4) { ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake); shake *= 0.86; }
+    ctx.fillStyle = '#040714'; ctx.fillRect(0, 0, W, H);
+    for (const layer of starLayers) {
+      for (const s of layer) {
+        s.y += s.s * (running ? 1.4 : 0.5);
+        if (s.y > H) { s.y = 0; s.x = Math.random() * W; }
+        ctx.fillStyle = s.c; ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    const lowest = enemies.length ? enemies.reduce((a, b) => (a.y > b.y ? a : b)) : null;
+    const dxS = (lowest ? lowest.x : W / 2) - shipX;
+    shipX += dxS * 0.08;
+    shipTilt = Math.max(-0.26, Math.min(0.26, dxS * 0.0022));
+
+    if (running) {
+      spawnTimer++;
+      const baseInt = { slow: 185, mid: 130, fast: 90 }[speedSel.value];
+      if (spawnTimer >= Math.max(55, baseInt - (wave - 1) * 8) && enemies.length < 5) {
+        spawnTimer = 0; spawnEnemy();
+      }
+      if (enemies.length === 0) spawnEnemy();
+      for (let i = enemies.length - 1; i >= 0; i--) {
+        const en = enemies[i];
+        en.y += en.vy;
+        if (en.y >= H - 90) {
+          lives--; combo = 0; SFX.damage();
+          triggerExplosion(en.x, H - 72, '#ef4444', true);
+          enemies.splice(i, 1);
+          updateHUD();
+          if (lives <= 0) {
+            running = false;
+            try { if (recognition) recognition.stop(); } catch (_) {}
+            ovTitle.textContent = '🌟 口语雷电战报 · 本轮结束！';
+            ovDesc.textContent = `坚持到 Wave ${wave} ｜ 总分：${score} ｜ 开口击毁：${kills} 架 ｜ 最高连击：${maxCombo} 次！`;
+            startBtn.textContent = '🎙️ 再来一局！';
+            overlay.style.display = 'flex';
+          }
+        }
+      }
+    }
+
+    // Beams
+    for (let i = beams.length - 1; i >= 0; i--) {
+      const b = beams[i];
+      ctx.save();
+      if (b.lv === 3) {
+        ctx.strokeStyle = '#e879f9'; ctx.shadowColor = '#c026d3'; ctx.shadowBlur = 18; ctx.lineWidth = 4.5;
+        ctx.beginPath(); ctx.moveTo(b.x1, b.y1);
+        for (let s = 1; s < 7; s++) ctx.lineTo(b.x1 + (b.x2 - b.x1) * (s / 7) + (Math.random() - 0.5) * 34, b.y1 + (b.y2 - b.y1) * (s / 7));
+        ctx.lineTo(b.x2, b.y2); ctx.stroke();
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.8; ctx.stroke();
+      } else {
+        ctx.strokeStyle = b.lv === 2 ? '#38bdf8' : '#fb923c';
+        ctx.shadowColor = ctx.strokeStyle; ctx.shadowBlur = 14; ctx.lineWidth = b.lv === 2 ? 7 : 4.5;
+        ctx.beginPath(); ctx.moveTo(b.x1, b.y1); ctx.lineTo(b.x2, b.y2); ctx.stroke();
+      }
+      ctx.restore();
+      if (--b.life <= 0) beams.splice(i, 1);
+    }
+    // Shockwaves
+    for (let i = shockwaves.length - 1; i >= 0; i--) {
+      const sw = shockwaves[i]; sw.r += (sw.maxR - sw.r) * 0.22; sw.life--;
+      ctx.save(); ctx.globalAlpha = sw.life / sw.maxLife; ctx.strokeStyle = sw.color; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+      if (sw.life <= 0) shockwaves.splice(i, 1);
+    }
+    for (const en of enemies) drawEnemy(en, en === lowest);
+    for (let i = sparks.length - 1; i >= 0; i--) {
+      const p = sparks[i]; p.x += p.vx; p.y += p.vy; p.vx *= 0.96; p.vy *= 0.96; p.life--;
+      ctx.globalAlpha = Math.max(0, p.life / 32); ctx.fillStyle = p.color;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill();
+      if (p.life <= 0) sparks.splice(i, 1);
+    }
+    ctx.globalAlpha = 1;
+    drawFighter(shipX, H - 36, shipTilt);
+    ctx.font = '900 18px sans-serif'; ctx.textAlign = 'center';
+    for (let i = popups.length - 1; i >= 0; i--) {
+      const pop = popups[i]; pop.y -= 1.0; pop.life--;
+      ctx.globalAlpha = Math.min(1, pop.life / 18);
+      ctx.fillStyle = '#000'; ctx.fillText(pop.text, pop.x + 1, pop.y + 1);
+      ctx.fillStyle = pop.color; ctx.fillText(pop.text, pop.x, pop.y);
+      if (pop.life <= 0) popups.splice(i, 1);
+    }
+    ctx.globalAlpha = 1;
+    if (flashAlpha > 0.01) { ctx.fillStyle = `rgba(255,255,255,${flashAlpha})`; ctx.fillRect(0, 0, W, H); flashAlpha *= 0.88; }
+    ctx.restore();
+    drawWaveform();
+    requestAnimationFrame(loop);
+  }
+  loop();
+})();
+</script>
+</body>
+</html>

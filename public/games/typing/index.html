@@ -1,0 +1,974 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>⚡ 雷电太空打字大冒险 · 指法训练</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+  html, body {
+    width: 100%; height: 100%; overflow: hidden;
+    background: #040610; color: #f8fafc;
+    font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
+    display: flex; flex-direction: column; align-items: center; justify-content: space-between;
+    padding: 8px 12px 10px;
+  }
+  #topBar {
+    width: 100%;
+    display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between;
+    background: rgba(10, 16, 36, 0.92); border: 2px solid rgba(56, 189, 248, 0.45);
+    border-radius: 14px; padding: 7px 14px;
+    box-shadow: 0 0 20px rgba(56, 189, 248, 0.18);
+  }
+  .stats { display: flex; gap: clamp(8px, 1.2vw, 18px); font-size: clamp(12px, 1.1vw, 15px); font-weight: 800; align-items: center; flex-wrap: wrap; }
+  .stats b { color: #fde047; }
+  .badge {
+    padding: 2px 8px; border-radius: 7px; font-size: 12px; font-weight: 900;
+    background: rgba(168, 85, 247, 0.25); border: 1px solid #c084fc; color: #e9d5ff;
+  }
+  .ultWrap { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #7dd3fc; font-weight: 800; }
+  #ultOuter {
+    width: clamp(60px, 7vw, 110px); height: 10px; background: rgba(255,255,255,0.12);
+    border-radius: 999px; overflow: hidden; border: 1px solid rgba(125,211,252,0.4);
+  }
+  #ultBar {
+    height: 100%; width: 0%; border-radius: 999px;
+    background: linear-gradient(90deg, #38bdf8, #a855f7, #fde047);
+    transition: width 0.12s;
+  }
+  .controls { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+  select, button {
+    background: #1e293b; color: #f8fafc; border: 1.5px solid #475569;
+    border-radius: 9px; padding: 5px 9px; font-size: 13px; font-weight: 700; cursor: pointer;
+  }
+  button.primary {
+    background: linear-gradient(135deg, #0ea5e9, #6366f1); border-color: #7dd3fc; padding: 5px 14px;
+  }
+  button.primary:hover { filter: brightness(1.12); }
+
+  #stageWrap {
+    position: relative; width: 100%; flex: 1; min-height: 220px;
+    margin: 7px 0; border-radius: 16px; overflow: hidden;
+    border: 2px solid rgba(56, 189, 248, 0.5);
+    box-shadow: 0 0 36px rgba(37, 99, 235, 0.28), inset 0 0 40px rgba(0,0,0,0.6);
+    background: #040714;
+  }
+  canvas { width: 100%; height: 100%; display: block; }
+
+  #overlay {
+    position: absolute; inset: 0; z-index: 10;
+    background: radial-gradient(circle at center, rgba(15, 23, 42, 0.72), rgba(4, 6, 16, 0.92));
+    backdrop-filter: blur(4px);
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+    text-align: center; gap: 12px; padding: 20px;
+  }
+  #overlay h1 {
+    font-size: clamp(24px, 3vw, 40px);
+    background: linear-gradient(90deg, #38bdf8, #c084fc, #fde047);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 0 14px rgba(56,189,248,0.45));
+  }
+  #overlay p { font-size: clamp(13px, 1.2vw, 16px); color: #cbd5e1; max-width: 600px; line-height: 1.75; }
+  #startBtn {
+    background: linear-gradient(135deg, #f97316, #ec4899, #8b5cf6); color: #fff;
+    border: 2px solid #fde047; border-radius: 14px;
+    padding: 12px 38px; font-size: 20px; font-weight: 900;
+    cursor: pointer; box-shadow: 0 8px 28px rgba(236,72,153,0.45);
+    transition: transform 0.12s;
+  }
+  #startBtn:hover { transform: scale(1.06); }
+
+  #kbWrap {
+    width: 100%;
+    background: rgba(10, 16, 36, 0.94); border: 2px solid rgba(148, 163, 184, 0.28);
+    border-radius: 14px; padding: 6px 12px 8px;
+    display: flex; flex-direction: column; align-items: center; gap: 5px;
+  }
+  #kbMain { width: 100%; display: flex; align-items: center; justify-content: center; gap: clamp(8px, 2vw, 28px); }
+  .handBox { display: flex; flex-direction: column; align-items: center; gap: 2px; flex-shrink: 0; }
+  .handBox svg { width: clamp(72px, 9.5vw, 130px); height: auto; }
+  .handLabel { font-size: 12px; font-weight: 800; color: #94a3b8; }
+  .finger {
+    fill: #334155; stroke: #64748b; stroke-width: 1.8; transition: fill 0.12s, filter 0.12s;
+  }
+  .finger.active {
+    fill: #facc15 !important; stroke: #fef08a !important;
+    filter: drop-shadow(0 0 9px #facc15);
+  }
+  #fingerHint { font-size: clamp(12px, 1.1vw, 15px); color: #fde047; font-weight: 800; text-align: center; }
+  .kbRow { display: flex; gap: clamp(3px, 0.45vw, 7px); justify-content: center; }
+  .key {
+    width: clamp(26px, 4.4vw, 60px); height: clamp(28px, 4vh, 44px); border-radius: 7px;
+    display: flex; align-items: center; justify-content: center;
+    font-weight: 800; font-size: clamp(12px, 1.25vw, 17px); color: #f8fafc;
+    border: 2px solid rgba(255,255,255,0.16);
+    background: #1e293b; transition: transform 0.08s, box-shadow 0.08s;
+    position: relative;
+  }
+  .key.shiftKey { width: clamp(54px, 7.5vw, 96px); font-size: clamp(11px, 1vw, 13px); border-bottom: 4px solid #fbbf24; }
+  .key.spaceKey { width: clamp(140px, 24vw, 320px); height: clamp(26px, 3.6vh, 38px); font-size: 12px; letter-spacing: 2px; border-bottom: 4px solid #94a3b8; }
+  @media (max-width: 680px) {
+    .handBox { display: none; }
+  }
+  .key.home::after {
+    content: ""; position: absolute; bottom: 3px; width: 12px; height: 2px;
+    background: rgba(255,255,255,0.8); border-radius: 2px;
+  }
+  .f-lp { border-bottom: 4px solid #f43f5e; }
+  .f-lr { border-bottom: 4px solid #f97316; }
+  .f-lm { border-bottom: 4px solid #eab308; }
+  .f-li { border-bottom: 4px solid #22c55e; }
+  .f-ri { border-bottom: 4px solid #06b6d4; }
+  .f-rm { border-bottom: 4px solid #3b82f6; }
+  .f-rr { border-bottom: 4px solid #a855f7; }
+  .f-rp { border-bottom: 4px solid #ec4899; }
+
+  .key.target {
+    background: #facc15 !important; color: #0f172a !important;
+    border-color: #fef08a !important;
+    box-shadow: 0 0 18px rgba(250, 204, 21, 0.9);
+    transform: translateY(-2px) scale(1.08);
+  }
+  .key.pressed { background: #38bdf8 !important; color: #0f172a !important; transform: scale(0.94); }
+  .key.wrong { background: #ef4444 !important; color: #fff !important; }
+</style>
+</head>
+<body>
+
+<div id="topBar">
+  <div class="stats">
+    <span>分数: <b id="scoreEl">0</b></span>
+    <span>波次: <b id="waveEl">Wave 1</b></span>
+    <span>连击: <b id="comboEl">0</b> 🔥</span>
+    <span class="badge" id="weaponBadge">Lv.1 脉冲火神炮</span>
+    <span class="ultWrap">⚡核弹(Enter): <span id="ultOuter"><span id="ultBar"></span></span></span>
+    <span>准确率: <b id="accEl">100%</b></span>
+    <span><b id="wpmEl">0</b> 字/分</span>
+    <span id="lifeEl">🛡️🛡️🛡️🛡️🛡️</span>
+  </div>
+  <div class="controls">
+    <select id="modeSel" title="练习模式">
+      <option value="home">① 基准键位 (asdf jkl)</option>
+      <option value="alpha">② 大小写字母 (A-Z / a-z)</option>
+      <option value="words">③ 趣味英语单词 (含大写)</option>
+      <option value="phrases" selected>④ 趣味英语词组/短句</option>
+      <option value="pinyin">⑤ 常用中文拼音</option>
+    </select>
+    <select id="speedSel" title="难度速度">
+      <option value="slow">🐢 慢速（新手）</option>
+      <option value="mid" selected>🚀 中速（标准雷电）</option>
+      <option value="fast">⚡ 快速（王牌飞行员）</option>
+      <option value="hell">🔥 地狱雷电（极限）</option>
+    </select>
+    <button id="caseBtn" title="切换大小写区分">Aa 区分大小写: 开</button>
+    <button id="bgmBtn" title="切换背景音乐">🔊 音乐: 开</button>
+    <button class="primary" id="restartBtn">重新出击</button>
+  </div>
+</div>
+
+<div id="stageWrap">
+  <canvas id="canvas"></canvas>
+  <div id="overlay">
+    <h1 id="ovTitle">⚡ 雷电 3 · 太空打字大冒险</h1>
+    <p id="ovDesc">驾驶雷电战机迎战外星舰队与 BOSS 母舰！<br/>连击升级解锁 <b>蓝色等离子激光</b> 与 <b>经典紫色追踪闪电</b>，能量满后按 <b>Enter</b> 释放全屏核爆！</p>
+    <button id="startBtn">战机起飞！</button>
+  </div>
+</div>
+
+<div id="kbWrap">
+  <div id="fingerHint">💡 双手食指放在 F 和 J 键上，跟着黄色发光按键与高亮手指打字！</div>
+  <div id="kbMain">
+    <div class="handBox">
+      <svg width="106" height="98" viewBox="0 0 112 106">
+        <rect x="20" y="54" width="66" height="44" rx="16" fill="#1e293b" stroke="#475569" stroke-width="2"/>
+        <rect id="fig-f-lp" class="finger" x="14" y="24" width="14" height="42" rx="7"/>
+        <rect id="fig-f-lr" class="finger" x="31" y="12" width="15" height="50" rx="7.5"/>
+        <rect id="fig-f-lm" class="finger" x="49" y="6" width="15" height="54" rx="7.5"/>
+        <rect id="fig-f-li" class="finger" x="67" y="14" width="15" height="48" rx="7.5"/>
+        <rect id="fig-f-lt" class="finger" x="85" y="48" width="14" height="30" rx="7" transform="rotate(24 92 63)"/>
+      </svg>
+      <div class="handLabel">🖐️ 左手</div>
+    </div>
+
+    <div id="kbRows" style="display:flex;flex-direction:column;gap:4px;align-items:center;"></div>
+
+    <div class="handBox">
+      <svg width="106" height="98" viewBox="0 0 112 106">
+        <rect x="26" y="54" width="66" height="44" rx="16" fill="#1e293b" stroke="#475569" stroke-width="2"/>
+        <rect id="fig-f-rt" class="finger" x="13" y="48" width="14" height="30" rx="7" transform="rotate(-24 20 63)"/>
+        <rect id="fig-f-ri" class="finger" x="30" y="14" width="15" height="48" rx="7.5"/>
+        <rect id="fig-f-rm" class="finger" x="48" y="6" width="15" height="54" rx="7.5"/>
+        <rect id="fig-f-rr" class="finger" x="66" y="12" width="15" height="50" rx="7.5"/>
+        <rect id="fig-f-rp" class="finger" x="84" y="24" width="14" height="42" rx="7"/>
+      </svg>
+      <div class="handLabel">🤚 右手</div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  const canvas = document.getElementById('canvas');
+  const ctx = canvas.getContext('2d');
+  const stageWrap = document.getElementById('stageWrap');
+
+  // ===== Raiden Arcade Web Audio Synth =====
+  let ac = null;
+  function ensureAudio() {
+    if (!ac) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) ac = new AC();
+    }
+    if (ac && ac.state === 'suspended') ac.resume();
+  }
+  function tone(f, d, type = 'sine', vol = 0.08, f2 = null, delay = 0) {
+    if (!ac) return;
+    const t = ac.currentTime + delay;
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t);
+    if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + d);
+    o.connect(g); g.connect(ac.destination);
+    o.start(t); o.stop(t + d);
+  }
+  function noiseBoom(dur = 0.25, vol = 0.14) {
+    if (!ac) return;
+    const buf = ac.createBuffer(1, ac.sampleRate * dur, ac.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length);
+    const src = ac.createBufferSource();
+    src.buffer = buf;
+    const flt = ac.createBiquadFilter();
+    flt.type = 'lowpass'; flt.frequency.value = 520;
+    const g = ac.createGain(); g.gain.value = vol;
+    src.connect(flt); flt.connect(g); g.connect(ac.destination);
+    src.start();
+  }
+  const SFX = {
+    vulcan: () => tone(920, 0.07, 'square', 0.06, 360),
+    plasma: () => tone(1280, 0.09, 'triangle', 0.08, 480),
+    purple: () => { tone(740, 0.09, 'sawtooth', 0.06, 1320); tone(1480, 0.08, 'sine', 0.05, 620); },
+    boom: () => { noiseBoom(0.24, 0.13); tone(180, 0.18, 'sawtooth', 0.08, 45); },
+    bossBoom: () => { noiseBoom(0.65, 0.22); [220, 160, 110, 75].forEach((f, i) => tone(f, 0.22, 'sawtooth', 0.1, 35, i * 0.11)); },
+    nuke: () => { noiseBoom(0.8, 0.25); tone(90, 0.7, 'sawtooth', 0.14, 30); tone(880, 0.5, 'sine', 0.1, 220); },
+    powerup: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.09, 'triangle', 0.08, null, i * 0.05)),
+    wrong: () => tone(165, 0.11, 'sawtooth', 0.06, 105),
+    damage: () => { noiseBoom(0.3, 0.16); tone(210, 0.26, 'sawtooth', 0.1, 60); },
+  };
+
+  // ===== Raiden-Style Procedural Retro Synth BGM =====
+  let bgmEnabled = true;
+  let bgmTimer = null;
+  let bgmStep = 0;
+  // Energetic Raiden-inspired minor-key arcade melody (MIDI note numbers, 0 = rest)
+  const BGM_LEAD = [
+    64, 0, 67, 71, 76, 0, 74, 71, 72, 0, 71, 67, 69, 0, 64, 0,
+    64, 0, 67, 71, 79, 0, 76, 74, 71, 74, 76, 0, 71, 0, 0, 0,
+    72, 0, 76, 79, 81, 0, 79, 76, 74, 0, 71, 67, 69, 71, 72, 0,
+    71, 0, 69, 67, 66, 0, 69, 71, 64, 0, 64, 0, 0, 0, 0, 0
+  ];
+  const BGM_BASS = [
+    40, 40, 52, 40, 40, 40, 52, 40, 48, 48, 60, 48, 45, 45, 57, 45,
+    40, 40, 52, 40, 43, 43, 55, 43, 47, 47, 59, 47, 47, 47, 54, 47,
+    48, 48, 60, 48, 45, 45, 57, 45, 43, 43, 55, 43, 45, 45, 57, 45,
+    47, 47, 59, 47, 42, 42, 54, 42, 40, 40, 52, 40, 40, 43, 47, 52
+  ];
+  const midiToHz = m => 440 * Math.pow(2, (m - 69) / 12);
+
+  function startBGM() {
+    if (bgmTimer || !bgmEnabled) return;
+    ensureAudio();
+    bgmTimer = setInterval(() => {
+      if (!bgmEnabled || !running || !ac || ac.state !== 'running') return;
+      const i = bgmStep % BGM_LEAD.length;
+      const lead = BGM_LEAD[i];
+      const bass = BGM_BASS[i];
+      if (lead > 0) tone(midiToHz(lead), 0.13, 'square', 0.032);
+      if (bass > 0) tone(midiToHz(bass), 0.11, 'triangle', 0.048);
+      // Light arcade kick on downbeats & hi-hat on offbeats
+      if (i % 4 === 0) tone(115, 0.07, 'sine', 0.055, 38);
+      else if (i % 2 === 1) tone(5200, 0.02, 'square', 0.008);
+      bgmStep++;
+    }, 135);
+  }
+  function stopBGM() {
+    if (bgmTimer) { clearInterval(bgmTimer); bgmTimer = null; }
+  }
+
+  // ===== Keyboard Layout + Finger Map (including Left/Right Shift & Spacebar!) =====
+  const KB_ROWS = [
+    ['Q','W','E','R','T','Y','U','I','O','P'],
+    ['A','S','D','F','G','H','J','K','L'],
+    ['LSHIFT','Z','X','C','V','B','N','M','RSHIFT']
+  ];
+  const LEFT_HAND_KEYS = new Set(['Q','W','E','R','T','A','S','D','F','G','Z','X','C','V','B']);
+  const FINGER_INFO = {
+    Q:['f-lp','左手小指'], A:['f-lp','左手小指'], Z:['f-lp','左手小指'],
+    W:['f-lr','左手无名指'], S:['f-lr','左手无名指'], X:['f-lr','左手无名指'],
+    E:['f-lm','左手中指'], D:['f-lm','左手中指'], C:['f-lm','左手中指'],
+    R:['f-li','左手食指'], F:['f-li','左手食指'], V:['f-li','左手食指'],
+    T:['f-li','左手食指'], G:['f-li','左手食指'], B:['f-li','左手食指'],
+    Y:['f-ri','右手食指'], H:['f-ri','右手食指'], N:['f-ri','右手食指'],
+    U:['f-ri','右手食指'], J:['f-ri','右手食指'], M:['f-ri','右手食指'],
+    I:['f-rm','右手中指'], K:['f-rm','右手中指'],
+    O:['f-rr','右手无名指'], L:['f-rr','右手无名指'],
+    P:['f-rp','右手小指'],
+    ' ':['f-rt','大拇指 (空格键)']
+  };
+
+  const kbRowsEl = document.getElementById('kbRows');
+  const fingerHint = document.getElementById('fingerHint');
+  const keyEls = {};
+  KB_ROWS.forEach((row) => {
+    const rEl = document.createElement('div');
+    rEl.className = 'kbRow';
+    row.forEach((ch) => {
+      const k = document.createElement('div');
+      if (ch === 'LSHIFT' || ch === 'RSHIFT') {
+        k.className = 'key shiftKey';
+        k.textContent = '⇧ Shift';
+      } else {
+        k.className = 'key ' + FINGER_INFO[ch][0] + ((ch === 'F' || ch === 'J') ? ' home' : '');
+        k.textContent = ch;
+      }
+      rEl.appendChild(k);
+      keyEls[ch] = k;
+    });
+    kbRowsEl.appendChild(rEl);
+  });
+  const spRow = document.createElement('div');
+  spRow.className = 'kbRow';
+  const spKey = document.createElement('div');
+  spKey.className = 'key spaceKey';
+  spKey.textContent = 'SPACE 空格';
+  spRow.appendChild(spKey);
+  kbRowsEl.appendChild(spRow);
+  keyEls[' '] = spKey;
+
+  // ===== Word & Phrase Banks (with realistic Mixed Case!) =====
+  const BANKS = {
+    home: 'asdfjklghASDFJKLGH'.split('').map(c => ({ text: c, hint: '' })),
+    alpha: 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(c => ({ text: c, hint: '' })),
+    words: [
+      { text: 'Cat', hint: '小猫' }, { text: 'Dog', hint: '小狗' }, { text: 'Sun', hint: '太阳' },
+      { text: 'Star', hint: '星星' }, { text: 'Moon', hint: '月亮' }, { text: 'Book', hint: '书本' },
+      { text: 'Game', hint: '游戏' }, { text: 'Tree', hint: '大树' }, { text: 'Fish', hint: '小鱼' },
+      { text: 'Bird', hint: '小鸟' }, { text: 'Blue', hint: '蓝色' }, { text: 'Fire', hint: '火焰' },
+      { text: 'Cake', hint: '蛋糕' }, { text: 'Apple', hint: '苹果' }, { text: 'Robot', hint: '机器人' },
+      { text: 'Space', hint: '太空' }, { text: 'Happy', hint: '开心' }, { text: 'Super', hint: '超级' },
+      { text: 'Cloud', hint: '白云' }, { text: 'Magic', hint: '魔法' }, { text: 'Music', hint: '音乐' },
+      { text: 'Tiger', hint: '老虎' }, { text: 'Panda', hint: '熊猫' }, { text: 'Laser', hint: '激光' },
+      { text: 'Pilot', hint: '飞行员' }, { text: 'Planet', hint: '行星' }, { text: 'Rocket', hint: '火箭' }
+    ],
+    phrases: [
+      { text: 'Good Job', hint: '干得好' }, { text: 'Thank You', hint: '谢谢你' },
+      { text: 'Blue Sky', hint: '蓝天' }, { text: 'Red Star', hint: '红星' },
+      { text: 'Ice Cream', hint: '冰淇淋' }, { text: 'Hot Dog', hint: '热狗' },
+      { text: 'Super Hero', hint: '超级英雄' }, { text: 'Space Ship', hint: '宇宙飞船' },
+      { text: 'Fast Car', hint: '极速赛车' }, { text: 'Big Boss', hint: '大首领' },
+      { text: 'Play Games', hint: '玩游戏' }, { text: 'Happy Day', hint: '开心的一天' },
+      { text: 'Good Night', hint: '晚安' }, { text: 'Good Morning', hint: '早上好' },
+      { text: 'Star Wars', hint: '星球大战' }, { text: 'Fly High', hint: '高高飞翔' },
+      { text: 'Gold Coin', hint: '金币' }, { text: 'Power Up', hint: '能量升级' },
+      { text: 'Level Up', hint: '升级啦' }, { text: 'Best Friend', hint: '好朋友' },
+      { text: 'My World', hint: '我的世界' }, { text: 'Thunder Bolt', hint: '雷霆闪电' },
+      { text: 'Laser Beam', hint: '激光束' }, { text: 'Fire Dragon', hint: '火龙' },
+      { text: 'Galaxy Hero', hint: '银河英雄' }, { text: 'Cyber City', hint: '赛博之城' },
+      { text: 'Never Give Up', hint: '永不放弃' }, { text: 'You Can Do It', hint: '你一定行' }
+    ],
+    pinyin: [
+      { text: 'ni hao', hint: '你好' }, { text: 'xie xie', hint: '谢谢' }, { text: 'tai yang', hint: '太阳' },
+      { text: 'yue liang', hint: '月亮' }, { text: 'xing xing', hint: '星星' }, { text: 'xiao mao', hint: '小猫' },
+      { text: 'xiong mao', hint: '熊猫' }, { text: 'ping guo', hint: '苹果' }, { text: 'fei chuan', hint: '飞船' },
+      { text: 'kai xin', hint: '开心' }, { text: 'jia you', hint: '加油' }, { text: 'you xi', hint: '游戏' },
+      { text: 'peng you', hint: '朋友' }, { text: 'kuai le', hint: '快乐' }, { text: 'yu zhou', hint: '宇宙' },
+      { text: 'lei dian', hint: '雷电' }, { text: 'zhan ji', hint: '战机' }, { text: 'sai che', hint: '赛车' }
+    ]
+  };
+  const BOSS_PHRASES = [
+    { text: 'Thunder Strike', hint: '⚡ BOSS 雷霆突击' },
+    { text: 'Galaxy Defender', hint: '⚡ BOSS 银河卫士' },
+    { text: 'Super Laser Wave', hint: '⚡ BOSS 超级激光波' },
+    { text: 'Ultimate Victory', hint: '⚡ BOSS 终极胜利' }
+  ];
+
+  // ===== Game State =====
+  let W = 960, H = 420;
+  let running = false;
+  let enemies = [];
+  let beams = [];
+  let shockwaves = [];
+  let sparks = [];
+  let popups = [];
+  let starLayers = [];
+  let activeEnemy = null;
+
+  let score = 0, combo = 0, maxCombo = 0, lives = 5, kills = 0, wave = 1;
+  let ultCharge = 0; // 0..100
+  let totalKeys = 0, correctKeys = 0, startTime = 0, spawnTimer = 0;
+  let shake = 0, shipX = 480, shipTilt = 0, flashAlpha = 0, tick = 0;
+  let weaponLv = 1;
+
+  const scoreEl = document.getElementById('scoreEl');
+  const waveEl = document.getElementById('waveEl');
+  const comboEl = document.getElementById('comboEl');
+  const weaponBadge = document.getElementById('weaponBadge');
+  const ultBar = document.getElementById('ultBar');
+  const accEl = document.getElementById('accEl');
+  const wpmEl = document.getElementById('wpmEl');
+  const lifeEl = document.getElementById('lifeEl');
+  const modeSel = document.getElementById('modeSel');
+  const speedSel = document.getElementById('speedSel');
+  const caseBtn = document.getElementById('caseBtn');
+  const bgmBtn = document.getElementById('bgmBtn');
+  const overlay = document.getElementById('overlay');
+  const ovTitle = document.getElementById('ovTitle');
+  const ovDesc = document.getElementById('ovDesc');
+  const startBtn = document.getElementById('startBtn');
+  const restartBtn = document.getElementById('restartBtn');
+  let caseSensitive = true;
+
+  caseBtn.addEventListener('click', () => {
+    caseSensitive = !caseSensitive;
+    caseBtn.textContent = caseSensitive ? 'Aa 区分大小写: 开' : 'Aa 区分大小写: 关';
+    highlightNextKey();
+  });
+  bgmBtn.addEventListener('click', () => {
+    bgmEnabled = !bgmEnabled;
+    bgmBtn.textContent = bgmEnabled ? '🔊 音乐: 开' : '🔇 音乐: 关';
+    if (bgmEnabled && running) startBGM();
+    else stopBGM();
+  });
+
+  function resize() {
+    W = stageWrap.clientWidth;
+    H = stageWrap.clientHeight;
+    canvas.width = W;
+    canvas.height = H;
+    shipX = Math.max(40, Math.min(W - 40, shipX || W / 2));
+    for (const en of enemies) {
+      en.x = Math.max(90, Math.min(W - 90, en.x));
+    }
+    starLayers = [
+      Array.from({ length: 55 }, () => ({ x: Math.random() * W, y: Math.random() * H, r: 1.0, s: 0.45, c: '#64748b' })),
+      Array.from({ length: 35 }, () => ({ x: Math.random() * W, y: Math.random() * H, r: 1.6, s: 1.15, c: '#93c5fd' })),
+      Array.from({ length: 18 }, () => ({ x: Math.random() * W, y: Math.random() * H, r: 2.3, s: 2.4, c: '#fef08a' }))
+    ];
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  function updateWeaponLevel() {
+    const newLv = combo >= 12 ? 3 : (combo >= 5 ? 2 : 1);
+    if (newLv > weaponLv) {
+      SFX.powerup();
+      popups.push({ x: shipX, y: H - 80, text: newLv === 3 ? '⚡ 紫色追踪闪电已激活！' : '🔵 等离子宽激光升级！', color: newLv === 3 ? '#e879f9' : '#38bdf8', life: 55 });
+    }
+    weaponLv = newLv;
+    if (weaponLv === 1) {
+      weaponBadge.textContent = 'Lv.1 脉冲火神炮';
+      weaponBadge.style.borderColor = '#fb923c'; weaponBadge.style.color = '#fed7aa';
+    } else if (weaponLv === 2) {
+      weaponBadge.textContent = 'Lv.2 等离子激光';
+      weaponBadge.style.borderColor = '#38bdf8'; weaponBadge.style.color = '#bae6fd';
+    } else {
+      weaponBadge.textContent = 'Lv.3 雷电追踪紫电⚡';
+      weaponBadge.style.borderColor = '#e879f9'; weaponBadge.style.color = '#f5d0fe';
+    }
+  }
+
+  function updateHUD() {
+    scoreEl.textContent = score;
+    waveEl.textContent = 'Wave ' + wave;
+    comboEl.textContent = combo;
+    ultBar.style.width = Math.min(100, ultCharge) + '%';
+    const acc = totalKeys === 0 ? 100 : Math.round((correctKeys / totalKeys) * 100);
+    accEl.textContent = acc + '%';
+    const mins = Math.max(0.05, (performance.now() - startTime) / 60000);
+    wpmEl.textContent = running ? Math.round(correctKeys / mins) : 0;
+    lifeEl.textContent = '🛡️'.repeat(Math.max(0, lives));
+    updateWeaponLevel();
+  }
+
+  function highlightNextKey() {
+    Object.values(keyEls).forEach(el => el.classList.remove('target'));
+    document.querySelectorAll('.finger').forEach(el => el.classList.remove('active'));
+    let target = activeEnemy;
+    if (!target && enemies.length > 0) {
+      target = enemies.reduce((a, b) => (a.y > b.y ? a : b));
+    }
+    if (target) {
+      const rawCh = target.text[target.typed];
+      const upper = rawCh ? rawCh.toUpperCase() : '';
+      const needShift = caseSensitive && /^[A-Z]$/.test(rawCh);
+      if (rawCh && keyEls[upper]) {
+        keyEls[upper].classList.add('target');
+        const info = FINGER_INFO[upper];
+        if (rawCh === ' ') {
+          document.getElementById('fig-f-lt').classList.add('active');
+          document.getElementById('fig-f-rt').classList.add('active');
+          fingerHint.textContent = `🎯 下一个按键：【 空格键 】 → 请用【大拇指】轻敲空格键！`;
+        } else if (needShift) {
+          const isLeft = LEFT_HAND_KEYS.has(upper);
+          keyEls[isLeft ? 'RSHIFT' : 'LSHIFT'].classList.add('target');
+          const fSvg = document.getElementById('fig-' + info[0]);
+          if (fSvg) fSvg.classList.add('active');
+          document.getElementById(isLeft ? 'fig-f-rp' : 'fig-f-lp').classList.add('active');
+          fingerHint.textContent = `🎯 下一个按键：【大写 ${rawCh}】 → ${info[1]}按 ${upper} + ${isLeft ? '右手' : '左手'}小指按住 Shift！`;
+        } else {
+          const fSvg = document.getElementById('fig-' + info[0]);
+          if (fSvg) fSvg.classList.add('active');
+          fingerHint.textContent = `🎯 下一个按键：【${caseSensitive ? '小写 ' + rawCh : upper}】 → 请用【${info[1]}】直接按下！`;
+        }
+        return;
+      }
+    }
+    fingerHint.textContent = ultCharge >= 100
+      ? '⚡ 雷电核弹已充能完毕！按【回车键 Enter】释放全屏核爆清场！'
+      : '💡 双手食指放在 F 和 J 键上，准备拦截下一波外星敌机！';
+  }
+
+  function spawnEnemy(forceBoss = false) {
+    const mode = modeSel.value;
+    const bank = BANKS[mode];
+    const item = forceBoss
+      ? BOSS_PHRASES[Math.floor(Math.random() * BOSS_PHRASES.length)]
+      : bank[Math.floor(Math.random() * bank.length)];
+
+    const spdMap = { slow: 0.42, mid: 0.68, fast: 1.05, hell: 1.48 };
+    const waveBoost = Math.min(0.65, (wave - 1) * 0.1);
+    const lenFactor = item.text.length > 6 ? 0.52 : (item.text.length > 2 ? 0.72 : 1.0);
+    const baseSpd = (spdMap[speedSel.value] + waveBoost) * lenFactor * (forceBoss ? 0.48 : 1.0);
+    const pad = forceBoss ? 140 : 95;
+    const palette = ['#38bdf8', '#f43f5e', '#a855f7', '#fb923c', '#22c55e'];
+
+    enemies.push({
+      x: forceBoss ? W / 2 : pad + Math.random() * Math.max(80, W - pad * 2),
+      y: forceBoss ? -50 : -34,
+      vx: forceBoss ? 0.6 : (speedSel.value === 'hell' || wave >= 3 ? (Math.random() - 0.5) * 0.75 : 0),
+      vy: baseSpd + Math.random() * 0.14,
+      text: item.text,
+      hint: item.hint,
+      typed: 0,
+      isBoss: forceBoss,
+      isElite: !forceBoss && (item.text.length >= 8),
+      color: forceBoss ? '#f43f5e' : palette[Math.floor(Math.random() * palette.length)],
+      hitFlash: 0
+    });
+  }
+
+  function triggerExplosion(x, y, color, big = false) {
+    shockwaves.push({ x, y, r: 8, maxR: big ? 130 : 54, color, life: big ? 26 : 16, maxLife: big ? 26 : 16 });
+    const count = big ? 48 : 22;
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = (big ? 2.5 : 1.5) + Math.random() * (big ? 8 : 5);
+      const cols = ['#ffffff', '#fef08a', '#f97316', color];
+      sparks.push({
+        x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+        size: (big ? 3.5 : 2.2) + Math.random() * 3,
+        color: cols[Math.floor(Math.random() * cols.length)],
+        life: (big ? 38 : 24) + Math.random() * 10
+      });
+    }
+    shake = Math.max(shake, big ? 16 : 6);
+  }
+
+  function fireNuke() {
+    if (!running || ultCharge < 100) return;
+    ultCharge = 0;
+    flashAlpha = 0.85;
+    SFX.nuke();
+    shockwaves.push({ x: shipX, y: H - 40, r: 20, maxR: Math.max(W, H), color: '#fde047', life: 34, maxLife: 34 });
+    for (const en of enemies) {
+      score += en.text.length * 15;
+      kills++;
+      triggerExplosion(en.x, en.y, en.color, true);
+    }
+    enemies = [];
+    activeEnemy = null;
+    popups.push({ x: W / 2, y: H / 2, text: '💥 雷电核爆！全屏清空！', color: '#fde047', life: 60 });
+    updateHUD();
+    highlightNextKey();
+  }
+
+  function startGame() {
+    ensureAudio();
+    enemies = []; beams = []; shockwaves = []; sparks = []; popups = [];
+    activeEnemy = null;
+    score = 0; combo = 0; maxCombo = 0; lives = 5; kills = 0; wave = 1; ultCharge = 0; weaponLv = 1;
+    totalKeys = 0; correctKeys = 0; startTime = performance.now(); spawnTimer = 0; bgmStep = 0;
+    running = true;
+    overlay.style.display = 'none';
+    if (bgmEnabled) startBGM();
+    spawnEnemy(false);
+    updateHUD();
+    highlightNextKey();
+  }
+  startBtn.addEventListener('click', startGame);
+  restartBtn.addEventListener('click', startGame);
+  modeSel.addEventListener('change', () => { if (running) startGame(); });
+  speedSel.addEventListener('change', () => { if (running) startGame(); });
+
+  function charsMatch(expected, actual) {
+    return caseSensitive ? expected === actual : expected.toUpperCase() === actual.toUpperCase();
+  }
+
+  window.addEventListener('keydown', (e) => {
+    if (!running) return;
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.code === 'Enter') { e.preventDefault(); fireNuke(); return; }
+    if (e.key === 'Shift' || e.key === 'CapsLock') return;
+    const ch = e.key;
+    if (!/^[A-Za-z ]$/.test(ch)) return;
+    e.preventDefault();
+
+    totalKeys++;
+    const kEl = keyEls[ch.toUpperCase()];
+
+    if (!activeEnemy) {
+      let best = null;
+      for (const en of enemies) {
+        if (charsMatch(en.text[0], ch) && (!best || en.y > best.y)) best = en;
+      }
+      if (best) activeEnemy = best;
+    }
+
+    if (activeEnemy && charsMatch(activeEnemy.text[activeEnemy.typed], ch)) {
+      correctKeys++;
+      combo++;
+      if (combo > maxCombo) maxCombo = combo;
+      ultCharge = Math.min(100, ultCharge + 3.5);
+      activeEnemy.typed++;
+      activeEnemy.hitFlash = 6;
+
+      if (weaponLv === 3) SFX.purple();
+      else if (weaponLv === 2) SFX.plasma();
+      else SFX.vulcan();
+
+      beams.push({
+        x1: shipX, y1: H - 56, x2: activeEnemy.x, y2: activeEnemy.y,
+        lv: weaponLv, life: 12
+      });
+      for (let i = 0; i < 6; i++) {
+        sparks.push({
+          x: activeEnemy.x, y: activeEnemy.y,
+          vx: (Math.random() - 0.5) * 6, vy: (Math.random() - 0.5) * 6,
+          size: 2.5, color: weaponLv === 3 ? '#e879f9' : '#fde047', life: 14
+        });
+      }
+      if (kEl) { kEl.classList.add('pressed'); setTimeout(() => kEl.classList.remove('pressed'), 110); }
+
+      if (activeEnemy.typed >= activeEnemy.text.length) {
+        const pts = activeEnemy.text.length * (activeEnemy.isBoss ? 35 : 12) + Math.min(80, combo * 3);
+        score += pts;
+        kills++;
+        if (activeEnemy.isBoss) {
+          SFX.bossBoom();
+          triggerExplosion(activeEnemy.x, activeEnemy.y, '#fde047', true);
+          popups.push({ x: activeEnemy.x, y: activeEnemy.y, text: `🏆 BOSS 击毁! +${pts}`, color: '#fde047', life: 60 });
+        } else {
+          SFX.boom();
+          triggerExplosion(activeEnemy.x, activeEnemy.y, activeEnemy.color, activeEnemy.isElite);
+          popups.push({ x: activeEnemy.x, y: activeEnemy.y, text: `+${pts}`, color: '#7dd3fc', life: 36 });
+        }
+        enemies = enemies.filter(en => en !== activeEnemy);
+        activeEnemy = null;
+
+        const nextWave = 1 + Math.floor(kills / 10);
+        if (nextWave > wave) {
+          wave = nextWave;
+          popups.push({ x: W / 2, y: H * 0.35, text: `⚠️ 进入 Wave ${wave} — 敌军加速！`, color: '#f43f5e', life: 70 });
+          if (wave % 2 === 0) spawnEnemy(true);
+        }
+      }
+    } else {
+      combo = 0;
+      SFX.wrong();
+      if (activeEnemy && caseSensitive && activeEnemy.text[activeEnemy.typed].toUpperCase() === ch.toUpperCase()) {
+        popups.push({ x: shipX, y: H - 72, text: '注意大小写！(Shift)', color: '#fb7185', life: 32 });
+      }
+      if (kEl) { kEl.classList.add('wrong'); setTimeout(() => kEl.classList.remove('wrong'), 150); }
+    }
+    updateHUD();
+    highlightNextKey();
+  });
+
+  // ===== Raiden III Fighter & Enemy Drawing =====
+  function drawFighter(x, y, tilt) {
+    ctx.save();
+    ctx.translate(x, y);
+    ctx.rotate(tilt);
+
+    // Thruster flames
+    const fl = 14 + Math.random() * 12;
+    [-9, 9].forEach(ox => {
+      ctx.fillStyle = weaponLv === 3 ? '#e879f9' : '#38bdf8';
+      ctx.beginPath(); ctx.moveTo(ox - 4, 16); ctx.lineTo(ox + 4, 16); ctx.lineTo(ox, 16 + fl); ctx.fill();
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath(); ctx.moveTo(ox - 2, 16); ctx.lineTo(ox + 2, 16); ctx.lineTo(ox, 16 + fl * 0.6); ctx.fill();
+    });
+
+    // Swept Wings (Classic Raiden Red/White/Blue!)
+    ctx.fillStyle = '#e2e8f0';
+    ctx.beginPath();
+    ctx.moveTo(0, -28); ctx.lineTo(30, 12); ctx.lineTo(24, 18);
+    ctx.lineTo(8, 12); ctx.lineTo(-8, 12); ctx.lineTo(-24, 18); ctx.lineTo(-30, 12);
+    ctx.closePath(); ctx.fill();
+
+    // Red wing stripes
+    ctx.fillStyle = '#ef4444';
+    ctx.beginPath(); ctx.moveTo(-10, -8); ctx.lineTo(-26, 12); ctx.lineTo(-18, 15); ctx.lineTo(-7, 2); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(10, -8); ctx.lineTo(26, 12); ctx.lineTo(18, 15); ctx.lineTo(7, 2); ctx.closePath(); ctx.fill();
+
+    // Fuselage & Glowing Cockpit
+    ctx.fillStyle = '#38bdf8';
+    ctx.beginPath(); ctx.ellipse(0, -4, 5, 11, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ffffff';
+    ctx.beginPath(); ctx.ellipse(0, -7, 2, 5, 0, 0, Math.PI * 2); ctx.fill();
+
+    // Shield Aura
+    ctx.strokeStyle = weaponLv === 3 ? 'rgba(232,121,249,0.5)' : 'rgba(56,189,248,0.35)';
+    ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.arc(0, -2, 34, 0, Math.PI * 2); ctx.stroke();
+    ctx.restore();
+  }
+
+  function drawEnemyShip(en) {
+    const isLocked = en === activeEnemy;
+    ctx.save();
+    ctx.translate(en.x, en.y);
+
+    // Enemy Hull Silhouette above text box
+    const sz = en.isBoss ? 2.0 : (en.isElite ? 1.3 : 1.0);
+    ctx.fillStyle = en.hitFlash > 0 ? '#ffffff' : en.color;
+    ctx.beginPath();
+    ctx.moveTo(0, 18 * sz);
+    ctx.lineTo(22 * sz, -10 * sz);
+    ctx.lineTo(10 * sz, -16 * sz);
+    ctx.lineTo(0, -6 * sz);
+    ctx.lineTo(-10 * sz, -16 * sz);
+    ctx.lineTo(-22 * sz, -10 * sz);
+    ctx.closePath(); ctx.fill();
+
+    // Glowing Enemy Core
+    ctx.fillStyle = '#fef08a';
+    ctx.beginPath(); ctx.arc(0, 0, 4.5 * sz, 0, Math.PI * 2); ctx.fill();
+
+    // Lock-on Reticle (Raiden style!)
+    if (isLocked) {
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 2;
+      ctx.beginPath(); ctx.arc(0, 0, 26 * sz, tick * 0.08, tick * 0.08 + Math.PI * 1.4); ctx.stroke();
+    }
+
+    // Text Tag
+    ctx.font = '900 19px monospace';
+    const tw = ctx.measureText(en.text).width;
+    const boxW = Math.max(58, tw + 24);
+    const boxH = en.hint ? 48 : 34;
+    const by = 18 * sz + 6;
+
+    ctx.fillStyle = isLocked ? 'rgba(250, 204, 21, 0.22)' : 'rgba(7, 11, 25, 0.88)';
+    ctx.strokeStyle = isLocked ? '#fde047' : en.color;
+    ctx.lineWidth = isLocked ? 3 : 2;
+    ctx.beginPath(); ctx.roundRect(-boxW / 2, by, boxW, boxH, 10); ctx.fill(); ctx.stroke();
+
+    // Typed (green) vs Remaining (white)
+    ctx.textBaseline = 'middle';
+    let cx = -tw / 2;
+    const ty = en.hint ? by + 16 : by + boxH / 2 + 1;
+    for (let i = 0; i < en.text.length; i++) {
+      const ch = en.text[i];
+      if (ch === ' ' && i >= en.typed) {
+        ctx.fillStyle = 'rgba(250,204,21,0.5)';
+        ctx.fillRect(cx + 2, ty + 4, 8, 3);
+      } else {
+        ctx.fillStyle = i < en.typed ? '#4ade80' : '#ffffff';
+        ctx.fillText(ch, cx, ty);
+      }
+      cx += ctx.measureText(ch).width;
+    }
+    if (en.hint) {
+      ctx.font = 'bold 12px sans-serif';
+      ctx.fillStyle = en.isBoss ? '#fda4af' : '#94a3b8';
+      ctx.textAlign = 'center';
+      ctx.fillText(en.hint, 0, by + 36);
+    }
+    ctx.restore();
+  }
+
+  // ===== Main 60FPS Render Loop =====
+  function loop() {
+    tick++;
+    ctx.save();
+    if (shake > 0.4) {
+      ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+      shake *= 0.86;
+    }
+
+    // Cosmic Background + Nebula
+    ctx.fillStyle = '#040714';
+    ctx.fillRect(0, 0, W, H);
+    const neb = ctx.createRadialGradient(W * 0.25, H * 0.3, 20, W * 0.25, H * 0.3, W * 0.5);
+    neb.addColorStop(0, 'rgba(56, 189, 248, 0.12)');
+    neb.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = neb; ctx.fillRect(0, 0, W, H);
+    const neb2 = ctx.createRadialGradient(W * 0.78, H * 0.65, 20, W * 0.78, H * 0.65, W * 0.45);
+    neb2.addColorStop(0, 'rgba(168, 85, 247, 0.14)');
+    neb2.addColorStop(1, 'rgba(0,0,0,0)');
+    ctx.fillStyle = neb2; ctx.fillRect(0, 0, W, H);
+
+    // 3-Layer Parallax Stars
+    for (const layer of starLayers) {
+      for (const s of layer) {
+        s.y += s.s * (running ? 1.5 : 0.6);
+        if (s.y > H) { s.y = 0; s.x = Math.random() * W; }
+        ctx.fillStyle = s.c;
+        ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
+      }
+    }
+
+    // Smooth Fighter Tracking toward active target!
+    const targetX = activeEnemy ? activeEnemy.x : W / 2;
+    const dxShip = targetX - shipX;
+    shipX += dxShip * 0.08;
+    shipTilt = Math.max(-0.28, Math.min(0.28, dxShip * 0.0025));
+
+    if (running) {
+      spawnTimer++;
+      const baseInt = { slow: 145, mid: 100, fast: 68, hell: 44 }[speedSel.value];
+      const interval = Math.max(30, baseInt - (wave - 1) * 6);
+      const maxOnScreen = speedSel.value === 'hell' ? 9 : 6;
+      if (spawnTimer >= interval && enemies.length < maxOnScreen) {
+        spawnTimer = 0;
+        spawnEnemy(false);
+        highlightNextKey();
+      }
+      if (enemies.length === 0) { spawnEnemy(false); highlightNextKey(); }
+
+      for (let i = enemies.length - 1; i >= 0; i--) {
+        const en = enemies[i];
+        en.y += en.vy;
+        en.x += en.vx;
+        if (en.x < 90 || en.x > W - 90) en.vx = -en.vx;
+        if (en.hitFlash > 0) en.hitFlash--;
+
+        if (en.y >= H - 85) {
+          lives--;
+          combo = 0;
+          SFX.damage();
+          triggerExplosion(en.x, H - 70, '#ef4444', true);
+          if (activeEnemy === en) activeEnemy = null;
+          enemies.splice(i, 1);
+          updateHUD();
+          highlightNextKey();
+          if (lives <= 0) {
+            running = false;
+            const acc = totalKeys === 0 ? 100 : Math.round((correctKeys / totalKeys) * 100);
+            ovTitle.textContent = '🌟 雷电战报 · 本轮结束！';
+            ovDesc.textContent = `坚持到 Wave ${wave} ｜ 总分：${score} ｜ 击毁敌机：${kills} 架 ｜ 最高连击：${maxCombo} ｜ 准确率：${acc}%`;
+            startBtn.textContent = '再次出击！';
+            overlay.style.display = 'flex';
+          }
+        }
+      }
+    }
+
+    // Draw Raiden Beams (Lv1 Vulcan / Lv2 Plasma / Lv3 Purple Homing Lightning!)
+    for (let i = beams.length - 1; i >= 0; i--) {
+      const b = beams[i];
+      ctx.save();
+      if (b.lv === 3) {
+        // Classic Raiden III Zig-Zag Purple Homing Lightning!
+        ctx.strokeStyle = '#e879f9';
+        ctx.shadowColor = '#c026d3'; ctx.shadowBlur = 18;
+        ctx.lineWidth = 4.5;
+        ctx.beginPath();
+        ctx.moveTo(b.x1, b.y1);
+        const segs = 7;
+        for (let s = 1; s < segs; s++) {
+          const t = s / segs;
+          const jx = (Math.random() - 0.5) * 34;
+          ctx.lineTo(b.x1 + (b.x2 - b.x1) * t + jx, b.y1 + (b.y2 - b.y1) * t);
+        }
+        ctx.lineTo(b.x2, b.y2);
+        ctx.stroke();
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 1.8; ctx.stroke();
+      } else if (b.lv === 2) {
+        ctx.strokeStyle = '#38bdf8';
+        ctx.shadowColor = '#0ea5e9'; ctx.shadowBlur = 16;
+        ctx.lineWidth = 7;
+        ctx.beginPath(); ctx.moveTo(b.x1, b.y1); ctx.lineTo(b.x2, b.y2); ctx.stroke();
+        ctx.strokeStyle = '#e0f2fe'; ctx.lineWidth = 2.5; ctx.stroke();
+      } else {
+        ctx.strokeStyle = '#fb923c';
+        ctx.shadowColor = '#f97316'; ctx.shadowBlur = 10;
+        ctx.lineWidth = 4;
+        ctx.beginPath(); ctx.moveTo(b.x1, b.y1); ctx.lineTo(b.x2, b.y2); ctx.stroke();
+        ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 1.8; ctx.stroke();
+      }
+      ctx.restore();
+      b.life--;
+      if (b.life <= 0) beams.splice(i, 1);
+    }
+
+    // Draw Shockwaves
+    for (let i = shockwaves.length - 1; i >= 0; i--) {
+      const sw = shockwaves[i];
+      sw.r += (sw.maxR - sw.r) * 0.22;
+      sw.life--;
+      ctx.save();
+      ctx.globalAlpha = sw.life / sw.maxLife;
+      ctx.strokeStyle = sw.color;
+      ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
+      if (sw.life <= 0) shockwaves.splice(i, 1);
+    }
+
+    // Draw Enemies
+    for (const en of enemies) drawEnemyShip(en);
+
+    // Draw Sparks
+    for (let i = sparks.length - 1; i >= 0; i--) {
+      const p = sparks[i];
+      p.x += p.vx; p.y += p.vy; p.vx *= 0.96; p.vy *= 0.96; p.life--;
+      ctx.globalAlpha = Math.max(0, p.life / 32);
+      ctx.fillStyle = p.color;
+      ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill();
+      if (p.life <= 0) sparks.splice(i, 1);
+    }
+    ctx.globalAlpha = 1;
+
+    // Draw Fighter
+    drawFighter(shipX, H - 36, shipTilt);
+
+    // Draw Popups
+    ctx.font = '900 17px sans-serif'; ctx.textAlign = 'center';
+    for (let i = popups.length - 1; i >= 0; i--) {
+      const pop = popups[i];
+      pop.y -= 1.0; pop.life--;
+      ctx.globalAlpha = Math.min(1, pop.life / 18);
+      ctx.fillStyle = '#000'; ctx.fillText(pop.text, pop.x + 1, pop.y + 1);
+      ctx.fillStyle = pop.color; ctx.fillText(pop.text, pop.x, pop.y);
+      if (pop.life <= 0) popups.splice(i, 1);
+    }
+    ctx.globalAlpha = 1;
+
+    // Nuke Screen Flash
+    if (flashAlpha > 0.01) {
+      ctx.fillStyle = `rgba(255, 255, 255, ${flashAlpha})`;
+      ctx.fillRect(0, 0, W, H);
+      flashAlpha *= 0.88;
+    }
+
+    ctx.restore();
+    requestAnimationFrame(loop);
+  }
+  loop();
+})();
+</script>
+</body>
+</html>

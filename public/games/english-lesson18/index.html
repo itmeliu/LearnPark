@@ -1,0 +1,795 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>🏛️ Lesson 18 Famous People in History · 趣味互动课件</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "PingFang SC", "Microsoft YaHei", -apple-system, sans-serif;
+    background: linear-gradient(160deg, #0f172a 0%, #1e1b4b 50%, #0f172a 100%);
+    color: #f8fafc; min-height: 100vh; padding: 14px 16px 36px;
+  }
+  .container { max-width: 1120px; margin: 0 auto; }
+
+  /* Header */
+  header {
+    background: rgba(30, 41, 59, 0.85); border: 2px solid rgba(96, 165, 250, 0.4);
+    border-radius: 20px; padding: 16px 22px; margin-bottom: 16px;
+    display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;
+    box-shadow: 0 12px 36px rgba(0, 0, 0, 0.35); backdrop-filter: blur(8px);
+  }
+  .titleBox h1 {
+    font-size: clamp(20px, 2.4vw, 28px);
+    background: linear-gradient(90deg, #fde047, #38bdf8, #c084fc);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .titleBox p { font-size: 13px; color: #cbd5e1; margin-top: 4px; }
+  .starPanel {
+    display: flex; align-items: center; gap: 12px; flex-wrap: wrap;
+  }
+  .starBadge {
+    background: rgba(250, 204, 21, 0.16); border: 1.5px solid #facc15;
+    color: #fde047; padding: 6px 14px; border-radius: 999px; font-weight: 800; font-size: 14px;
+  }
+  .rankBadge {
+    background: rgba(56, 189, 248, 0.16); border: 1.5px solid #38bdf8;
+    color: #7dd3fc; padding: 6px 14px; border-radius: 999px; font-weight: 800; font-size: 13px;
+  }
+  .speedBtn {
+    background: #334155; color: #f8fafc; border: 1.5px solid #64748b;
+    padding: 6px 12px; border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer;
+  }
+  .speedBtn:hover { border-color: #38bdf8; }
+
+  /* Tabs */
+  .tabs {
+    display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 18px;
+  }
+  .tabBtn {
+    background: rgba(30, 41, 59, 0.85); color: #cbd5e1;
+    border: 2px solid rgba(148, 163, 184, 0.25); border-radius: 14px;
+    padding: 12px 10px; font-size: 15px; font-weight: 800; cursor: pointer;
+    transition: all 0.15s;
+  }
+  .tabBtn:hover { border-color: #38bdf8; color: #fff; transform: translateY(-2px); }
+  .tabBtn.active {
+    background: linear-gradient(135deg, #2563eb, #7c3aed);
+    border-color: #fde047; color: #fff;
+    box-shadow: 0 8px 24px rgba(99, 102, 241, 0.45);
+  }
+  @media (max-width: 680px) { .tabs { grid-template-columns: repeat(2, 1fr); } }
+
+  .panel { display: none; }
+  .panel.active { display: block; animation: fadeIn 0.25s ease; }
+  @keyframes fadeIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+  /* Intro Banner */
+  .introBanner {
+    background: linear-gradient(135deg, rgba(37,99,235,0.28), rgba(124,58,237,0.28));
+    border: 1.5px solid rgba(125,211,252,0.4); border-radius: 16px;
+    padding: 14px 18px; margin-bottom: 16px;
+    display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between;
+  }
+  .introText { font-size: 16px; font-weight: 700; color: #fef08a; line-height: 1.6; }
+  .introCn { font-size: 13px; color: #cbd5e1; margin-top: 2px; }
+
+  /* Museum Person Cards */
+  .personGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(460px, 1fr)); gap: 16px; }
+  @media (max-width: 540px) { .personGrid { grid-template-columns: 1fr; } }
+  .pCard {
+    background: rgba(30, 41, 59, 0.88); border: 2px solid rgba(148, 163, 184, 0.25);
+    border-radius: 20px; padding: 18px; display: flex; flex-direction: column; gap: 12px;
+    box-shadow: 0 10px 28px rgba(0,0,0,0.3); transition: border-color 0.2s;
+  }
+  .pCard:hover { border-color: #38bdf8; }
+  .pHead { display: flex; gap: 14px; align-items: center; }
+  .avatar {
+    width: 68px; height: 68px; border-radius: 18px; font-size: 36px;
+    display: flex; align-items: center; justify-content: center; flex-shrink: 0;
+    box-shadow: 0 6px 16px rgba(0,0,0,0.35);
+  }
+  .pMeta h2 { font-size: 20px; color: #fff; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .pMeta .cnName { font-size: 14px; color: #fde047; font-weight: 700; }
+  .pFacts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .factTag {
+    font-size: 12px; background: rgba(15, 23, 42, 0.75); color: #bae6fd;
+    padding: 3px 9px; border-radius: 8px; border: 1px solid rgba(56,189,248,0.3);
+  }
+  .sentList { display: flex; flex-direction: column; gap: 8px; }
+  .sentItem {
+    background: rgba(15, 23, 42, 0.7); border: 1.5px solid rgba(148,163,184,0.2);
+    border-radius: 12px; padding: 10px 12px; cursor: pointer; transition: all 0.15s;
+  }
+  .sentItem:hover { border-color: #38bdf8; background: rgba(30, 58, 138, 0.45); }
+  .sentItem.speaking { border-color: #facc15; background: rgba(250, 204, 21, 0.14); }
+  .sentEn { font-size: 15px; line-height: 1.65; color: #f8fafc; font-weight: 600; }
+  .sentCn { font-size: 13px; color: #94a3b8; margin-top: 4px; }
+  .hideCn .sentCn { display: none; }
+  .kw {
+    color: #fde047; border-bottom: 2px dashed rgba(250, 204, 21, 0.65);
+    padding: 0 2px; border-radius: 3px;
+  }
+  .kw:hover { background: rgba(250, 204, 21, 0.25); }
+  .cardActions { display: flex; gap: 8px; flex-wrap: wrap; }
+  .btn {
+    background: #1e293b; color: #f8fafc; border: 1.5px solid #475569;
+    padding: 7px 14px; border-radius: 10px; font-size: 13px; font-weight: 700; cursor: pointer;
+    transition: all 0.12s;
+  }
+  .btn:hover { border-color: #38bdf8; background: #334155; }
+  .btn.primary { background: linear-gradient(135deg, #0ea5e9, #2563eb); border-color: #7dd3fc; }
+  .btn.green { background: linear-gradient(135deg, #22c55e, #16a34a); border-color: #86efac; }
+  .btn.gold { background: linear-gradient(135deg, #f59e0b, #ea580c); border-color: #fde047; }
+
+  /* Flashcards */
+  .fcWrap { display: flex; flex-direction: column; align-items: center; gap: 16px; }
+  .fcProgress { font-size: 14px; color: #bae6fd; font-weight: 700; }
+  .fcScene { width: min(94vw, 540px); height: 290px; perspective: 1000px; cursor: pointer; }
+  .fcCard {
+    width: 100%; height: 100%; position: relative; transition: transform 0.55s;
+    transform-style: preserve-3d;
+  }
+  .fcCard.flipped { transform: rotateY(180deg); }
+  .fcFace {
+    position: absolute; inset: 0; backface-visibility: hidden;
+    background: linear-gradient(145deg, #1e293b, #0f172a);
+    border: 3px solid #38bdf8; border-radius: 24px; padding: 24px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center;
+    box-shadow: 0 18px 44px rgba(0,0,0,0.45);
+  }
+  .fcBack { transform: rotateY(180deg); border-color: #fde047; }
+  .fcWord { font-size: 36px; font-weight: 900; color: #fff; margin-bottom: 8px; }
+  .fcPos { font-size: 14px; color: #7dd3fc; font-weight: 700; margin-bottom: 12px; }
+  .fcMeaning { font-size: 28px; font-weight: 900; color: #fde047; margin-bottom: 10px; }
+  .fcTip { font-size: 14px; color: #86efac; background: rgba(34,197,94,0.14); padding: 6px 14px; border-radius: 10px; margin-bottom: 10px; }
+  .fcEx { font-size: 14px; color: #cbd5e1; line-height: 1.5; }
+  .fcBtns { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+
+  /* Grammar Section */
+  .gramGrid { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; margin-bottom: 18px; }
+  .gramCard {
+    background: rgba(30, 41, 59, 0.88); border: 2px solid rgba(168, 85, 247, 0.4);
+    border-radius: 16px; padding: 16px;
+  }
+  .gramCard h3 { font-size: 16px; color: #fde047; margin-bottom: 8px; }
+  .gramCard p { font-size: 14px; color: #e2e8f0; line-height: 1.65; }
+  .verbGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 10px; }
+  .verbTile {
+    background: rgba(15, 23, 42, 0.85); border: 2px solid #475569; border-radius: 14px;
+    padding: 14px 10px; text-align: center; cursor: pointer; transition: all 0.15s;
+  }
+  .verbTile:hover { border-color: #38bdf8; transform: translateY(-2px); }
+  .verbTile.revealed { border-color: #4ade80; background: rgba(22, 163, 74, 0.18); }
+  .verbBase { font-size: 19px; font-weight: 900; color: #fff; }
+  .verbPast { font-size: 18px; font-weight: 900; color: #4ade80; margin-top: 6px; }
+  .verbCn { font-size: 12px; color: #94a3b8; margin-top: 3px; }
+
+  /* Games */
+  .gameNav { display: flex; gap: 10px; margin-bottom: 16px; flex-wrap: wrap; }
+  .gameBox {
+    background: rgba(30, 41, 59, 0.9); border: 2px solid rgba(56,189,248,0.4);
+    border-radius: 20px; padding: 22px; min-height: 360px;
+  }
+  .matchCols { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; max-width: 720px; margin: 14px auto; }
+  .matchItem {
+    background: #0f172a; border: 2px solid #475569; border-radius: 14px;
+    padding: 14px; font-size: 15px; font-weight: 700; cursor: pointer; text-align: center;
+    transition: all 0.15s;
+  }
+  .matchItem:hover { border-color: #38bdf8; }
+  .matchItem.sel { border-color: #fde047; background: rgba(250,204,21,0.18); }
+  .matchItem.done { border-color: #22c55e; background: rgba(34,197,94,0.2); color: #86efac; pointer-events: none; }
+  .matchItem.err { border-color: #ef4444; background: rgba(239,68,68,0.22); }
+
+  .quizQ { font-size: 20px; font-weight: 800; color: #fff; margin: 10px 0 16px; line-height: 1.6; }
+  .quizOpts { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+  .optBtn {
+    background: #0f172a; color: #f8fafc; border: 2px solid #475569; border-radius: 14px;
+    padding: 14px; font-size: 16px; font-weight: 700; cursor: pointer; text-align: left;
+  }
+  .optBtn:hover { border-color: #38bdf8; }
+  .optBtn.correct { border-color: #22c55e; background: rgba(34,197,94,0.25); }
+  .optBtn.wrong { border-color: #ef4444; background: rgba(239,68,68,0.25); }
+  .quizFb { margin-top: 14px; font-size: 15px; font-weight: 700; min-height: 28px; }
+
+  .spellInput {
+    background: #0f172a; color: #fde047; border: 2.5px solid #38bdf8;
+    border-radius: 14px; padding: 12px 18px; font-size: 24px; font-weight: 900;
+    letter-spacing: 3px; text-align: center; width: min(90%, 380px); outline: none;
+  }
+
+  /* Word Popup Toast */
+  #wordPop {
+    position: fixed; bottom: 22px; left: 50%; transform: translateX(-50%);
+    background: rgba(15, 23, 42, 0.96); border: 2px solid #fde047;
+    color: #fff; padding: 12px 20px; border-radius: 16px; z-index: 50;
+    display: none; box-shadow: 0 12px 32px rgba(0,0,0,0.6); font-size: 15px; max-width: 92vw;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <div class="titleBox">
+      <h1>🏛️ Lesson 18 · Famous People in History</h1>
+      <p>北京版六年级英语（P59）趣味互动课件 · 点击任意英文句子或高亮单词均可发音跟读</p>
+    </div>
+    <div class="starPanel">
+      <span class="starBadge">⭐ 学习之星: <span id="starCount">0</span></span>
+      <span class="rankBadge" id="rankTitle">🧭 时空小探险家</span>
+      <button class="speedBtn" id="speedToggle">🗣️ 语速: 正常</button>
+      <select class="speedBtn" id="voiceSelect" title="选择英文发音人"><option>🎙️ 加载标准英语发音...</option></select>
+      <button class="speedBtn" id="cnToggle">🇨🇳 显示中文: 开</button>
+    </div>
+  </header>
+
+  <div class="tabs">
+    <button class="tabBtn active" data-tab="museum">🏛️ 1. 名人博物馆(课文点读)</button>
+    <button class="tabBtn" data-tab="cards">🃏 2. 闪卡背单词(16词)</button>
+    <button class="tabBtn" data-tab="grammar">⏳ 3. 过去式与黄金句型</button>
+    <button class="tabBtn" data-tab="games">🎮 4. 趣味闯关大挑战</button>
+  </div>
+
+  <!-- TAB 1: MUSEUM -->
+  <section id="tab-museum" class="panel active">
+    <div class="introBanner">
+      <div>
+        <div class="introText">📢 We should remember these famous people in history and thank them for making the world better.</div>
+        <div class="introCn sentCn">我们应该铭记这些历史上的著名人物，感谢他们让世界变得更加美好。</div>
+      </div>
+      <button class="btn primary" id="readIntroBtn">🔊 朗读导语</button>
+    </div>
+    <div class="personGrid" id="personGrid"></div>
+  </section>
+
+  <!-- TAB 2: FLASHCARDS -->
+  <section id="tab-cards" class="panel">
+    <div class="fcWrap">
+      <div class="fcProgress" id="fcProgress">第 1 / 16 张 · 已掌握 0 个</div>
+      <div class="fcScene" id="fcScene">
+        <div class="fcCard" id="fcCard">
+          <div class="fcFace">
+            <div class="fcPos" id="fcPos">n. 名词</div>
+            <div class="fcWord" id="fcWord">inventor</div>
+            <div style="font-size:13px;color:#94a3b8">👆 点击卡片翻转看中文与记忆口诀</div>
+          </div>
+          <div class="fcFace fcBack">
+            <div class="fcMeaning" id="fcMeaning">发明家</div>
+            <div class="fcTip" id="fcTip">💡 invent(发明) + or(人) = 发明家</div>
+            <div class="fcEx" id="fcEx">Bi Sheng was an inventor more than 1,000 years ago.</div>
+          </div>
+        </div>
+      </div>
+      <div class="fcBtns">
+        <button class="btn" id="fcPrev">⬅️ 上一张</button>
+        <button class="btn primary" id="fcSpeak">🔊 听发音</button>
+        <button class="btn green" id="fcKnown">⭐ 我记住了！</button>
+        <button class="btn" id="fcNext">下一张 ➡️</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- TAB 3: GRAMMAR -->
+  <section id="tab-grammar" class="panel">
+    <div class="gramGrid">
+      <div class="gramCard">
+        <h3>🌟 句型 1：thank sb. for doing sth.</h3>
+        <p>意思：<b>感谢某人做某事</b>（注意 for 后面动词要加 <b>-ing</b>！）<br/>例句：thank them for <b>making</b> the world better.</p>
+      </div>
+      <div class="gramCard">
+        <h3>🌟 句型 2：stop sb. from doing sth.</h3>
+        <p>意思：<b>阻止某人做某事</b>（from 后动词也要加 <b>-ing</b>！）<br/>例句：it didn't stop him from <b>writing</b> great music.</p>
+      </div>
+      <div class="gramCard">
+        <h3>🌟 句型 3：in one's 20s / never give up</h3>
+        <p><b>in his 20s</b>：在他二十多岁时（20~29岁）。<br/><b>never gave up</b>：永不放弃（give 的过去式是 <b>gave</b>！）。</p>
+      </div>
+    </div>
+    <h2 style="font-size:18px;color:#7dd3fc;margin-bottom:10px">⏳ 点击下方动词卡片，变身「一般过去时」（六年级必考！）</h2>
+    <div class="verbGrid" id="verbGrid"></div>
+  </section>
+
+  <!-- TAB 4: GAMES -->
+  <section id="tab-games" class="panel">
+    <div class="gameNav">
+      <button class="btn primary" id="gMatchBtn">🔗 第一关：名人档案连连看</button>
+      <button class="btn gold" id="gQuizBtn">📝 第二关：课文与语法闯关(10题)</button>
+      <button class="btn green" id="gSpellBtn">⌨️ 第三关：听音拼词大挑战</button>
+    </div>
+    <div class="gameBox" id="gameBox"></div>
+  </section>
+</div>
+
+<div id="wordPop"></div>
+
+<script>
+(() => {
+  // ===== Speech Synthesis & Sound Effects =====
+  let slowMode = false;
+  let showCn = true;
+  let stars = 0;
+
+  let ac = null;
+  function beep(f, d, type = 'sine', vol = 0.08, f2 = null) {
+    if (!ac) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (AC) ac = new AC();
+    }
+    if (!ac) return;
+    if (ac.state === 'suspended') ac.resume();
+    const t = ac.currentTime;
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t);
+    if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + d);
+    o.connect(g); g.connect(ac.destination);
+    o.start(t); o.stop(t + d);
+  }
+  const sfxGood = () => { beep(660, 0.08, 'triangle', 0.09); setTimeout(() => beep(990, 0.14, 'triangle', 0.09), 75); };
+  const sfxBad = () => beep(200, 0.18, 'sawtooth', 0.07, 130);
+
+  // ===== Smart Natural English Voice Selector (avoids macOS robotic/novelty voices!) =====
+  const BAD_VOICES = /Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Eddy|Flo|Good News|Grandma|Grandpa|Jester|Junior|Kathy|Organ|Ralph|Reed|Rocko|Sandy|Shelley|Superstar|Trinoids|Whisper|Wobble|Zarvox|Fred/i;
+  const PREFERRED_VOICES = [
+    'Samantha', 'Google US English', 'Ava', 'Allison', 'Zoe', 'Susan',
+    'Daniel', 'Google UK English Female', 'Karen', 'Moira', 'Alex', 'Victoria', 'Tessa'
+  ];
+  const voiceSelect = document.getElementById('voiceSelect');
+  let cleanVoices = [];
+  let chosenVoice = null;
+
+  function loadCleanVoices() {
+    if (!('speechSynthesis' in window)) return;
+    const all = window.speechSynthesis.getVoices();
+    if (!all || !all.length) return;
+    cleanVoices = all.filter(v => /^en[-_]/i.test(v.lang) && !BAD_VOICES.test(v.name));
+    if (!cleanVoices.length) cleanVoices = all.filter(v => /^en/i.test(v.lang));
+
+    // Sort preferred natural voices to the top
+    cleanVoices.sort((a, b) => {
+      const ia = PREFERRED_VOICES.findIndex(p => a.name.toLowerCase().includes(p.toLowerCase()));
+      const ib = PREFERRED_VOICES.findIndex(p => b.name.toLowerCase().includes(p.toLowerCase()));
+      return (ia === -1 ? 999 : ia) - (ib === -1 ? 999 : ib);
+    });
+
+    chosenVoice = cleanVoices[0] || null;
+    voiceSelect.innerHTML = '';
+    cleanVoices.slice(0, 12).forEach((v, idx) => {
+      const opt = document.createElement('option');
+      opt.value = idx;
+      const accent = /GB/i.test(v.lang) ? '英音' : (/AU/i.test(v.lang) ? '澳音' : '美音');
+      opt.textContent = `🎙️ ${v.name.replace(/ \(.*\)/, '')} (${accent})`;
+      voiceSelect.appendChild(opt);
+    });
+  }
+
+  if ('speechSynthesis' in window) {
+    loadCleanVoices();
+    window.speechSynthesis.onvoiceschanged = loadCleanVoices;
+  }
+  voiceSelect.addEventListener('change', () => {
+    chosenVoice = cleanVoices[Number(voiceSelect.value)] || null;
+    speak('Hello! Let us learn English together.');
+  });
+
+  function speak(text, onEnd) {
+    if (!('speechSynthesis' in window)) return;
+    if (!chosenVoice) loadCleanVoices();
+    window.speechSynthesis.cancel();
+    const u = new SpeechSynthesisUtterance(text);
+    if (chosenVoice) {
+      u.voice = chosenVoice;
+      u.lang = chosenVoice.lang;
+    } else {
+      u.lang = 'en-US';
+    }
+    u.rate = slowMode ? 0.72 : 0.94;
+    u.pitch = 1.0;
+    if (onEnd) u.onend = onEnd;
+    window.speechSynthesis.speak(u);
+  }
+
+  function addStars(n) {
+    stars += n;
+    document.getElementById('starCount').textContent = stars;
+    const rank = stars >= 30 ? '👑 英语历史大明星' : (stars >= 15 ? '🎓 历史小博士' : (stars >= 6 ? '🚀 进步小达人' : '🧭 时空小探险家'));
+    document.getElementById('rankTitle').textContent = rank;
+  }
+
+  // ===== Vocabulary Dictionary =====
+  const VOCAB = [
+    { w: 'inventor', pos: 'n. 名词', cn: '发明家', tip: 'invent(发明) + or(人) = 发明家', ex: 'Bi Sheng was an inventor more than 1,000 years ago.' },
+    { w: 'invented', pos: 'v. 过去式', cn: '发明了', tip: 'invent + ed → invented（规则过去式）', ex: 'He invented the world\'s first movable-type printing.' },
+    { w: 'movable-type printing', pos: 'n. 短语', cn: '活字印刷术', tip: 'movable(可移动的) + type(铅字) + printing(印刷)', ex: 'He invented the world\'s first movable-type printing.' },
+    { w: 'invention', pos: 'n. 名词', cn: '发明；发明物', tip: 'invent(发明) + tion(名词后缀)', ex: 'It is an important invention in the history of printing.' },
+    { w: 'spread', pos: 'v. 动词', cn: '传播；散布', tip: '过去式也是 spread（原形过去式同形！）', ex: 'His invention helped spread knowledge and stories.' },
+    { w: 'knowledge', pos: 'n. 名词', cn: '知识', tip: 'know(知道) + ledge，注意开头 k 不发音！', ex: 'His invention helped spread knowledge and stories.' },
+    { w: 'useful', pos: 'adj. 形容词', cn: '有用的', tip: 'use(使用) + ful(充满…的) = 有用的', ex: 'He invented a more useful light bulb.' },
+    { w: 'light bulb', pos: 'n. 短语', cn: '电灯泡', tip: 'light(光) + bulb(球茎/灯泡)', ex: 'He invented a more useful light bulb and many other important things.' },
+    { w: 'experiments', pos: 'n. 复数', cn: '实验', tip: 'do experiments = 做实验', ex: 'His two favourite hobbies were reading and doing experiments.' },
+    { w: 'gave up', pos: 'v. 短语', cn: '放弃（过去式）', tip: 'give up 的过去式，never gave up = 永不放弃', ex: 'He worked hard and never gave up.' },
+    { w: 'poet', pos: 'n. 名词', cn: '诗人', tip: 'poet(诗人) vs poem(诗歌)，别记混哦！', ex: 'Li Bai was a great poet of ancient China.' },
+    { w: 'ancient', pos: 'adj. 形容词', cn: '古代的', tip: 'ancient China = 古代中国', ex: 'Li Bai was a great poet of ancient China.' },
+    { w: 'nature', pos: 'n. 名词', cn: '大自然', tip: '读音 /ˈneɪtʃər/，自然与友谊 nature and friendship', ex: 'He wrote many poems about nature and friendship.' },
+    { w: 'recite', pos: 'v. 动词', cn: '背诵；朗诵', tip: 'recite a poem = 背诵一首诗', ex: 'Even young children can recite his famous poem.' },
+    { w: 'hearing', pos: 'n. 名词', cn: '听力', tip: 'hear(听见) + ing = 听力；lose his hearing = 失聪', ex: 'He began to lose his hearing in his 20s.' },
+    { w: 'musician', pos: 'n. 名词', cn: '音乐家', tip: 'music(音乐) + ian(专家/家) = 音乐家', ex: 'He was a very important and special musician in history.' }
+  ];
+  const VOCAB_MAP = Object.fromEntries(VOCAB.map(v => [v.w.toLowerCase(), v]));
+
+  // ===== 4 Famous People (Exact Lesson 18 Text!) =====
+  const PEOPLE = [
+    {
+      name: 'Bi Sheng', cn: '毕昇', icon: '🖨️', bg: 'linear-gradient(135deg,#0ea5e9,#2563eb)',
+      born: 'Born: ?', died: 'Died: About 1051', country: '🇨🇳 China',
+      sents: [
+        { en: 'Bi Sheng was an inventor more than 1,000 years ago.', cn: '毕昇是一千多年前的一位发明家。' },
+        { en: "He invented the world's first movable-type printing.", cn: '他发明了世界上最早的活字印刷术。' },
+        { en: 'It is an important invention in the history of printing.', cn: '它是印刷史上的一项重要发明。' },
+        { en: 'His invention helped spread knowledge and stories.', cn: '他的发明帮助传播了知识和故事。' }
+      ]
+    },
+    {
+      name: 'Thomas Alva Edison', cn: '托马斯·爱迪生', icon: '💡', bg: 'linear-gradient(135deg,#f59e0b,#ea580c)',
+      born: 'Born: 11 February 1847', died: 'Died: 18 October 1931', country: '🇺🇸 USA',
+      sents: [
+        { en: 'Thomas Edison was a great inventor.', cn: '托马斯·爱迪生是一位伟大的发明家。' },
+        { en: 'He invented a more useful light bulb and many other important things.', cn: '他发明了更实用的电灯泡和许多其他重要的东西。' },
+        { en: 'His two favourite hobbies were reading and doing experiments.', cn: '他的两大爱好是阅读和做实验。' },
+        { en: 'He worked hard and never gave up.', cn: '他工作非常努力，从不放弃。' }
+      ]
+    },
+    {
+      name: 'Li Bai', cn: '李白', icon: '📜', bg: 'linear-gradient(135deg,#10b981,#047857)',
+      born: 'Born: 701', died: 'Died: 762', country: '🇨🇳 China',
+      sents: [
+        { en: 'Li Bai was a great poet of ancient China.', cn: '李白是中国古代一位伟大的诗人。' },
+        { en: 'He wrote many poems about nature and friendship.', cn: '他写了许多关于自然和友谊的诗。' },
+        { en: 'In China, even young children can recite his famous poem Thoughts in the Silent Night.', cn: '在中国，连小孩子都会背诵他的名诗《静夜思》。' }
+      ]
+    },
+    {
+      name: 'Ludwig van Beethoven', cn: '贝多芬', icon: '🎹', bg: 'linear-gradient(135deg,#a855f7,#7c3aed)',
+      born: 'Born: 16 December 1770', died: 'Died: 26 March 1827', country: '🇩🇪 Germany',
+      sents: [
+        { en: 'Beethoven lived in Germany a long time ago.', cn: '贝多芬很久以前住在德国。' },
+        { en: 'He wrote beautiful music, and people still listen to his music today.', cn: '他写出了美妙的音乐，今天人们依然在听他的音乐。' },
+        { en: "He began to lose his hearing in his 20s, but it didn't stop him from writing great music.", cn: '他在二十多岁时开始失去听力，但这并没有阻止他创作伟大的音乐。' },
+        { en: 'He was a very important and special musician in history.', cn: '他是历史上非常重要且特别的音乐家。' }
+      ]
+    }
+  ];
+
+  // Highlight keywords in sentence HTML
+  const KW_LIST = VOCAB.map(v => v.w).sort((a, b) => b.length - a.length);
+  function highlightWords(text) {
+    let html = text;
+    KW_LIST.forEach(kw => {
+      const re = new RegExp(`\\b(${kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})\\b`, 'gi');
+      html = html.replace(re, `<span class="kw" data-kw="${kw.toLowerCase()}">$1</span>`);
+    });
+    return html;
+  }
+
+  // Word popup
+  const wordPop = document.getElementById('wordPop');
+  let popTimer = null;
+  function showWordPop(key) {
+    const v = VOCAB_MAP[key];
+    if (!v) return;
+    wordPop.innerHTML = `<b style="color:#fde047;font-size:18px">${v.w}</b> <span style="color:#7dd3fc">(${v.pos})</span>：<b>${v.cn}</b><div style="color:#86efac;font-size:13px;margin-top:4px">💡 ${v.tip}</div>`;
+    wordPop.style.display = 'block';
+    speak(v.w);
+    clearTimeout(popTimer);
+    popTimer = setTimeout(() => { wordPop.style.display = 'none'; }, 4200);
+  }
+
+  // ===== Render Tab 1: Museum =====
+  const personGrid = document.getElementById('personGrid');
+  PEOPLE.forEach((p) => {
+    const card = document.createElement('div');
+    card.className = 'pCard';
+    const sentHtml = p.sents.map((s, idx) => `
+      <div class="sentItem" data-en="${s.en.replace(/"/g, '&quot;')}">
+        <div class="sentEn">🔊 ${highlightWords(s.en)}</div>
+        <div class="sentCn">${s.cn}</div>
+      </div>
+    `).join('');
+    card.innerHTML = `
+      <div class="pHead">
+        <div class="avatar" style="background:${p.bg}">${p.icon}</div>
+        <div class="pMeta">
+          <h2>${p.name} <span class="cnName">(${p.cn})</span></h2>
+          <div class="pFacts">
+            <span class="factTag">${p.country}</span>
+            <span class="factTag">${p.born}</span>
+            <span class="factTag">${p.died}</span>
+          </div>
+        </div>
+      </div>
+      <div class="sentList">${sentHtml}</div>
+      <div class="cardActions">
+        <button class="btn primary readAllBtn">▶️ 朗读整段故事</button>
+      </div>
+    `;
+    card.querySelectorAll('.sentItem').forEach(item => {
+      item.addEventListener('click', (e) => {
+        if (e.target.classList.contains('kw')) {
+          e.stopPropagation();
+          showWordPop(e.target.dataset.kw);
+          return;
+        }
+        document.querySelectorAll('.sentItem').forEach(el => el.classList.remove('speaking'));
+        item.classList.add('speaking');
+        speak(item.dataset.en, () => item.classList.remove('speaking'));
+        addStars(1);
+      });
+    });
+    card.querySelector('.readAllBtn').addEventListener('click', () => {
+      speak(p.sents.map(s => s.en).join(' '));
+      addStars(2);
+    });
+    personGrid.appendChild(card);
+  });
+
+  document.getElementById('readIntroBtn').addEventListener('click', () => {
+    speak('We should remember these famous people in history and thank them for making the world better.');
+    addStars(1);
+  });
+
+  // Top Controls & Tabs
+  document.getElementById('speedToggle').addEventListener('click', (e) => {
+    slowMode = !slowMode;
+    e.target.textContent = slowMode ? '🐢 语速: 慢速跟读' : '🗣️ 语速: 正常';
+  });
+  document.getElementById('cnToggle').addEventListener('click', (e) => {
+    showCn = !showCn;
+    e.target.textContent = showCn ? '🇨🇳 显示中文: 开' : '🇨🇳 显示中文: 关';
+    document.body.classList.toggle('hideCn', !showCn);
+  });
+  document.querySelectorAll('.tabBtn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      document.querySelectorAll('.tabBtn').forEach(b => b.classList.remove('active'));
+      document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+    });
+  });
+
+  // ===== Tab 2: Flashcards =====
+  let fcIdx = 0;
+  const knownSet = new Set();
+  const fcCard = document.getElementById('fcCard');
+  function renderCard() {
+    const v = VOCAB[fcIdx];
+    fcCard.classList.remove('flipped');
+    document.getElementById('fcPos').textContent = v.pos;
+    document.getElementById('fcWord').textContent = v.w;
+    document.getElementById('fcMeaning').textContent = v.cn;
+    document.getElementById('fcTip').textContent = '💡 ' + v.tip;
+    document.getElementById('fcEx').textContent = v.ex;
+    document.getElementById('fcProgress').textContent = `第 ${fcIdx + 1} / ${VOCAB.length} 张 · 已掌握 ${knownSet.size} 个 ${knownSet.has(fcIdx) ? '✅' : ''}`;
+  }
+  document.getElementById('fcScene').addEventListener('click', () => fcCard.classList.toggle('flipped'));
+  document.getElementById('fcSpeak').addEventListener('click', () => speak(VOCAB[fcIdx].w));
+  document.getElementById('fcPrev').addEventListener('click', () => { fcIdx = (fcIdx - 1 + VOCAB.length) % VOCAB.length; renderCard(); });
+  document.getElementById('fcNext').addEventListener('click', () => { fcIdx = (fcIdx + 1) % VOCAB.length; renderCard(); });
+  document.getElementById('fcKnown').addEventListener('click', () => {
+    if (!knownSet.has(fcIdx)) { knownSet.add(fcIdx); addStars(2); sfxGood(); }
+    fcIdx = (fcIdx + 1) % VOCAB.length;
+    renderCard();
+  });
+  renderCard();
+
+  // ===== Tab 3: Past Tense Magic Cards =====
+  const VERBS = [
+    ['is / am', 'was', '是（单数）'], ['are', 'were', '是（复数）'],
+    ['invent', 'invented', '发明'], ['help', 'helped', '帮助'],
+    ['work', 'worked', '工作'], ['live', 'lived', '居住'],
+    ['give', 'gave', '给（不规则⭐）'], ['write', 'wrote', '写（不规则⭐）'],
+    ['begin', 'began', '开始（不规则⭐）'], ['do not', "didn't", '没有（不规则⭐）']
+  ];
+  const verbGrid = document.getElementById('verbGrid');
+  VERBS.forEach(([base, past, cn]) => {
+    const t = document.createElement('div');
+    t.className = 'verbTile';
+    t.innerHTML = `<div class="verbBase">${base}</div><div class="verbPast" style="opacity:0.25">点击变身 ⏳</div><div class="verbCn">${cn}</div>`;
+    t.addEventListener('click', () => {
+      if (!t.classList.contains('revealed')) {
+        t.classList.add('revealed');
+        t.querySelector('.verbPast').style.opacity = '1';
+        t.querySelector('.verbPast').textContent = '→ ' + past;
+        addStars(1); sfxGood();
+      }
+      speak(`${base}, ${past}`);
+    });
+    verbGrid.appendChild(t);
+  });
+
+  // ===== Tab 4: 3 Interactive Mini-Games =====
+  const gameBox = document.getElementById('gameBox');
+
+  // Game 1: Match People & Achievements
+  function loadMatchGame() {
+    const pairs = [
+      { id: 1, left: '🖨️ Bi Sheng (毕昇)', right: 'Invented movable-type printing (活字印刷术)' },
+      { id: 2, left: '💡 Thomas Edison (爱迪生)', right: 'Invented a more useful light bulb (电灯泡)' },
+      { id: 3, left: '📜 Li Bai (李白)', right: 'Wrote Thoughts in the Silent Night (《静夜思》)' },
+      { id: 4, left: '🎹 Beethoven (贝多芬)', right: 'German musician who lost his hearing (德国音乐家)' }
+    ];
+    const rights = [...pairs].sort(() => Math.random() - 0.5);
+    let selL = null, doneCount = 0;
+
+    gameBox.innerHTML = `
+      <h2 style="color:#fde047;margin-bottom:6px">🔗 第一关：历史名人连连看</h2>
+      <p style="color:#cbd5e1;font-size:14px">先点左边的一位历史名人，再点右边对应的英文成就！</p>
+      <div class="matchCols">
+        <div id="mLeft" style="display:flex;flex-direction:column;gap:10px"></div>
+        <div id="mRight" style="display:flex;flex-direction:column;gap:10px"></div>
+      </div>
+      <div id="mMsg" style="text-align:center;font-weight:800;color:#4ade80;margin-top:10px"></div>
+    `;
+    const mLeft = document.getElementById('mLeft'), mRight = document.getElementById('mRight');
+    pairs.forEach(p => {
+      const el = document.createElement('div');
+      el.className = 'matchItem'; el.textContent = p.left; el.dataset.id = p.id;
+      el.addEventListener('click', () => {
+        mLeft.querySelectorAll('.matchItem').forEach(x => x.classList.remove('sel'));
+        el.classList.add('sel'); selL = el;
+      });
+      mLeft.appendChild(el);
+    });
+    rights.forEach(p => {
+      const el = document.createElement('div');
+      el.className = 'matchItem'; el.textContent = p.right; el.dataset.id = p.id;
+      el.addEventListener('click', () => {
+        if (!selL) return;
+        if (selL.dataset.id === el.dataset.id) {
+          selL.classList.remove('sel'); selL.classList.add('done'); el.classList.add('done');
+          selL = null; doneCount++; sfxGood(); addStars(2);
+          if (doneCount === pairs.length) {
+            document.getElementById('mMsg').textContent = '🎉 全部配对成功！你太了解这四位伟人啦！(+8 ⭐)';
+          }
+        } else {
+          el.classList.add('err'); sfxBad();
+          setTimeout(() => el.classList.remove('err'), 450);
+        }
+      });
+      mRight.appendChild(el);
+    });
+  }
+
+  // Game 2: 10-Question Lesson Quiz
+  const QUIZZES = [
+    { q: 'Bi Sheng invented the world\'s first ________.', opts: ['light bulb', 'movable-type printing', 'piano', 'poem'], ans: 1, exp: '毕昇发明了世界上最早的活字印刷术 (movable-type printing)。' },
+    { q: 'Bi Sheng\'s invention helped spread ________ and stories.', opts: ['music', 'knowledge', 'hearing', 'nature'], ans: 1, exp: '课文原句：helped spread knowledge and stories（传播知识和故事）。' },
+    { q: 'Thomas Edison\'s two favourite hobbies were reading and ________.', opts: ['writing poems', 'doing experiments', 'playing music', 'swimming'], ans: 1, exp: '爱迪生的两大爱好是阅读和做实验 (doing experiments)。' },
+    { q: 'Edison worked hard and never ________.', opts: ['give up', 'gives up', 'gave up', 'giving up'], ans: 2, exp: '描述过去发生的事用过去式：give → gave，never gave up（永不放弃）。' },
+    { q: 'Li Bai was a great ________ of ancient China.', opts: ['inventor', 'musician', 'poet', 'doctor'], ans: 2, exp: '李白是中国古代伟大的诗人 (poet)。' },
+    { q: 'Li Bai ________ many poems about nature and friendship.', opts: ['write', 'writes', 'wrote', 'writing'], ans: 2, exp: 'write 的过去式是不规则变化：wrote！' },
+    { q: 'Even young children in China can ________ Li Bai\'s poem Thoughts in the Silent Night.', opts: ['recite', 'invent', 'lose', 'stop'], ans: 0, exp: 'recite 表示“背诵”：《静夜思》连小孩子都会背诵。' },
+    { q: 'Beethoven was a famous ________ from Germany.', opts: ['poet', 'musician', 'inventor', 'painter'], ans: 1, exp: '贝多芬是来自德国的著名音乐家 (musician)。' },
+    { q: 'Beethoven ________ to lose his hearing in his 20s.', opts: ['begin', 'begins', 'began', 'beginning'], ans: 2, exp: 'begin 的过去式是不规则变化：began！' },
+    { q: 'It didn\'t stop him from ________ great music.', opts: ['write', 'wrote', 'writes', 'writing'], ans: 3, exp: '固定搭配 stop sb. from doing sth.，介词 from 后动词加 -ing！' }
+  ];
+
+  function loadQuizGame() {
+    let qi = 0, rightCnt = 0;
+    function renderQ() {
+      if (qi >= QUIZZES.length) {
+        gameBox.innerHTML = `<div style="text-align:center;padding:30px">
+          <h2 style="font-size:30px;color:#fde047">🏆 闯关完成！</h2>
+          <p style="font-size:18px;margin:14px 0">你答对了 <b>${rightCnt} / ${QUIZZES.length}</b> 题！</p>
+          <button class="btn primary" id="reQuiz">再来一遍</button>
+        </div>`;
+        document.getElementById('reQuiz').addEventListener('click', loadQuizGame);
+        return;
+      }
+      const item = QUIZZES[qi];
+      gameBox.innerHTML = `
+        <div style="display:flex;justify-content:space-between;color:#7dd3fc;font-weight:700">
+          <span>📝 第 ${qi + 1} / ${QUIZZES.length} 题</span>
+          <button class="btn" id="qSpeakBtn">🔊 听题目</button>
+        </div>
+        <div class="quizQ">${item.q}</div>
+        <div class="quizOpts" id="qOpts"></div>
+        <div class="quizFb" id="qFb"></div>
+      `;
+      document.getElementById('qSpeakBtn').addEventListener('click', () => speak(item.q.replace('________', 'blank')));
+      const qOpts = document.getElementById('qOpts'), qFb = document.getElementById('qFb');
+      let answered = false;
+      item.opts.forEach((opt, idx) => {
+        const b = document.createElement('button');
+        b.className = 'optBtn'; b.textContent = `${String.fromCharCode(65 + idx)}. ${opt}`;
+        b.addEventListener('click', () => {
+          if (answered) return;
+          answered = true;
+          if (idx === item.ans) {
+            b.classList.add('correct'); rightCnt++; sfxGood(); addStars(2);
+            qFb.style.color = '#4ade80';
+            qFb.textContent = '✅ 答对啦！' + item.exp;
+          } else {
+            b.classList.add('wrong');
+            qOpts.children[item.ans].classList.add('correct');
+            sfxBad();
+            qFb.style.color = '#fda4af';
+            qFb.textContent = '❌ 差一点点！' + item.exp;
+          }
+          const nxt = document.createElement('button');
+          nxt.className = 'btn primary'; nxt.style.marginTop = '12px';
+          nxt.textContent = qi + 1 < QUIZZES.length ? '下一题 ➡️' : '查看成绩 🏆';
+          nxt.addEventListener('click', () => { qi++; renderQ(); });
+          gameBox.appendChild(nxt);
+        });
+        qOpts.appendChild(b);
+      });
+    }
+    renderQ();
+  }
+
+  // Game 3: Listening & Spelling Challenge
+  const SPELL_WORDS = [
+    { w: 'inventor', cn: '发明家（毕昇、爱迪生）' },
+    { w: 'invention', cn: '发明；发明物' },
+    { w: 'knowledge', cn: '知识（注意 k 不发音）' },
+    { w: 'useful', cn: '有用的' },
+    { w: 'poet', cn: '诗人（李白）' },
+    { w: 'ancient', cn: '古代的' },
+    { w: 'nature', cn: '大自然' },
+    { w: 'recite', cn: '背诵' },
+    { w: 'musician', cn: '音乐家（贝多芬）' },
+    { w: 'hearing', cn: '听力' }
+  ];
+  function loadSpellGame() {
+    let si = 0;
+    function renderS() {
+      const cur = SPELL_WORDS[si % SPELL_WORDS.length];
+      gameBox.innerHTML = `
+        <div style="text-align:center;display:flex;flex-direction:column;align-items:center;gap:14px;padding:12px">
+          <div style="color:#7dd3fc;font-weight:700">⌨️ 听音拼词（第 ${si + 1} / ${SPELL_WORDS.length} 词）</div>
+          <div style="font-size:24px;font-weight:900;color:#fde047">${cur.cn}</div>
+          <div style="color:#94a3b8;font-size:14px">提示：首字母是 <b>${cur.w[0]}</b>，共 <b>${cur.w.length}</b> 个字母</div>
+          <button class="btn primary" id="spHear">🔊 听英文发音</button>
+          <input class="spellInput" id="spIn" placeholder="输入英文单词后按回车" autocomplete="off" />
+          <div style="display:flex;gap:10px">
+            <button class="btn green" id="spCheck">提交检查</button>
+            <button class="btn" id="spShow">👀 看答案</button>
+          </div>
+          <div id="spFb" style="font-size:16px;font-weight:800;min-height:24px"></div>
+        </div>
+      `;
+      const spIn = document.getElementById('spIn'), spFb = document.getElementById('spFb');
+      spIn.focus();
+      speak(cur.w);
+      document.getElementById('spHear').addEventListener('click', () => speak(cur.w));
+      document.getElementById('spShow').addEventListener('click', () => {
+        spFb.style.color = '#7dd3fc'; spFb.textContent = '正确答案是：' + cur.w;
+      });
+      function check() {
+        const val = spIn.value.trim().toLowerCase();
+        if (val === cur.w) {
+          sfxGood(); addStars(3);
+          spFb.style.color = '#4ade80'; spFb.textContent = '🎉 拼写完全正确！+3 ⭐';
+          setTimeout(() => { si = (si + 1) % SPELL_WORDS.length; renderS(); }, 950);
+        } else {
+          sfxBad();
+          spFb.style.color = '#fda4af'; spFb.textContent = '再听一遍发音试试看哦！';
+        }
+      }
+      document.getElementById('spCheck').addEventListener('click', check);
+      spIn.addEventListener('keydown', e => { if (e.key === 'Enter') check(); });
+    }
+    renderS();
+  }
+
+  document.getElementById('gMatchBtn').addEventListener('click', loadMatchGame);
+  document.getElementById('gQuizBtn').addEventListener('click', loadQuizGame);
+  document.getElementById('gSpellBtn').addEventListener('click', loadSpellGame);
+  loadMatchGame();
+})();
+</script>
+</body>
+</html>
