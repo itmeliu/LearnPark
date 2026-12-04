@@ -6,6 +6,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes" />
 <title>💠 星穹幸存者 · 幻光战纪</title>
 <script src="../shared/leaderboard.js"></script>
+<script src="../shared/ads.js"></script>
+<script src="../shared/analytics.js"></script>
+<script src="../shared/referral.js"></script>
 <style>
   :root {
     --bg: #050814;
@@ -351,12 +354,46 @@
     transition: transform 0.08s, border-color 0.12s;
   }
   .qdBtn:active { transform: scale(0.95); }
-  .qdBtn.rare { border-color: #facc15; background: rgba(56, 36, 12, 0.92); }
+  .qdBtn.rare { border-color: #facc15; background: rgba(56, 36, 12, 0.94); box-shadow: 0 0 16px rgba(250, 204, 21, 0.35); }
+  .qdBtn.preEvo { border-color: #c084fc; background: rgba(38, 22, 68, 0.92); }
   .qdIcon { font-size: 20px; line-height: 1; flex-shrink: 0; }
   .qdMeta { min-width: 0; flex: 1; }
   .qdName { font-size: 12px; font-weight: 900; color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .qdSub { font-size: 10px; color: #93c5fd; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .qdBtn.rare .qdSub { color: #fde047; }
+  .qdBtn.rare .qdSub { color: #fde047; font-weight: 800; }
+  .qdBtn.preEvo .qdSub { color: #e9d5ff; font-weight: 800; }
+
+  /* StarCore Permanent Tech Tree Modal */
+  .techHead {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    margin-bottom: 12px; flex-wrap: wrap;
+  }
+  .dustPill {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 5px 13px; border-radius: 999px;
+    background: rgba(250, 204, 21, 0.16); border: 1.5px solid rgba(250, 204, 21, 0.55);
+    color: #fde047; font-size: 13.5px; font-weight: 900;
+  }
+  .techList { display: flex; flex-direction: column; gap: 8px; margin: 10px 0 14px; text-align: left; }
+  .techRow {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    padding: 10px 12px; border-radius: 14px;
+    background: rgba(15, 23, 42, 0.88); border: 1px solid rgba(56, 189, 248, 0.25);
+  }
+  .techLeft { display: flex; align-items: center; gap: 10px; min-width: 0; }
+  .techIcon { font-size: 24px; flex-shrink: 0; }
+  .techTitle { font-size: 13.5px; font-weight: 900; color: #f8fafc; }
+  .techDesc { font-size: 11.5px; color: #94a3b8; margin-top: 2px; }
+  .techPips { display: inline-flex; gap: 3px; margin-left: 6px; vertical-align: middle; }
+  .techPip { width: 8px; height: 8px; border-radius: 2px; background: rgba(148, 163, 184, 0.28); }
+  .techPip.on { background: #fde047; box-shadow: 0 0 6px rgba(250, 204, 21, 0.65); }
+  .techBuyBtn {
+    padding: 7px 12px; border-radius: 10px; font-size: 12px; font-weight: 900;
+    background: linear-gradient(135deg, #f59e0b, #d97706); color: #fff;
+    white-space: nowrap; flex-shrink: 0;
+  }
+  .techBuyBtn.disabled { background: #1e293b; color: #64748b; border: 1px solid rgba(148,163,184,0.2); }
+  .techBuyBtn.maxed { background: rgba(16, 185, 129, 0.2); color: #6ee7b7; border: 1px solid rgba(16,185,129,0.4); }
   .qdTimerTrack { height: 3px; border-radius: 99px; background: rgba(255, 255, 255, 0.12); overflow: hidden; }
   #qdTimerFill { height: 100%; width: 100%; background: linear-gradient(90deg, #38bdf8, #facc15); }
 
@@ -562,6 +599,7 @@
     </div>
     <div class="hudGroup">
       <button class="pillBtn" id="bgmBtn" type="button" title="切换电音律动">🎵</button>
+      <button class="pillBtn" id="hudGiftBtn" type="button" title="邀请有礼">🎁</button>
       <button class="pillBtn" id="hudRankBtn" type="button" title="荣耀排行榜">🏆</button>
       <button class="pillBtn" id="pauseBtn" type="button" title="暂停">⏸</button>
     </div>
@@ -613,10 +651,12 @@
       <span>🏆 最高战绩 <b id="bestScoreEl">0</b></span>
       <span>⚔️ 最高击破 <b id="bestKillsEl">0</b></span>
       <span>⏱️ 最久生存 <b id="bestTimeEl">00:00</b></span>
+      <span>✨ 星尘储备 <b id="menuDustEl">0</b></span>
     </div>
 
     <div class="ctaRow">
       <button class="secBtn" id="menuBackBtn" type="button">← 返回乐园</button>
+      <button class="secBtn" id="menuTechBtn" type="button" style="border-color:rgba(250,204,21,0.55);color:#fde047;">🧬 星核科技</button>
       <button class="secBtn" id="menuRankBtn" type="button">🏆 排行榜</button>
       <button class="primaryBtn" id="startBtn" type="button">⚡ 出击突围</button>
     </div>
@@ -630,6 +670,25 @@
     <span class="kicker" id="upgKicker">LEVEL UP · 核心进化</span>
     <h2 class="heroTitle" id="upgHeader" style="font-size:clamp(24px,6vw,34px)">选择一项星穹武装</h2>
     <div class="upgGrid" id="upgGrid"></div>
+  </div>
+</div>
+
+<!-- StarCore Permanent Meta-Progression Tech Overlay -->
+<div class="overlay" id="techOverlay">
+  <div class="panel" style="max-width:520px;">
+    <div class="techHead">
+      <div style="text-align:left;">
+        <span class="kicker">STARCORE LAB · 永久养成</span>
+        <h2 style="font-size:22px;font-weight:900;color:#f8fafc;margin-top:4px;">🧬 星核科技矩阵</h2>
+      </div>
+      <span class="dustPill">✨ 星尘 <b id="techDustVal">0</b></span>
+    </div>
+    <p style="font-size:12px;color:#94a3b8;text-align:left;">每局战斗与击破「黄金星盗船」均可永久积累星尘，强化属性对所有机体永久生效！</p>
+    <div class="techList" id="techList"></div>
+    <div class="ctaRow">
+      <button class="secBtn" id="techAdDustBtn" type="button" style="border-color:rgba(52,211,153,0.5);color:#6ee7b7;">📺 免费领 +45 星尘</button>
+      <button class="primaryBtn" id="techCloseBtn" type="button">✓ 完成返回</button>
+    </div>
   </div>
 </div>
 
@@ -649,12 +708,16 @@
   'use strict';
 
   const BOARD = window.LEARNPARK_BOARD;
+  const ADS = window.LEARNPARK_ADS;
+  const ANALYTICS = window.LEARNPARK_ANALYTICS;
+  const REF = window.LEARNPARK_REFERRAL;
   const $ = id => document.getElementById(id);
   const canvas = $('gameCanvas');
   const ctx = canvas.getContext('2d', { alpha: false });
 
-  // Seamless LearnPark Back Navigation
+  // Seamless LearnPark Back Navigation (auto-save active battle first)
   function goBackHome() {
+    saveRunState();
     if (window.self !== window.top) {
       window.parent.postMessage({ type: 'learnpark:back' }, '*');
     } else {
@@ -664,19 +727,119 @@
   $('hudBackBtn').onclick = goBackHome;
   $('menuBackBtn').onclick = goBackHome;
 
-  // ===== Persistent Stats =====
+  // ===== Persistent Stats & StarCore Tech =====
   const STATS_KEY = 'lp_survivor_stats_v1';
+  const DEFAULT_TECH = { atk: 0, hp: 0, spd: 0, mag: 0, greed: 0 };
   const stats = (() => {
     try {
-      return Object.assign({ bestScore: 0, bestKills: 0, bestSec: 0, ship: 'ranger', bgm: true }, JSON.parse(localStorage.getItem(STATS_KEY) || '{}'));
+      const parsed = JSON.parse(localStorage.getItem(STATS_KEY) || '{}');
+      const merged = Object.assign({ bestScore: 0, bestKills: 0, bestSec: 0, ship: 'ranger', bgm: true, stardust: 25 }, parsed);
+      merged.tech = Object.assign({}, DEFAULT_TECH, parsed.tech || {});
+      return merged;
     } catch (_) {
-      return { bestScore: 0, bestKills: 0, bestSec: 0, ship: 'ranger', bgm: true };
+      return { bestScore: 0, bestKills: 0, bestSec: 0, ship: 'ranger', bgm: true, stardust: 25, tech: Object.assign({}, DEFAULT_TECH) };
     }
   })();
+  function getTech(key) {
+    return (stats.tech && stats.tech[key]) || 0;
+  }
   function saveStats() {
     try { localStorage.setItem(STATS_KEY, JSON.stringify(stats)); } catch (_) {}
   }
   const fmtTime = sec => `${String(Math.floor(sec / 60)).padStart(2, '0')}:${String(Math.floor(sec % 60)).padStart(2, '0')}`;
+
+  const TECH_COSTS = [20, 45, 80, 130, 190];
+  const TECH_NODES = [
+    { id: 'atk',   icon: '💥', name: '超导火控', desc: lv => `全武器基础伤害 +${lv * 10}%（下级 +${(lv + 1) * 10}%）`, maxDesc: '全武器基础伤害 +50%（已满级）' },
+    { id: 'hp',    icon: '🛡️', name: '纳米晶甲', desc: lv => `初始生命 +${lv * 22} · 自愈 +${(lv * 0.4).toFixed(1)}/秒`, maxDesc: '初始生命 +110 · 自愈 +2.0/秒（已满级）' },
+    { id: 'spd',   icon: '⚡', name: '离子推进', desc: lv => `移速 +${lv * 5}% · 冲刺冷却 -${lv * 6}%`, maxDesc: '移速 +25% · 冲刺冷却 -30%（已满级）' },
+    { id: 'mag',   icon: '🧲', name: '引力增幅', desc: lv => `拾取范围 +${lv * 22}%${lv >= 2 ? ' · 开局送磁铁' : '（2级解锁开局磁铁）'}`, maxDesc: '拾取范围 +110% · 开局送磁铁（已满级）' },
+    { id: 'greed', icon: '✨', name: '星尘富集', desc: lv => `暴击率 +${lv * 4}% · 星尘收益 +${lv * 15}%`, maxDesc: '暴击率 +20% · 星尘收益 +75%（已满级）' }
+  ];
+
+  let techReturnTarget = 'menu';
+  function renderTechModal() {
+    $('techDustVal').textContent = stats.stardust || 0;
+    if ($('menuDustEl')) $('menuDustEl').textContent = stats.stardust || 0;
+    $('techList').innerHTML = TECH_NODES.map(n => {
+      const lv = getTech(n.id);
+      const maxed = lv >= 5;
+      const cost = maxed ? 0 : TECH_COSTS[lv];
+      const canBuy = !maxed && (stats.stardust || 0) >= cost;
+      const pips = Array.from({ length: 5 }, (_, i) => `<i class="techPip ${i < lv ? 'on' : ''}"></i>`).join('');
+      return `
+        <div class="techRow">
+          <div class="techLeft">
+            <span class="techIcon">${n.icon}</span>
+            <div>
+              <div class="techTitle">${n.name}<span class="techPips">${pips}</span></div>
+              <div class="techDesc">${maxed ? n.maxDesc : n.desc(lv)}</div>
+            </div>
+          </div>
+          <button type="button" class="techBuyBtn ${maxed ? 'maxed' : (canBuy ? '' : 'disabled')}" data-tech="${n.id}">
+            ${maxed ? 'MAX' : `✨ ${cost} 升级`}
+          </button>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function openTechModal(from = 'menu') {
+    SFX.ui();
+    techReturnTarget = from;
+    $('menuOverlay').classList.remove('show');
+    $('endOverlay').classList.remove('show');
+    renderTechModal();
+    $('techOverlay').classList.add('show');
+  }
+
+  $('techList').addEventListener('click', e => {
+    const btn = e.target.closest('[data-tech]');
+    if (!btn) return;
+    const id = btn.dataset.tech;
+    const lv = getTech(id);
+    if (lv >= 5) return;
+    const cost = TECH_COSTS[lv];
+    if ((stats.stardust || 0) < cost) {
+      showBanner('✨ 星尘不足，出击战斗或观看激励广告可获取星尘！', 1500);
+      return;
+    }
+    stats.stardust -= cost;
+    stats.tech[id] = lv + 1;
+    saveStats();
+    SFX.levelUp();
+    renderTechModal();
+  });
+
+  $('techCloseBtn').onclick = () => {
+    SFX.ui();
+    $('techOverlay').classList.remove('show');
+    if (techReturnTarget === 'over') {
+      $('endOverlay').classList.add('show');
+    } else {
+      renderMenuUI();
+      $('menuOverlay').classList.add('show');
+    }
+  };
+
+  $('techAdDustBtn').onclick = () => {
+    const grant = () => {
+      stats.stardust = (stats.stardust || 0) + 45;
+      saveStats();
+      SFX.levelUp();
+      renderTechModal();
+      showBanner('✨ 星尘补给到账：+45 星尘！', 1600);
+    };
+    if (ADS) {
+      ADS.showRewarded('survivor_stardust', {
+        onReward: grant,
+        onCancel: () => showBanner('未完成广告观看，暂未获得星尘', 1400)
+      });
+    } else {
+      grant();
+    }
+  };
+  $('menuTechBtn').onclick = () => openTechModal('menu');
 
   // ===== Starter Mecha Classes =====
   const SHIPS = [
@@ -685,10 +848,113 @@
     { id: 'storm',  icon: '⚡', name: '雷霆魔导', color: '#c084fc', glow: 'violet', hp: 100, speed: 215, startWeapon: 'lightning', trait: '五重连锁闪电 · 全屏清群' }
   ];
 
+  const SAVE_KEY = 'lp_survivor_save_v1';
+  let saveAccum = 0;
+
+  function loadSavedRun() {
+    try {
+      const raw = localStorage.getItem(SAVE_KEY);
+      if (!raw) return null;
+      const d = JSON.parse(raw);
+      if (!d || !d.p || d.p.hp <= 0) return null;
+      if (d.savedAt && Date.now() - d.savedAt > 7 * 24 * 3600 * 1000) { clearRunState(); return null; }
+      return d;
+    } catch (_) { return null; }
+  }
+
+  function clearRunState() {
+    try { localStorage.removeItem(SAVE_KEY); } catch (_) {}
+  }
+
+  function saveRunState() {
+    if (!G || (state !== 'play' && state !== 'pause') || G.p.hp <= 0) return;
+    try {
+      const p = G.p;
+      const enemies = G.enemies
+        .filter(e => e.hp > 0)
+        .slice(0, 60)
+        .map(e => ({
+          x: Math.round(e.x), y: Math.round(e.y), kind: e.kind,
+          r: e.r, hp: Math.round(e.hp), maxHp: Math.round(e.maxHp),
+          speed: e.speed, dmg: e.dmg, color: e.color, glow: e.glow,
+          xp: e.xp, pts: e.pts, isBoss: !!e.isBoss, bossTitle: e.bossTitle || ''
+        }));
+      const gems = G.gems.slice(0, 80).map(g => ({ x: Math.round(g.x), y: Math.round(g.y), val: g.val, glow: g.glow }));
+      const payload = {
+        v: 1,
+        savedAt: Date.now(),
+        shipId: G.ship.id,
+        p: { x: Math.round(p.x), y: Math.round(p.y), hp: Math.round(p.hp), maxHp: p.maxHp, angle: Number(p.angle.toFixed(3)) },
+        weapons: G.weapons,
+        passives: G.passives,
+        elapsed: Number(G.elapsed.toFixed(1)),
+        score: G.score,
+        kills: G.kills,
+        combo: G.combo,
+        maxCombo: G.maxCombo,
+        level: G.level,
+        xp: G.xp,
+        nextXp: G.nextXp,
+        ult: Math.round(G.ult),
+        nextBossAt: G.nextBossAt,
+        revived: !!G.revived,
+        enemies,
+        gems
+      };
+      localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
+    } catch (_) {}
+  }
+
+  function resumeSavedRun() {
+    const d = loadSavedRun();
+    if (!d) { startMatch(); return; }
+    ensureAudio();
+    SFX.ui();
+    stats.ship = d.shipId || stats.ship;
+    createGame();
+    G.p.x = d.p.x || 0;
+    G.p.y = d.p.y || 0;
+    G.p.maxHp = d.p.maxHp || G.p.maxHp;
+    G.p.hp = Math.max(1, Math.min(G.p.maxHp, d.p.hp || G.p.maxHp));
+    G.p.angle = d.p.angle || -Math.PI / 2;
+    G.p.inv = 2.2;
+    G.weapons = Object.assign({}, d.weapons || G.weapons);
+    G.passives = Object.assign({ might: 0, haste: 0, magnet: 0, vitality: 0 }, d.passives || {});
+    G.elapsed = d.elapsed || 0;
+    G.score = d.score || 0;
+    G.kills = d.kills || 0;
+    G.combo = d.combo || 0;
+    G.maxCombo = d.maxCombo || 0;
+    G.level = d.level || 1;
+    G.xp = d.xp || 0;
+    G.nextXp = d.nextXp || 7;
+    G.ult = d.ult || 0;
+    G.nextBossAt = d.nextBossAt || 48;
+    G.revived = !!d.revived;
+    G.enemies = (d.enemies || []).map(e => Object.assign({
+      vx: 0, vy: 0, flash: 0, rot: 0, chargeCd: 2.2, charging: 0, telegraph: 0, cdx: 0, cdy: 0, shootCd: 2.4, skillTimer: 2.4, phase: 0
+    }, e));
+    G.activeBoss = G.enemies.find(e => e.isBoss) || null;
+    G.gems = (d.gems || []).slice();
+
+    state = 'play';
+    $('menuOverlay').classList.remove('show');
+    $('upgradeOverlay').classList.remove('show');
+    $('quickDraftBar').classList.remove('show');
+    $('endOverlay').classList.remove('show');
+    $('hud').classList.add('show');
+    syncLoadoutUI();
+    updateHUD(true);
+    showBanner(`💾 已续接战局（LV.${G.level} · ${fmtTime(G.elapsed)}）· 2秒护盾生效！`, 2200);
+    ADS && ADS.gameplayStart();
+    ANALYTICS && ANALYTICS.track('game_resume', { game: 'star-survivor', level: G.level, score: G.score });
+  }
+
   function renderMenuUI() {
     $('bestScoreEl').textContent = stats.bestScore || 0;
     $('bestKillsEl').textContent = stats.bestKills || 0;
     $('bestTimeEl').textContent = fmtTime(stats.bestSec || 0);
+    if ($('menuDustEl')) $('menuDustEl').textContent = stats.stardust || 0;
     $('bgmBtn').style.opacity = stats.bgm ? '1' : '0.45';
 
     $('shipGrid').innerHTML = SHIPS.map(s => `
@@ -706,6 +972,24 @@
         renderMenuUI();
       };
     });
+
+    const saved = loadSavedRun();
+    let resumeBtn = $('resumeSavedBtn');
+    if (saved) {
+      if (!resumeBtn) {
+        resumeBtn = document.createElement('button');
+        resumeBtn.id = 'resumeSavedBtn';
+        resumeBtn.type = 'button';
+        resumeBtn.className = 'primaryBtn';
+        resumeBtn.style.cssText = 'flex:1 1 100%;background:linear-gradient(135deg,#10b981,#059669);box-shadow:0 8px 24px rgba(16,185,129,0.4);';
+        $('startBtn').parentElement.prepend(resumeBtn);
+      }
+      resumeBtn.textContent = `▶ 继续上次战局（LV.${saved.level || 1} · ${fmtTime(saved.elapsed || 0)} · ${saved.score || 0}分）`;
+      resumeBtn.onclick = resumeSavedRun;
+      resumeBtn.style.display = '';
+    } else if (resumeBtn) {
+      resumeBtn.style.display = 'none';
+    }
   }
 
   // ===== Studio Web Audio Synthesizer + Dynamic Synthwave Pulse =====
@@ -915,12 +1199,15 @@
     const shipCfg = SHIPS.find(s => s.id === stats.ship) || SHIPS[0];
     const weapons = {};
     weapons[shipCfg.startWeapon] = 1;
+    const bonusHp = getTech('hp') * 22;
+    const bonusSpd = Math.round(shipCfg.speed * (1 + getTech('spd') * 0.05));
+    const initPickups = getTech('mag') >= 2 ? [{ x: 115, y: -85, kind: 'magnet', r: 13, bob: 0 }] : [];
 
     G = {
       ship: shipCfg,
       p: {
         x: 0, y: 0, vx: 0, vy: 0, angle: -Math.PI / 2,
-        hp: shipCfg.hp, maxHp: shipCfg.hp, baseSpeed: shipCfg.speed,
+        hp: shipCfg.hp + bonusHp, maxHp: shipCfg.hp + bonusHp, baseSpeed: bonusSpd,
         inv: 0, dashCd: 0, dashActive: 0, dashDx: 0, dashDy: -1,
         afterimages: [], trail: []
       },
@@ -937,13 +1224,20 @@
       level: 1,
       xp: 0,
       nextXp: 7,
-      ult: 35, // Starts partially charged so player feels power quickly!
+      ult: 35,
       timeScale: 1,
       slowMoTimer: 0,
       hitStop: 0,
       shake: 0,
       spawnTimer: 0,
-      nextBossAt: 48, // First thrilling Boss arrives at 48s!
+      nextBossAt: 48,
+      nextEventAt: 20,
+      eventSeq: 0,
+      meteorStormTimer: 0,
+      meteorSpawnCd: 0,
+      meteors: [],
+      dustEarned: 0,
+      dustSettled: false,
       activeBoss: null,
       enemies: [],
       bullets: [],
@@ -952,29 +1246,41 @@
       vortexes: [],
       lightningArcs: [],
       gems: [],
-      pickups: [],
+      pickups: initPickups,
       particles: [],
       shockwaves: [],
       gridWarps: [],
       floatTexts: [],
       activeDraft: null,
-      draftQueue: 0
+      draftQueue: 0,
+      revived: false
     };
   }
 
   function startMatch() {
+    clearRunState();
     ensureAudio();
     SFX.ui();
     createGame();
     state = 'play';
+    ANALYTICS && ANALYTICS.track('game_start', { game: 'star-survivor', ship: G.ship.id });
     $('menuOverlay').classList.remove('show');
     $('upgradeOverlay').classList.remove('show');
     $('quickDraftBar').classList.remove('show');
     $('endOverlay').classList.remove('show');
     $('hud').classList.add('show');
+    G.refActivated = false;
+    if (REF && REF.claimNewcomerGift('star-survivor')) {
+      G.p.maxHp += 30;
+      G.p.hp += 30;
+      G.p.inv = Math.max(G.p.inv, 10.0);
+      showBanner('🎁 好友助力见面礼：生命上限 +30 · 开局 10 秒护盾！', 2800);
+    } else {
+      showBanner(`⚡ ${G.ship.name} · 出击！`);
+    }
     syncLoadoutUI();
     updateHUD(true);
-    showBanner(`⚡ ${G.ship.name} · 出击！`);
+    ADS && ADS.gameplayStart();
   }
 
   function syncLoadoutUI() {
@@ -1082,8 +1388,15 @@
       pts: 600 * bossNum,
       flash: 0,
       rot: 0,
-      skillTimer: 2.4,
-      phase: 0
+      skillTimer: 2.2,
+      phase: 0,
+      laserWarn: 0,
+      laserFire: 0,
+      laserAng: 0,
+      dashWarn: 0,
+      dashFire: 0,
+      dashDx: 0,
+      dashDy: 0
     };
     G.enemies.push(boss);
     G.activeBoss = boss;
@@ -1091,6 +1404,77 @@
     G.gridWarps.push({ x: boss.x, y: boss.y, r: 260, force: 42, life: 0.65 });
     SFX.ult();
     showBanner(`⚠️ 警告：${boss.bossTitle} 降临！`, 2600);
+  }
+
+  function triggerTimelineEvent() {
+    const p = G.p;
+    const mode = G.eventSeq % 3;
+    G.eventSeq++;
+
+    if (mode === 0) {
+      // Event 1: Golden Star Pirate Treasure Cruiser!
+      const ang = Math.random() * Math.PI * 2;
+      const dist = Math.min(340, Math.hypot(W, H) * 0.42);
+      const tx = p.x + Math.cos(ang) * dist;
+      const ty = p.y + Math.sin(ang) * dist;
+      const tang = ang + Math.PI * 0.62;
+      const hp = Math.round(150 + G.elapsed * 4.2);
+      G.enemies.push({
+        x: tx, y: ty,
+        vx: 0, vy: 0,
+        cruiseDx: Math.cos(tang),
+        cruiseDy: Math.sin(tang),
+        ttl: 18,
+        kind: 'treasure',
+        isTreasure: true,
+        r: 22,
+        hp, maxHp: hp,
+        speed: 96,
+        dmg: 8,
+        color: '#facc15',
+        glow: 'gold',
+        xp: 12,
+        pts: 360,
+        flash: 0,
+        rot: 0
+      });
+      SFX.levelUp();
+      showBanner('💰 黄金星盗船出没！限时击破爆满屏宝石与 +18 星尘！', 2500);
+    } else if (mode === 1) {
+      // Event 2: Crystal Mite Frenzy Ring + Free Magnet Airdrop!
+      const cnt = Math.min(18, Math.max(10, 100 - G.enemies.length));
+      const ringR = Math.min(360, Math.hypot(W, H) * 0.48);
+      for (let i = 0; i < cnt; i++) {
+        const a = (i / cnt) * Math.PI * 2;
+        G.enemies.push({
+          x: p.x + Math.cos(a) * ringR,
+          y: p.y + Math.sin(a) * ringR,
+          vx: 0, vy: 0,
+          kind: 'mite',
+          r: 11,
+          hp: 16 + G.elapsed * 0.35,
+          maxHp: 16 + G.elapsed * 0.35,
+          speed: 118,
+          dmg: 9,
+          color: '#38bdf8',
+          glow: 'cyan',
+          xp: 2,
+          pts: 20,
+          flash: 0,
+          rot: a
+        });
+      }
+      const ma = Math.random() * Math.PI * 2;
+      G.pickups.push({ x: p.x + Math.cos(ma) * 135, y: p.y + Math.sin(ma) * 135, kind: 'magnet', r: 14, bob: 0 });
+      SFX.slowmo();
+      showBanner('🔥 狂潮时刻：晶簇虫群涌入 · 已空投「🧲 全屏磁铁」！', 2400);
+    } else {
+      // Event 3: Cosmic Meteor Shower (blasts enemies too!)
+      G.meteorStormTimer = 6.5;
+      G.meteorSpawnCd = 0.1;
+      SFX.zap();
+      showBanner('☄️ 星际陨石雨来袭！躲避红圈，引诱敌群进圈可借刀清场！', 2500);
+    }
   }
 
   // ===== VFX Helpers =====
@@ -1111,15 +1495,19 @@
 
   function damageEnemy(e, rawDmg, knockX = 0, knockY = 0, isCrit = false) {
     if (e.hp <= 0) return;
-    const mult = 1 + G.passives.might * 0.22 + Math.min(0.35, G.combo * 0.004);
-    const crit = isCrit || Math.random() < 0.16;
+    const mult = (1 + getTech('atk') * 0.10) * (1 + G.passives.might * 0.22 + Math.min(0.35, G.combo * 0.004));
+    const critChance = 0.16 + getTech('greed') * 0.04;
+    const crit = isCrit || Math.random() < critChance;
     const dmg = Math.round(rawDmg * mult * (crit ? 1.65 : 1));
     e.hp -= dmg;
     e.flash = 0.09;
-    if (!e.isBoss) {
+    if (!e.isBoss && !e.isTreasure) {
       const resist = e.kind === 'tank' ? 0.35 : 1;
       e.vx += knockX * resist;
       e.vy += knockY * resist;
+    }
+    if (e.isTreasure && Math.random() < 0.35 && G.gems.length < 150) {
+      G.gems.push({ x: e.x + (Math.random() - 0.5) * 24, y: e.y + (Math.random() - 0.5) * 24, val: 2, glow: 'gold' });
     }
     addFloatText(e.x, e.y - e.r, crit ? `${dmg}!` : String(dmg), crit ? '#fde047' : '#e2e8f0', crit);
 
@@ -1132,12 +1520,33 @@
     G.combo++;
     G.comboTimer = 3.2;
     if (G.combo > G.maxCombo) G.maxCombo = G.combo;
+    if (G.combo === 50 || G.combo === 100 || G.combo === 200 || G.combo === 350) {
+      showBanner(`🔥 势不可挡 · ${G.combo} 连破达成！`, 1350);
+    }
     G.score += Math.round(e.pts * (1 + Math.min(2, G.combo * 0.02)));
-    G.ult = Math.min(100, G.ult + (e.isBoss ? 45 : 2.2));
+    G.ult = Math.min(100, G.ult + (e.isBoss ? 45 : (e.isTreasure ? 25 : 2.2)));
 
-    addParticles(e.x, e.y, e.color, e.isBoss ? 42 : 12, e.isBoss ? 380 : 230);
-    G.shockwaves.push({ x: e.x, y: e.y, r: 8, maxR: e.isBoss ? 240 : (e.r * 3.2), color: e.color, life: e.isBoss ? 0.55 : 0.26, maxLife: e.isBoss ? 0.55 : 0.26 });
+    addParticles(e.x, e.y, e.color, (e.isBoss || e.isTreasure) ? 40 : 12, e.isBoss ? 380 : 240);
+    G.shockwaves.push({ x: e.x, y: e.y, r: 8, maxR: e.isBoss ? 240 : (e.isTreasure ? 180 : e.r * 3.2), color: e.color, life: e.isBoss ? 0.55 : 0.28, maxLife: e.isBoss ? 0.55 : 0.28 });
     G.gridWarps.push({ x: e.x, y: e.y, r: e.isBoss ? 260 : 120, force: e.isBoss ? 48 : 18, life: 0.32 });
+
+    if (e.isTreasure) {
+      SFX.ult();
+      G.shake = 12;
+      const bonusDust = Math.round(18 * (1 + getTech('greed') * 0.15));
+      stats.stardust = (stats.stardust || 0) + bonusDust;
+      G.dustEarned = (G.dustEarned || 0) + bonusDust;
+      saveStats();
+      G.pickups.push({ x: e.x, y: e.y, kind: 'magnet', r: 15, bob: 0 });
+      for (let i = 0; i < 16; i++) {
+        const a = (i / 16) * Math.PI * 2;
+        const rad = 20 + (i % 3) * 14;
+        G.gems.push({ x: e.x + Math.cos(a) * rad, y: e.y + Math.sin(a) * rad, val: 3, glow: 'gold' });
+      }
+      addFloatText(e.x, e.y - 24, `+${bonusDust} ✨星尘`, '#fde047', true);
+      showBanner(`💰 宝藏船击破！满屏宝石喷发 · 永久星尘 +${bonusDust}！`, 2400);
+      return;
+    }
 
     if (e.isBoss) {
       G.hitStop = 0.09;
@@ -1194,14 +1603,15 @@
     else { p.dashDx = Math.cos(p.angle); p.dashDy = Math.sin(p.angle); }
 
     p.dashActive = 0.18;
-    p.dashCd = 2.4;
+    p.dashCd = Math.max(1.2, 2.4 * (1 - getTech('spd') * 0.06));
     p.inv = Math.max(p.inv, 0.34);
     SFX.dash();
     G.gridWarps.push({ x: p.x, y: p.y, r: 150, force: -28, life: 0.28 });
 
-    // Check Perfect Dodge (near enemy or bullet -> triggers Bullet-Time + Counter Lightning!)
-    const closeDanger = G.enemies.some(e => Math.hypot(e.x - p.x, e.y - p.y) < e.r + 54) ||
-                        G.enemyShots.some(s => Math.hypot(s.x - p.x, s.y - p.y) < 52);
+    // Check Perfect Dodge (near enemy, bullet, meteor, or Boss laser -> triggers Bullet-Time + Counter Lightning!)
+    const closeDanger = G.enemies.some(e => Math.hypot(e.x - p.x, e.y - p.y) < e.r + 58 || (e.isBoss && (e.laserWarn > 0 || e.dashWarn > 0))) ||
+                        G.enemyShots.some(s => Math.hypot(s.x - p.x, s.y - p.y) < 54) ||
+                        (G.meteors && G.meteors.some(m => Math.hypot(m.x - p.x, m.y - p.y) < m.r + 24));
     if (closeDanger && G.slowMoTimer <= 0) {
       G.slowMoTimer = 1.35;
       G.ult = Math.min(100, G.ult + 18);
@@ -1479,9 +1889,15 @@
       const cur = u.kind === 'weapon' ? (G.weapons[u.id] || 0) : (G.passives[u.id] || 0);
       const nextLv = cur + 1;
       const isEvo = u.kind === 'weapon' && nextLv === 5;
-      const sub = cur === 0 ? '新武装' : (isEvo ? '★ 超武进化' : `升至 LV.${nextLv}`);
+      const isPreEvo = u.kind === 'weapon' && nextLv === 4;
+      const rawTip = (u.desc[cur] || '').replace(/^★超武：/, '');
+      let sub = '';
+      if (isEvo) sub = `🌟超武·${rawTip}`;
+      else if (isPreEvo) sub = `⚡下级超武·${rawTip}`;
+      else if (cur === 0) sub = `新·${rawTip}`;
+      else sub = `LV.${nextLv}·${rawTip}`;
       return `
-        <button type="button" class="qdBtn ${isEvo ? 'rare' : ''}" data-qidx="${idx}">
+        <button type="button" class="qdBtn ${isEvo ? 'rare' : (isPreEvo ? 'preEvo' : '')}" data-qidx="${idx}">
           <span class="qdIcon">${u.icon}</span>
           <div class="qdMeta">
             <div class="qdName">${u.name}</div>
@@ -1527,8 +1943,9 @@
       G.comboTimer -= rawDt;
       if (G.comboTimer <= 0) G.combo = 0;
     }
-    if (G.passives.vitality >= 3) {
-      p.hp = Math.min(p.maxHp, p.hp + 1.8 * rawDt);
+    const passiveRegen = (G.passives.vitality >= 3 ? 1.8 : 0) + getTech('hp') * 0.4;
+    if (passiveRegen > 0) {
+      p.hp = Math.min(p.maxHp, p.hp + passiveRegen * rawDt);
     }
 
     // Player Movement & Phantom Dash
@@ -1566,7 +1983,7 @@
       if (p.afterimages[i].life <= 0) p.afterimages.splice(i, 1);
     }
 
-    // Spawning Director
+    // Spawning & Dynamic Timeline Event Director
     G.spawnTimer -= wDt;
     if (G.spawnTimer <= 0 && G.enemies.length < 95) {
       const batch = G.elapsed > 75 ? 3 : (G.elapsed > 30 ? 2 : 1);
@@ -1576,6 +1993,54 @@
     if (G.elapsed >= G.nextBossAt) {
       G.nextBossAt += 52;
       if (!G.activeBoss) spawnBoss();
+    }
+    if (G.elapsed >= (G.nextEventAt || 20)) {
+      G.nextEventAt = G.elapsed + 27;
+      if (Math.abs(G.elapsed - (G.nextBossAt - 52)) > 4) {
+        triggerTimelineEvent();
+      }
+    }
+
+    // Active Meteor Storm Event
+    if (G.meteorStormTimer > 0) {
+      G.meteorStormTimer -= wDt;
+      G.meteorSpawnCd -= wDt;
+      if (G.meteorSpawnCd <= 0) {
+        G.meteorSpawnCd = 0.92;
+        const ma = Math.random() * Math.PI * 2;
+        const md = 50 + Math.random() * 210;
+        G.meteors.push({
+          x: p.x + Math.cos(ma) * md,
+          y: p.y + Math.sin(ma) * md,
+          r: 68,
+          warn: 1.15,
+          maxWarn: 1.15
+        });
+      }
+    }
+    if (G.meteors && G.meteors.length) {
+      for (let i = G.meteors.length - 1; i >= 0; i--) {
+        const m = G.meteors[i];
+        m.warn -= wDt;
+        if (m.warn <= 0) {
+          G.meteors.splice(i, 1);
+          G.shake = Math.max(G.shake, 9);
+          SFX.pop(true);
+          addParticles(m.x, m.y, '#fb923c', 18, 280);
+          G.shockwaves.push({ x: m.x, y: m.y, r: 10, maxR: m.r * 1.15, color: '#fb923c', life: 0.34, maxLife: 0.34 });
+          G.gridWarps.push({ x: m.x, y: m.y, r: m.r * 2, force: 32, life: 0.32 });
+          // Meteors crush enemies inside impact zone!
+          for (const e of G.enemies) {
+            if (e.hp > 0 && Math.hypot(e.x - m.x, e.y - m.y) < m.r + e.r) {
+              damageEnemy(e, e.isBoss ? 85 : 135, 0, 0, true);
+            }
+          }
+          if (Math.hypot(p.x - m.x, p.y - m.y) < m.r - 6 && p.inv <= 0) {
+            hurtPlayer(16);
+            if (state !== 'play') return;
+          }
+        }
+      }
     }
 
     // Weapons
@@ -1728,19 +2193,80 @@
           e.shootCd = 2.8;
           G.enemyShots.push({ x: e.x, y: e.y, vx: (dx / d) * 215, vy: (dy / d) * 215, r: 6, dmg: 12, life: 3.2 });
         }
+      } else if (e.isTreasure) {
+        e.ttl = (e.ttl ?? 18) - wDt;
+        if (e.ttl <= 0) { G.enemies.splice(i, 1); continue; }
+        e.x += (e.cruiseDx || 0.7) * e.speed * wDt;
+        e.y += (e.cruiseDy || 0.7) * e.speed * wDt;
+        // Gently curve around player so player has fair window to hunt it down!
+        if (d > 380) {
+          e.cruiseDx = dx / d;
+          e.cruiseDy = dy / d;
+        }
       } else if (e.isBoss) {
-        e.x += (dx / d) * e.speed * wDt;
-        e.y += (dy / d) * e.speed * wDt;
-        e.skillTimer -= wDt;
-        if (e.skillTimer <= 0) {
-          e.skillTimer = 2.6;
-          e.phase++;
-          const ringCnt = 10;
-          for (let k = 0; k < ringCnt; k++) {
-            const ba = (k / ringCnt) * Math.PI * 2 + e.phase * 0.3;
-            G.enemyShots.push({ x: e.x, y: e.y, vx: Math.cos(ba) * 195, vy: Math.sin(ba) * 195, r: 7, dmg: 16, life: 3.6 });
+        if (e.dashFire > 0) {
+          e.dashFire -= wDt;
+          e.x += e.dashDx * 440 * wDt;
+          e.y += e.dashDy * 440 * wDt;
+        } else if (e.dashWarn > 0) {
+          e.dashWarn -= wDt;
+          if (e.dashWarn <= 0) {
+            e.dashFire = 0.36;
+            SFX.dash();
           }
-          G.shockwaves.push({ x: e.x, y: e.y, r: 20, maxR: 130, color: '#fb7185', life: 0.35, maxLife: 0.35 });
+        } else {
+          e.x += (dx / d) * e.speed * (e.laserWarn > 0 || e.laserFire > 0 ? 0.35 : 1) * wDt;
+          e.y += (dy / d) * e.speed * (e.laserWarn > 0 || e.laserFire > 0 ? 0.35 : 1) * wDt;
+        }
+
+        if (e.laserWarn > 0) {
+          e.laserWarn -= wDt;
+          e.laserAng += 0.32 * wDt;
+          if (e.laserWarn <= 0) {
+            e.laserFire = 0.38;
+            G.shake = Math.max(G.shake, 10);
+            SFX.zap();
+          }
+        } else if (e.laserFire > 0) {
+          e.laserFire -= wDt;
+          // Check 4-way cross laser hit against player
+          if (p.inv <= 0 && d < 450) {
+            for (let k = 0; k < 4; k++) {
+              const la = e.laserAng + k * (Math.PI / 2);
+              const lx = Math.cos(la), ly = Math.sin(la);
+              const proj = (p.x - e.x) * lx + (p.y - e.y) * ly;
+              if (proj > 0 && proj < 440) {
+                const perp = Math.abs((p.x - e.x) * (-ly) + (p.y - e.y) * lx);
+                if (perp < 16) {
+                  hurtPlayer(20);
+                  if (state !== 'play') return;
+                  break;
+                }
+              }
+            }
+          }
+        } else {
+          e.skillTimer -= wDt;
+          if (e.skillTimer <= 0) {
+            e.skillTimer = 3.1;
+            e.phase++;
+            if (e.phase % 2 === 1) {
+              // Phase A: 4-way Crimson Cross Laser Telegraph (0.85s clear warning!)
+              e.laserAng = Math.atan2(dy, dx) + 0.35;
+              e.laserWarn = 0.85;
+            } else {
+              // Phase B: Telegraphed Crimson Dash Lane + Starburst Ring!
+              e.dashDx = dx / d;
+              e.dashDy = dy / d;
+              e.dashWarn = 0.78;
+              const ringCnt = 10;
+              for (let k = 0; k < ringCnt; k++) {
+                const ba = (k / ringCnt) * Math.PI * 2 + e.phase * 0.3;
+                G.enemyShots.push({ x: e.x, y: e.y, vx: Math.cos(ba) * 195, vy: Math.sin(ba) * 195, r: 7, dmg: 16, life: 3.6 });
+              }
+              G.shockwaves.push({ x: e.x, y: e.y, r: 20, maxR: 130, color: '#fb7185', life: 0.35, maxLife: 0.35 });
+            }
+          }
         }
       } else {
         e.x += (dx / d) * e.speed * wDt;
@@ -1788,7 +2314,7 @@
     }
 
     // Update XP Gems & Pickups
-    const magR = 105 * (1 + G.passives.magnet * 0.55);
+    const magR = 105 * (1 + G.passives.magnet * 0.55 + getTech('mag') * 0.22);
     for (let i = G.gems.length - 1; i >= 0; i--) {
       const g = G.gems[i];
       const d = Math.hypot(p.x - g.x, p.y - g.y);
@@ -2108,8 +2634,28 @@
       ctx.fill();
     }
 
-    // 4. Crisp Geometric Enemies & Boss
+    // 4. Meteor Warning Zones + Crisp Geometric Enemies & Boss Telegraphs
     ctx.globalCompositeOperation = 'source-over';
+    if (G.meteors && G.meteors.length) {
+      for (const m of G.meteors) {
+        const prog = 1 - Math.max(0, m.warn / m.maxWarn);
+        ctx.fillStyle = 'rgba(244, 63, 94, 0.14)';
+        ctx.strokeStyle = 'rgba(251, 146, 60, 0.85)';
+        ctx.lineWidth = 2.2;
+        ctx.setLineDash([7, 5]);
+        ctx.beginPath();
+        ctx.arc(m.x, m.y, m.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.setLineDash([]);
+
+        ctx.fillStyle = 'rgba(251, 113, 133, 0.32)';
+        ctx.beginPath();
+        ctx.arc(m.x, m.y, m.r * prog, 0, Math.PI * 2);
+        ctx.fill();
+      }
+    }
+
     for (const e of G.enemies) {
       // Charger red laser telegraph!
       if (e.kind === 'charger' && e.telegraph > 0) {
@@ -2123,19 +2669,72 @@
         ctx.setLineDash([]);
       }
 
+      // Boss Crimson Dash Corridor & Cross-Laser Telegraphs!
+      if (e.isBoss) {
+        if (e.dashWarn > 0) {
+          ctx.save();
+          ctx.translate(e.x, e.y);
+          ctx.rotate(Math.atan2(e.dashDy, e.dashDx));
+          ctx.fillStyle = 'rgba(244, 63, 94, 0.24)';
+          ctx.strokeStyle = 'rgba(253, 164, 175, 0.85)';
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.rect(0, -e.r * 0.85, 310, e.r * 1.7);
+          ctx.fill();
+          ctx.stroke();
+          ctx.restore();
+        }
+        if (e.laserWarn > 0 || e.laserFire > 0) {
+          const firing = e.laserFire > 0;
+          for (let k = 0; k < 4; k++) {
+            const la = e.laserAng + k * (Math.PI / 2);
+            ctx.save();
+            ctx.translate(e.x, e.y);
+            ctx.rotate(la);
+            if (firing) {
+              ctx.fillStyle = 'rgba(244, 63, 94, 0.55)';
+              ctx.fillRect(0, -13, 440, 26);
+              ctx.fillStyle = '#ffffff';
+              ctx.fillRect(0, -5, 440, 10);
+            } else {
+              ctx.fillStyle = 'rgba(244, 63, 94, 0.18)';
+              ctx.fillRect(0, -11, 440, 22);
+              ctx.strokeStyle = 'rgba(251, 113, 133, 0.85)';
+              ctx.lineWidth = 1.6;
+              ctx.setLineDash([8, 6]);
+              ctx.strokeRect(0, -11, 440, 22);
+              ctx.setLineDash([]);
+            }
+            ctx.restore();
+          }
+        }
+      }
+
       ctx.save();
       ctx.translate(e.x, e.y);
       ctx.rotate(e.rot);
 
       ctx.globalCompositeOperation = 'lighter';
-      drawGlow(e.glow, 0, 0, e.r * 1.65, e.isBoss ? 0.85 : 0.55);
+      drawGlow(e.glow, 0, 0, e.r * 1.65, (e.isBoss || e.isTreasure) ? 0.9 : 0.55);
       ctx.globalCompositeOperation = 'source-over';
 
       ctx.fillStyle = e.flash > 0 ? '#ffffff' : e.color;
       ctx.strokeStyle = '#ffffff';
-      ctx.lineWidth = e.isBoss ? 3 : 1.6;
+      ctx.lineWidth = (e.isBoss || e.isTreasure) ? 3 : 1.6;
 
-      if (e.isBoss) {
+      if (e.isTreasure) {
+        // Gleaming Golden Star Pirate Galleon
+        ctx.beginPath();
+        for (let k = 0; k < 10; k++) {
+          const ka = (k / 10) * Math.PI * 2;
+          const rad = k % 2 === 0 ? e.r * 1.15 : e.r * 0.62;
+          k === 0 ? ctx.moveTo(Math.cos(ka) * rad, Math.sin(ka) * rad) : ctx.lineTo(Math.cos(ka) * rad, Math.sin(ka) * rad);
+        }
+        ctx.closePath();
+        ctx.fill(); ctx.stroke();
+        ctx.fillStyle = '#fffbeb';
+        ctx.beginPath(); ctx.arc(0, 0, e.r * 0.34, 0, Math.PI * 2); ctx.fill();
+      } else if (e.isBoss) {
         // Multi-ring Boss Octagram Core
         ctx.beginPath();
         for (let k = 0; k < 8; k++) {
@@ -2253,11 +2852,82 @@
     ctx.globalAlpha = 1;
 
     ctx.restore();
+
+    // 7. Off-Screen Directional Edge Waypoints (Boss / Treasure / Chest / Magnet)
+    drawEdgeWaypoints(ox, oy, ts);
+  }
+
+  function drawEdgeWaypoints(ox, oy, ts) {
+    if (!G || state !== 'play') return;
+    const targets = [];
+    for (const e of G.enemies) {
+      if (e.hp <= 0) continue;
+      if (e.isBoss) targets.push({ x: e.x, y: e.y, icon: '👑', label: '首领', color: '#fb7185' });
+      else if (e.isTreasure) targets.push({ x: e.x, y: e.y, icon: '💰', label: '宝藏', color: '#fde047' });
+    }
+    let magnetAdded = false;
+    for (const pk of G.pickups) {
+      if (pk.kind === 'chest') {
+        targets.push({ x: pk.x, y: pk.y, icon: '🎁', label: '秘宝', color: '#fde047' });
+      } else if (pk.kind === 'magnet' && !magnetAdded) {
+        magnetAdded = true;
+        targets.push({ x: pk.x, y: pk.y, icon: '🧲', label: '磁铁', color: '#38bdf8' });
+      }
+    }
+
+    const padX = 32, padTop = 92, padBot = 46;
+    const cx = W / 2, cy = H / 2;
+    for (const t of targets) {
+      const sx = t.x + ox, sy = t.y + oy;
+      if (sx >= 22 && sx <= W - 22 && sy >= 58 && sy <= H - 22) continue;
+
+      const ang = Math.atan2(sy - cy, sx - cx);
+      const cos = Math.cos(ang), sin = Math.sin(ang);
+      const maxRx = (W / 2 - padX) / Math.max(0.001, Math.abs(cos));
+      const halfY = sin < 0 ? (H / 2 - padTop) : (H / 2 - padBot);
+      const maxRy = halfY / Math.max(0.001, Math.abs(sin));
+      const r = Math.min(maxRx, maxRy);
+      const ix = cx + cos * r;
+      const iy = cy + sin * r;
+      const pulse = 1 + 0.08 * Math.sin(ts * 0.012);
+
+      ctx.save();
+      ctx.translate(ix, iy);
+      ctx.scale(pulse, pulse);
+
+      // Directional pointer chevron
+      ctx.save();
+      ctx.rotate(ang);
+      ctx.fillStyle = t.color;
+      ctx.beginPath();
+      ctx.moveTo(22, 0);
+      ctx.lineTo(11, -7);
+      ctx.lineTo(11, 7);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+
+      // Badge circle
+      ctx.fillStyle = 'rgba(10, 18, 38, 0.9)';
+      ctx.strokeStyle = t.color;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, 15, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.font = '14px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(t.icon, 0, 1);
+      ctx.restore();
+    }
   }
 
   // ===== Pause & Game Over =====
   function pauseMatch() {
     if (state !== 'play') return;
+    saveRunState();
     state = 'pause';
     joyTouch = null;
     $('joyBase').style.display = 'none';
@@ -2289,10 +2959,19 @@
 
   function finishMatch() {
     state = 'over';
+    clearRunState();
+    ADS && ADS.gameplayStop();
+    ANALYTICS && ANALYTICS.track('game_over', { game: 'star-survivor', score: G.score, kills: G.kills, level: G.level, sec: Math.floor(G.elapsed) });
     joyTouch = null;
     $('joyBase').style.display = 'none';
     $('quickDraftBar').classList.remove('show');
     const sec = Math.floor(G.elapsed);
+    if (!G.dustSettled) {
+      G.dustSettled = true;
+      const settleDust = Math.max(8, Math.round((8 + G.kills * 0.55 + sec * 0.4 + G.score / 220) * (1 + getTech('greed') * 0.15)));
+      stats.stardust = (stats.stardust || 0) + settleDust;
+      G.dustEarned = (G.dustEarned || 0) + settleDust;
+    }
     if (G.score > stats.bestScore) stats.bestScore = G.score;
     if (G.kills > stats.bestKills) stats.bestKills = G.kills;
     if (sec > stats.bestSec) stats.bestSec = sec;
@@ -2300,13 +2979,74 @@
 
     $('endKicker').textContent = 'MISSION COMPLETE · 战报结算';
     $('endTitle').textContent = G.score >= stats.bestScore && G.score > 0 ? '🏆 新纪录诞生！' : '星辉永耀';
-    $('endStats').innerHTML = `生存时长 <b>${fmtTime(sec)}</b> · 击败敌军 <b>${G.kills}</b> · 最高连破 <b>${G.maxCombo}</b><br/>本局总分 <b style="color:#fde047;font-size:20px">${G.score}</b>`;
+    $('endStats').innerHTML = `生存时长 <b>${fmtTime(sec)}</b> · 击败敌军 <b>${G.kills}</b> · 最高连破 <b>${G.maxCombo}</b><br/>本局总分 <b style="color:#fde047;font-size:20px">${G.score}</b> · 收获星尘 <b style="color:#38bdf8">+${G.dustEarned || 0} ✨</b>（储备 ${stats.stardust || 0}）`;
+    const hearts = REF?.getProfile?.().rewards?.reviveHearts || 0;
+    const hasLiveAds = !!(ADS && ADS.detectProvider && ADS.detectProvider() !== 'none');
+    const heartReviveHtml = (!G.revived && hearts > 0) ? `<button class="primaryBtn" id="oHeartReviveBtn" type="button" style="flex:1 1 100%;background:linear-gradient(135deg,#f43f5e,#e11d48);">❤️ 消耗复活之心复活（剩余 ${hearts}）</button>` : '';
+    const reviveHtml = (!G.revived && hearts === 0 && hasLiveAds) ? `<button class="primaryBtn" id="oReviveBtn" type="button" style="flex:1 1 100%;background:linear-gradient(135deg,#10b981,#059669);">📺 看广告满血复活 · 清屏反击</button>` : '';
     $('endActions').innerHTML = `
+      ${heartReviveHtml}
+      ${reviveHtml}
+      <button class="secBtn" id="oShareBtn" type="button" style="flex:1 1 100%;">🤝 炫耀战绩 · 邀好友领复活之心</button>
+      <button class="secBtn" id="oTechBtn" type="button" style="border-color:rgba(250,204,21,0.55);color:#fde047;">🧬 星核强化</button>
       <button class="secBtn" id="oMenuBtn" type="button">🛸 切换机体</button>
-      <button class="secBtn" id="oBoardBtn" type="button">🏆 查看榜单</button>
+      <button class="secBtn" id="oBoardBtn" type="button">🏆 榜单</button>
       <button class="primaryBtn" id="oRetryBtn" type="button">⚡ 再战一局</button>
     `;
-    $('oRetryBtn').onclick = startMatch;
+    if ($('oShareBtn')) $('oShareBtn').onclick = () => REF && REF.shareNow({ game: 'star-survivor', score: G.score });
+    if ($('oHeartReviveBtn')) {
+      $('oHeartReviveBtn').onclick = async () => {
+        if (REF && await REF.consumeReward('reviveHearts')) {
+          G.revived = true;
+          G.p.hp = G.p.maxHp;
+          G.p.inv = 2.6;
+          G.enemyShots.length = 0;
+          G.enemies.forEach(e => { if (!e.isBoss && Math.hypot(e.x - G.p.x, e.y - G.p.y) < 360) damageEnemy(e, 999, 0, 0, true); });
+          G.shockwaves.push({ x: G.p.x, y: G.p.y, r: 14, maxR: 380, color: '#fb7185', life: 0.55, maxLife: 0.55 });
+          $('endOverlay').classList.remove('show');
+          state = 'play';
+          SFX.ult();
+          updateHUD(true);
+          showBanner('❤️ 复活之心生效 · 满血清屏反击！', 1800);
+          ADS && ADS.gameplayStart();
+        }
+      };
+    }
+    if ($('oTechBtn')) {
+      $('oTechBtn').onclick = () => openTechModal('over');
+    }
+    if ($('oReviveBtn')) {
+      $('oReviveBtn').onclick = () => {
+        const doRevive = () => {
+          G.revived = true;
+          G.p.hp = G.p.maxHp;
+          G.p.inv = 2.6;
+          G.enemyShots.length = 0;
+          G.enemies.forEach(e => {
+            if (!e.isBoss && Math.hypot(e.x - G.p.x, e.y - G.p.y) < 360) damageEnemy(e, 999, 0, 0, true);
+          });
+          G.shockwaves.push({ x: G.p.x, y: G.p.y, r: 14, maxR: 380, color: '#34d399', life: 0.55, maxLife: 0.55 });
+          $('endOverlay').classList.remove('show');
+          state = 'play';
+          SFX.ult();
+          updateHUD(true);
+          showBanner('✨ 满血复活 · 护盾反击！', 1800);
+          ADS && ADS.gameplayStart();
+        };
+        if (ADS) {
+          ADS.showRewarded('survivor_revive', {
+            onReward: doRevive,
+            onCancel: () => showBanner('未完成广告观看，未能复活', 1400)
+          });
+        } else {
+          doRevive();
+        }
+      };
+    }
+    $('oRetryBtn').onclick = () => {
+      if (ADS) ADS.showInterstitial('survivor_retry', { onDone: startMatch });
+      else startMatch();
+    };
     $('oMenuBtn').onclick = () => {
       SFX.ui();
       $('endOverlay').classList.remove('show');
@@ -2394,17 +3134,35 @@
 
   $('startBtn').onclick = startMatch;
   $('menuRankBtn').onclick = () => BOARD && BOARD.openBoardModal({ game: 'survivor', period: 'day' });
+  $('hudGiftBtn').onclick = () => {
+    if (state === 'play') pauseMatch();
+    REF && REF.openModal({ game: 'star-survivor', score: G ? G.score : 0 });
+  };
   $('hudRankBtn').onclick = () => {
     if (state === 'play') pauseMatch();
     BOARD && BOARD.openBoardModal({ game: 'survivor', period: 'day' });
   };
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'hidden') saveRunState();
+  });
+  window.addEventListener('pagehide', saveRunState);
+  window.addEventListener('beforeunload', saveRunState);
 
   // ===== Main 60/120FPS Animation Loop =====
   let lastTs = performance.now();
   function frame(ts) {
     const dt = Math.min(0.04, Math.max(0.001, (ts - lastTs) / 1000));
     lastTs = ts;
-    if (state === 'play' && G) update(dt);
+    if (state === 'play' && G) {
+      update(dt);
+      if (!G.refActivated && G.elapsed >= 20 && REF) {
+        G.refActivated = true;
+        REF.reportActivity('star-survivor', Math.floor(G.elapsed));
+      }
+      saveAccum += dt;
+      if (saveAccum >= 3.0) { saveAccum = 0; saveRunState(); }
+    }
     drawScene(ts);
     requestAnimationFrame(frame);
   }

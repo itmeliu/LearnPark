@@ -4,4 +4,6 @@ dist/
 *.local
 .env
 .env.*
+.env.deploy
 !.env.example
+!.env.deploy.example

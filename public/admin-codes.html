@@ -3,25 +3,41 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-<title>LearnPark · 激活码发码后台</title>
+<title>LearnPark · 运营数据与管理后台</title>
 <style>
   * { box-sizing: border-box; margin: 0; padding: 0; }
   body {
     font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
-    background: #050814; color: #f8fafc; min-height: 100dvh;
-    padding: 16px 14px 40px;
+    background: radial-gradient(circle at 20% 0%, #0f1d3a 0%, #050814 55%);
+    color: #f8fafc; min-height: 100dvh;
+    padding: 18px 14px 48px;
   }
-  .wrap { max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+  .wrap { max-width: 960px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
   .card {
-    background: rgba(15, 23, 42, 0.94); border: 1px solid rgba(148, 163, 184, 0.24);
-    border-radius: 16px; padding: 16px;
+    background: rgba(15, 23, 42, 0.92);
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    border-radius: 16px; padding: 16px 18px;
+    box-shadow: 0 12px 32px rgba(0, 0, 0, 0.28);
   }
+  .top-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap; }
   h1 {
     font-size: 20px; font-weight: 900;
     background: linear-gradient(90deg, #38bdf8, #fde047);
     -webkit-background-clip: text; -webkit-text-fill-color: transparent;
   }
   .sub { font-size: 12px; color: #94a3b8; margin-top: 4px; }
+  .nav-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+  .tab-btn {
+    background: rgba(30, 41, 59, 0.85); color: #cbd5e1;
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    border-radius: 999px; padding: 7px 15px; font-size: 13px; font-weight: 800;
+    cursor: pointer; transition: all 0.16s ease;
+  }
+  .tab-btn.active {
+    background: linear-gradient(135deg, #0ea5e9, #6366f1);
+    color: #fff; border-color: transparent;
+    box-shadow: 0 4px 14px rgba(14, 165, 233, 0.35);
+  }
   .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
   input, select {
     background: #0f172a; color: #f8fafc; border: 1.5px solid rgba(56, 189, 248, 0.35);
@@ -30,7 +46,7 @@
   input.grow { flex: 1; min-width: 140px; }
   button {
     background: linear-gradient(135deg, #0ea5e9, #6366f1); color: #fff;
-    border: none; border-radius: 10px; padding: 9px 16px; font-size: 14px;
+    border: none; border-radius: 10px; padding: 9px 16px; font-size: 13px;
     font-weight: 800; cursor: pointer; white-space: nowrap;
   }
   button.sec {
@@ -41,6 +57,90 @@
   button.copyBtn { background: rgba(34, 197, 94, 0.2); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.45); padding: 5px 10px; font-size: 12px; }
   .msg { font-size: 13px; margin-top: 8px; min-height: 18px; color: #4ade80; font-weight: 700; }
   .msg.err { color: #fb7185; }
+
+  /* Analytics KPI Grid */
+  .range-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .seg-group { display: inline-flex; background: #090e1f; padding: 3px; border-radius: 10px; border: 1px solid rgba(148, 163, 184, 0.2); }
+  .seg-btn {
+    background: transparent; color: #94a3b8; border: none; border-radius: 8px;
+    padding: 6px 12px; font-size: 12px; font-weight: 800; cursor: pointer;
+  }
+  .seg-btn.active { background: rgba(56, 189, 248, 0.22); color: #7dd3fc; }
+
+  .kpi-grid {
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; margin-top: 12px;
+  }
+  @media (max-width: 680px) { .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+  .kpi {
+    background: linear-gradient(160deg, rgba(30, 41, 59, 0.8), rgba(15, 23, 42, 0.9));
+    border: 1px solid rgba(148, 163, 184, 0.16);
+    border-radius: 14px; padding: 13px 14px;
+  }
+  .kpi-label { font-size: 12px; color: #94a3b8; font-weight: 700; }
+  .kpi-val {
+    font-size: 26px; font-weight: 900; margin-top: 5px;
+    font-variant-numeric: tabular-nums; color: #f8fafc;
+  }
+  .kpi-val.cyan { color: #38bdf8; }
+  .kpi-val.gold { color: #fde047; }
+  .kpi-val.emerald { color: #4ade80; }
+  .kpi-val.violet { color: #c084fc; }
+  .kpi-sub { font-size: 11px; color: #64748b; margin-top: 4px; }
+
+  /* 14-day Bar Chart */
+  .chart-wrap {
+    margin-top: 14px; padding-top: 8px;
+    display: grid; grid-template-columns: repeat(14, minmax(0, 1fr));
+    gap: 6px; align-items: end; height: 168px;
+  }
+  .bar-col {
+    display: flex; flex-direction: column; align-items: center; justify-content: flex-end;
+    height: 100%; gap: 4px; min-width: 0;
+  }
+  .bar-num { font-size: 10px; color: #94a3b8; font-variant-numeric: tabular-nums; }
+  .bar-pair {
+    width: 100%; max-width: 28px; height: 118px;
+    display: flex; align-items: flex-end; justify-content: center; gap: 2px;
+  }
+  .bar-pv {
+    flex: 1; background: linear-gradient(180deg, #38bdf8, #0284c7);
+    border-radius: 4px 4px 2px 2px; min-height: 3px; transition: height 0.25s ease;
+  }
+  .bar-uv {
+    flex: 1; background: linear-gradient(180deg, #fde047, #eab308);
+    border-radius: 4px 4px 2px 2px; min-height: 3px; transition: height 0.25s ease;
+  }
+  .bar-date { font-size: 10px; color: #64748b; white-space: nowrap; }
+  .legend { display: flex; gap: 14px; font-size: 12px; color: #94a3b8; align-items: center; }
+  .dot { display: inline-block; width: 9px; height: 9px; border-radius: 3px; margin-right: 5px; }
+
+  /* Game Ranking & Live Visits */
+  .two-col { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 14px; margin-top: 14px; }
+  @media (max-width: 800px) { .two-col { grid-template-columns: 1fr; } }
+  .game-row {
+    padding: 10px 12px; border-radius: 12px;
+    background: rgba(30, 41, 59, 0.62); border: 1px solid rgba(148, 163, 184, 0.14);
+    margin-top: 8px;
+  }
+  .game-top { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 13px; }
+  .game-name { font-weight: 800; color: #f1f5f9; }
+  .game-metrics { font-size: 12px; color: #cbd5e1; font-variant-numeric: tabular-nums; }
+  .prog-track { height: 6px; background: rgba(15, 23, 42, 0.9); border-radius: 999px; margin-top: 7px; overflow: hidden; }
+  .prog-fill { height: 100%; background: linear-gradient(90deg, #38bdf8, #818cf8); border-radius: 999px; }
+
+  .visit-list { max-height: 390px; overflow-y: auto; display: flex; flex-direction: column; gap: 7px; margin-top: 8px; padding-right: 2px; }
+  .visit-item {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    padding: 8px 10px; border-radius: 10px;
+    background: rgba(30, 41, 59, 0.55); border: 1px solid rgba(148, 163, 184, 0.12);
+    font-size: 12px;
+  }
+  .tag {
+    display: inline-block; padding: 1px 7px; border-radius: 999px; font-size: 11px; font-weight: 700;
+    background: rgba(56, 189, 248, 0.15); color: #7dd3fc;
+  }
+
+  /* Activation Codes List */
   .list { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
   .item {
     display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
@@ -60,9 +160,15 @@
 </head>
 <body>
 <div class="wrap">
-  <div class="card">
-    <h1>🔑 LearnPark · 课程激活码发码后台</h1>
-    <div class="sub">用户扫码付款后，在此一键生成一次性激活码发给对方（默认每码最多激活 2 台设备）</div>
+  <div class="card top-head">
+    <div>
+      <h1>🚀 LearnPark · 运营数据与发码后台</h1>
+      <div class="sub">实时掌握全站 PV / UV、人均游玩时长、各游戏热度排行与激活码管理（北京时间 UTC+8）</div>
+    </div>
+    <div class="nav-tabs" id="navTabs" style="display:none;">
+      <button class="tab-btn active" data-tab="analytics">📊 流量数据看板</button>
+      <button class="tab-btn" data-tab="codes">🔑 激活码发码</button>
+    </div>
   </div>
 
   <div class="card" id="loginCard">
@@ -75,34 +181,107 @@
   </div>
 
   <div id="mainPanel">
-    <div class="card">
-      <div style="font-size:14px;font-weight:800;">⚡ 快速生成激活码</div>
-      <div class="row">
-        <input class="grow" id="noteInput" type="text" placeholder="备注（如：买家微信名/张三，可选）" />
-        <select id="maxUsesSel" title="最多激活设备数">
-          <option value="1">限 1 台设备</option>
-          <option value="2" selected>限 2 台设备（手机+电脑）</option>
-          <option value="3">限 3 台设备</option>
-        </select>
-        <select id="countSel" title="生成数量">
-          <option value="1" selected>生成 1 个</option>
-          <option value="5">批量 5 个</option>
-          <option value="10">批量 10 个</option>
-        </select>
+    <!-- TAB 1: Analytics Dashboard -->
+    <div id="tabAnalytics">
+      <div class="card">
+        <div class="range-bar">
+          <div class="seg-group" id="rangeSwitch">
+            <button class="seg-btn active" data-range="today">今日实时</button>
+            <button class="seg-btn" data-range="7d">近 7 天</button>
+            <button class="seg-btn" data-range="30d">近 30 天</button>
+            <button class="seg-btn" data-range="all">历史累计</button>
+          </div>
+          <div style="display:flex;align-items:center;gap:10px;">
+            <span id="serverTimeHint" style="font-size:12px;color:#64748b;"></span>
+            <button class="sec" id="refreshAnalyticsBtn">🔄 刷新数据</button>
+          </div>
+        </div>
+
+        <div class="kpi-grid">
+          <div class="kpi">
+            <div class="kpi-label" id="kpiUvTitle">独立访客 (UV)</div>
+            <div class="kpi-val gold" id="kpiUv">0</div>
+            <div class="kpi-sub" id="kpiUvSub">按设备唯一 ID 去重</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label" id="kpiPvTitle">页面与游戏打开 (PV)</div>
+            <div class="kpi-val cyan" id="kpiPv">0</div>
+            <div class="kpi-sub" id="kpiPvSub">含大厅访问与进入游戏</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">人均前台停留时长</div>
+            <div class="kpi-val emerald" id="kpiAvgDwell">0s</div>
+            <div class="kpi-sub">仅统计前台活跃可见时间</div>
+          </div>
+          <div class="kpi">
+            <div class="kpi-label">总活跃游玩时长</div>
+            <div class="kpi-val violet" id="kpiTotalDwell">0m</div>
+            <div class="kpi-sub" id="kpiSessSub">活跃会话 0 次</div>
+          </div>
+        </div>
       </div>
-      <div class="row">
-        <button class="gold" id="genBtn">✨ 生成并复制最新激活码</button>
-        <button class="sec" id="refreshBtn">🔄 刷新列表</button>
+
+      <div class="card" style="margin-top:14px;">
+        <div class="top-head">
+          <span style="font-size:14px;font-weight:800;">📈 近 14 天每日 PV / UV 趋势</span>
+          <div class="legend">
+            <span><i class="dot" style="background:#38bdf8;"></i>浏览量 PV</span>
+            <span><i class="dot" style="background:#fde047;"></i>独立访客 UV</span>
+          </div>
+        </div>
+        <div class="chart-wrap" id="dailyChart"></div>
       </div>
-      <div class="msg" id="opMsg"></div>
+
+      <div class="two-col">
+        <div class="card">
+          <div class="top-head">
+            <span style="font-size:14px;font-weight:800;">🎮 各游戏热度与留存排行</span>
+            <span id="rangeLabelHint" style="font-size:12px;color:#94a3b8;">今日实时</span>
+          </div>
+          <div id="gameRankList"></div>
+        </div>
+
+        <div class="card">
+          <div class="top-head">
+            <span style="font-size:14px;font-weight:800;">⚡ 最近实时访问流</span>
+            <span style="font-size:12px;color:#94a3b8;">最新 50 条</span>
+          </div>
+          <div class="visit-list" id="recentList"></div>
+        </div>
+      </div>
     </div>
 
-    <div class="card">
-      <div style="display:flex;justify-content:space-between;align-items:center;">
-        <span style="font-size:14px;font-weight:800;">📋 激活码记录</span>
-        <span id="totalHint" style="font-size:12px;color:#94a3b8;">共 0 个</span>
+    <!-- TAB 2: Activation Codes -->
+    <div id="tabCodes" style="display:none;">
+      <div class="card">
+        <div style="font-size:14px;font-weight:800;">⚡ 快速生成激活码</div>
+        <div class="row">
+          <input class="grow" id="noteInput" type="text" placeholder="备注（如：买家微信名/张三，可选）" />
+          <select id="maxUsesSel" title="最多激活设备数">
+            <option value="1">限 1 台设备</option>
+            <option value="2" selected>限 2 台设备（手机+电脑）</option>
+            <option value="3">限 3 台设备</option>
+          </select>
+          <select id="countSel" title="生成数量">
+            <option value="1" selected>生成 1 个</option>
+            <option value="5">批量 5 个</option>
+            <option value="10">批量 10 个</option>
+          </select>
+        </div>
+        <div class="row">
+          <button class="gold" id="genBtn">✨ 生成并复制最新激活码</button>
+          <button class="sec" id="refreshBtn">🔄 刷新列表</button>
+        </div>
+        <div class="msg" id="opMsg"></div>
       </div>
-      <div class="list" id="codeList"></div>
+
+      <div class="card" style="margin-top:14px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;">
+          <span style="font-size:14px;font-weight:800;">📋 激活码记录</span>
+          <span id="totalHint" style="font-size:12px;color:#94a3b8;">共 0 个</span>
+        </div>
+        <div class="list" id="codeList"></div>
+      </div>
     </div>
   </div>
 </div>
@@ -110,11 +289,19 @@
 <script>
 (() => {
   let adminPwd = sessionStorage.getItem('lp_admin_pwd') || '';
+  let activeTab = location.hash === '#codes' ? 'codes' : 'analytics';
+  let activeRange = 'today';
+  let analyticsCache = null;
+
   const loginCard = document.getElementById('loginCard');
   const mainPanel = document.getElementById('mainPanel');
+  const navTabs = document.getElementById('navTabs');
+  const tabAnalytics = document.getElementById('tabAnalytics');
+  const tabCodes = document.getElementById('tabCodes');
   const pwdInput = document.getElementById('pwdInput');
   const loginBtn = document.getElementById('loginBtn');
   const loginMsg = document.getElementById('loginMsg');
+
   const noteInput = document.getElementById('noteInput');
   const maxUsesSel = document.getElementById('maxUsesSel');
   const countSel = document.getElementById('countSel');
@@ -123,6 +310,13 @@
   const opMsg = document.getElementById('opMsg');
   const codeList = document.getElementById('codeList');
   const totalHint = document.getElementById('totalHint');
+
+  const RANGE_NAMES = {
+    today: '今日实时',
+    '7d': '近 7 天',
+    '30d': '近 30 天',
+    all: '历史累计'
+  };
 
   async function api(path, opts = {}) {
     const res = await fetch(path, {
@@ -136,6 +330,167 @@
     return { status: res.status, data: await res.json().catch(() => ({})) };
   }
 
+  function fmtDur(sec) {
+    const s = Math.max(0, Math.round(Number(sec) || 0));
+    if (s < 60) return `${s}秒`;
+    const m = Math.floor(s / 60);
+    const rem = s % 60;
+    if (m < 60) return rem > 0 ? `${m}分${rem}秒` : `${m}分钟`;
+    const h = Math.floor(m / 60);
+    const rm = m % 60;
+    return `${h}小时${rm}分`;
+  }
+
+  function fmtTime(ms) {
+    if (!ms) return '-';
+    const d = new Date(ms);
+    return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  }
+
+  function fmtClock(ms) {
+    if (!ms) return '-';
+    const d = new Date(ms);
+    return `${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:${String(d.getSeconds()).padStart(2, '0')}`;
+  }
+
+  function switchTab(tab) {
+    activeTab = tab;
+    navTabs.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.tab === tab);
+    });
+    tabAnalytics.style.display = tab === 'analytics' ? 'block' : 'none';
+    tabCodes.style.display = tab === 'codes' ? 'block' : 'none';
+  }
+
+  navTabs.addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-tab]');
+    if (!btn) return;
+    switchTab(btn.dataset.tab);
+    if (btn.dataset.tab === 'analytics') loadAnalytics();
+    else loadCodes();
+  });
+
+  document.getElementById('rangeSwitch').addEventListener('click', (e) => {
+    const btn = e.target.closest('[data-range]');
+    if (!btn) return;
+    activeRange = btn.dataset.range;
+    document.querySelectorAll('#rangeSwitch .seg-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.range === activeRange);
+    });
+    renderAnalytics();
+  });
+
+  function renderAnalytics() {
+    if (!analyticsCache) return;
+    const r = (analyticsCache.ranges && analyticsCache.ranges[activeRange]) || { pv: 0, uv: 0, dwellSec: 0, avgDwellSec: 0, sessions: 0, games: [] };
+    const y = analyticsCache.yesterday || { pv: 0, uv: 0 };
+
+    document.getElementById('serverTimeHint').textContent = `更新于 ${analyticsCache.serverTime || ''}`;
+    document.getElementById('rangeLabelHint').textContent = RANGE_NAMES[activeRange] || '';
+    document.getElementById('kpiUv').textContent = r.uv || 0;
+    document.getElementById('kpiPv').textContent = r.pv || 0;
+    document.getElementById('kpiAvgDwell').textContent = fmtDur(r.avgDwellSec || 0);
+    document.getElementById('kpiTotalDwell').textContent = fmtDur(r.dwellSec || 0);
+
+    if (activeRange === 'today') {
+      document.getElementById('kpiUvSub').textContent = `昨日全天 UV：${y.uv || 0}`;
+      document.getElementById('kpiPvSub').textContent = `昨日全天 PV：${y.pv || 0}`;
+    } else {
+      document.getElementById('kpiUvSub').textContent = '跨天自动按设备 ID 去重';
+      document.getElementById('kpiPvSub').textContent = `人均打开 ${r.uv ? (r.pv / r.uv).toFixed(1) : '0.0'} 次`;
+    }
+    document.getElementById('kpiSessSub').textContent = `活跃会话 ${r.sessions || 0} 次`;
+
+    // Render 14-day chart
+    const series = analyticsCache.dailySeries || [];
+    const maxVal = Math.max(5, ...series.map(d => Math.max(d.pv || 0, d.uv || 0)));
+    const chartEl = document.getElementById('dailyChart');
+    chartEl.innerHTML = series.map(d => {
+      const pvH = Math.max(3, Math.round(((d.pv || 0) / maxVal) * 112));
+      const uvH = Math.max(3, Math.round(((d.uv || 0) / maxVal) * 112));
+      return `
+        <div class="bar-col" title="${d.date}｜PV: ${d.pv}｜UV: ${d.uv}｜人均时长: ${fmtDur(d.avgDwellSec)}">
+          <div class="bar-num">${d.pv || ''}</div>
+          <div class="bar-pair">
+            <div class="bar-pv" style="height:${pvH}px"></div>
+            <div class="bar-uv" style="height:${uvH}px"></div>
+          </div>
+          <div class="bar-date">${d.label}</div>
+        </div>
+      `;
+    }).join('');
+
+    // Render Game Ranking
+    const games = r.games || [];
+    const rankEl = document.getElementById('gameRankList');
+    if (!games.length) {
+      rankEl.innerHTML = '<div style="color:#64748b;font-size:13px;padding:18px 0;">暂无访问记录，打开任意游戏即可实时看到统计</div>';
+    } else {
+      const maxGpv = Math.max(1, ...games.map(g => g.pv || 0));
+      rankEl.innerHTML = games.map(g => {
+        const pct = Math.max(4, Math.round(((g.pv || 0) / maxGpv) * 100));
+        return `
+          <div class="game-row">
+            <div class="game-top">
+              <span class="game-name">${g.label}</span>
+              <span class="game-metrics"><strong>${g.pv}</strong> PV · <strong>${g.uv}</strong> UV · 人均 ${fmtDur(g.avgDwellSec)}</span>
+            </div>
+            <div class="prog-track"><div class="prog-fill" style="width:${pct}%"></div></div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    // Render Recent Stream
+    const recent = analyticsCache.recent || [];
+    const recentEl = document.getElementById('recentList');
+    if (!recent.length) {
+      recentEl.innerHTML = '<div style="color:#64748b;font-size:13px;padding:18px 0;">暂无实时访客记录</div>';
+    } else {
+      recentEl.innerHTML = recent.map(item => {
+        const who = item.nickname ? `${item.nickname} (#${item.deviceShort})` : `访客 #${item.deviceShort}`;
+        const durBadge = item.dwellSec > 0 ? `<span class="tag">${fmtDur(item.dwellSec)}</span>` : '<span class="tag" style="opacity:0.7;">刚进入</span>';
+        return `
+          <div class="visit-item">
+            <div>
+              <div style="font-weight:800;color:#e2e8f0;">${item.gameLabel}</div>
+              <div style="color:#64748b;margin-top:2px;">${who} · ${item.deviceType} · ${ fmtClock(item.lastTs || item.ts) }</div>
+            </div>
+            <div>${durBadge}</div>
+          </div>
+        `;
+      }).join('');
+    }
+  }
+
+  async function loadAnalytics() {
+    const { status, data } = await api('/api/admin/analytics');
+    if (status === 401) {
+      handleUnauthorized();
+      return false;
+    }
+    showAuthorized();
+    analyticsCache = data;
+    renderAnalytics();
+    return true;
+  }
+
+  function handleUnauthorized() {
+    sessionStorage.removeItem('lp_admin_pwd');
+    adminPwd = '';
+    loginCard.style.display = 'block';
+    mainPanel.style.display = 'none';
+    navTabs.style.display = 'none';
+    loginMsg.textContent = '管理员密码错误，请重新输入';
+  }
+
+  function showAuthorized() {
+    loginCard.style.display = 'none';
+    mainPanel.style.display = 'block';
+    navTabs.style.display = 'flex';
+    switchTab(activeTab);
+  }
+
   function copyText(text, tip) {
     if (navigator.clipboard && navigator.clipboard.writeText) {
       navigator.clipboard.writeText(text).then(() => {
@@ -145,24 +500,13 @@
     }
   }
 
-  function fmtTime(ms) {
-    if (!ms) return '-';
-    const d = new Date(ms);
-    return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
-  }
-
   async function loadCodes() {
     const { status, data } = await api('/api/admin/codes');
     if (status === 401) {
-      sessionStorage.removeItem('lp_admin_pwd');
-      adminPwd = '';
-      loginCard.style.display = 'block';
-      mainPanel.style.display = 'none';
-      loginMsg.textContent = '管理员密码错误，请重新输入';
+      handleUnauthorized();
       return false;
     }
-    loginCard.style.display = 'none';
-    mainPanel.style.display = 'block';
+    showAuthorized();
     const list = data.codes || [];
     totalHint.textContent = `共 ${list.length} 个`;
     codeList.innerHTML = '';
@@ -228,18 +572,24 @@
   });
 
   refreshBtn.addEventListener('click', loadCodes);
+  document.getElementById('refreshAnalyticsBtn').addEventListener('click', loadAnalytics);
 
   async function doLogin() {
     adminPwd = pwdInput.value.trim();
     if (!adminPwd) return;
     loginMsg.textContent = '验证中...';
-    const ok = await loadCodes();
-    if (ok) sessionStorage.setItem('lp_admin_pwd', adminPwd);
+    const ok = await loadAnalytics();
+    if (ok) {
+      sessionStorage.setItem('lp_admin_pwd', adminPwd);
+      loadCodes();
+    }
   }
   loginBtn.addEventListener('click', doLogin);
   pwdInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') doLogin(); });
 
-  if (adminPwd) loadCodes();
+  if (adminPwd) {
+    loadAnalytics().then(ok => { if (ok) loadCodes(); });
+  }
 })();
 </script>
 </body>

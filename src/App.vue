@@ -7,6 +7,7 @@ const PUBLIC_GAMES = GAMES.filter((g) => !g.hidden)
 const selectedIndex = ref(0)
 const activeGame = ref(null)
 const iframeRef = ref(null)
+const legalModal = ref(null)
 const isVip = ref(false)
 const paywallEnabled = ref(false)
 const nickname = ref('小飞侠')
@@ -102,6 +103,13 @@ function openLeaderboard(gameKey) {
   })
 }
 
+function openReferralHub() {
+  playUiTone(620, 0.06, 860, 0.04)
+  window.LEARNPARK_REFERRAL?.openModal({
+    game: currentGame.value?.id || 'home'
+  })
+}
+
 const currentMetrics = computed(() => {
   const id = currentGame.value?.id
   if (id === 'melon-merge') {
@@ -168,13 +176,15 @@ const currentMetrics = computed(() => {
 })
 
 function syncFromHash() {
-  const match = window.location.hash.match(/^#\/game\/([a-z0-9-]+)$/i)
-  if (!match) {
+  const hashMatch = window.location.hash.match(/^#\/game\/([a-z0-9-]+)$/i)
+  const queryGame = new URLSearchParams(window.location.search).get('game')
+  const targetId = hashMatch ? hashMatch[1] : queryGame
+  if (!targetId) {
     activeGame.value = null
     refreshState()
     return
   }
-  const idx = PUBLIC_GAMES.findIndex((g) => g.id === match[1])
+  const idx = PUBLIC_GAMES.findIndex((g) => g.id === targetId)
   if (idx !== -1) {
     selectedIndex.value = idx
     activeGame.value = PUBLIC_GAMES[idx]
@@ -187,10 +197,16 @@ function openGame(game) {
   playUiTone(440, 0.09, 880, 0.055)
   activeGame.value = game
   window.location.hash = `#/game/${game.id}`
+  window.LEARNPARK_ANALYTICS?.track?.('game_open', { game: game.id })
 }
 
 function closeGame() {
   activeGame.value = null
+  if (window.location.search.includes('game=')) {
+    const url = new URL(window.location.href)
+    url.searchParams.delete('game')
+    window.history.replaceState({}, '', url.pathname + url.search)
+  }
   window.location.hash = ''
   refreshState()
 }
@@ -203,6 +219,10 @@ function focusGameFrame() {
 
 function onKeyDown(e) {
   if (activeGame.value) return
+  if (legalModal.value) {
+    if (e.key === 'Escape') legalModal.value = null
+    return
+  }
   if (document.querySelector('#lpUnlockMask.show, #lpBoardMask.show')) return
   if (e.key === 'ArrowRight') {
     e.preventDefault()
@@ -255,7 +275,7 @@ onUnmounted(() => {
       class="player-frame"
       :src="activeGame.path"
       :title="activeGame.title"
-      allow="microphone; camera; fullscreen; autoplay"
+      allow="microphone; camera; fullscreen; autoplay; clipboard-write; web-share"
       allowfullscreen
       @load="focusGameFrame"
     />
@@ -437,6 +457,7 @@ onUnmounted(() => {
         <span class="ps-brand">LearnPark</span>
         <button type="button" class="ps-nav-tab active">游戏</button>
         <button type="button" class="ps-nav-tab" @click="openLeaderboard()">排行榜</button>
+        <button type="button" class="ps-nav-tab" @click="openReferralHub()">🎁 邀请有礼</button>
         <button v-if="paywallEnabled" type="button" class="ps-nav-tab" @click="openVipModal">
           {{ isVip ? '👑 会员已解锁' : '解锁全年级' }}
         </button>
@@ -566,11 +587,53 @@ onUnmounted(() => {
       </aside>
     </main>
 
-    <!-- 底部主机风格快捷键提示 -->
+    <!-- 底部主机风格快捷键提示与合规链接 -->
     <footer class="ps-footer">
       <span class="ps-keys">← → 切换游戏 · Enter 开始游玩</span>
-      <span class="ps-copy">LearnPark 趣学游戏乐园</span>
+      <div class="ps-footer-right">
+        <button type="button" class="ps-footer-link" @click="legalModal = 'about'">关于我们</button>
+        <span class="ps-footer-sep">·</span>
+        <button type="button" class="ps-footer-link" @click="legalModal = 'privacy'">隐私政策</button>
+        <span class="ps-footer-sep">·</span>
+        <span class="ps-copy">LearnPark (learnboy.cn)</span>
+      </div>
     </footer>
+
+    <!-- 隐私政策与关于我们弹窗（满足 Google AdSense 合规要求） -->
+    <div v-if="legalModal" class="legal-mask" @click.self="legalModal = null">
+      <div class="legal-modal" role="dialog" aria-modal="true">
+        <div class="legal-head">
+          <h3>{{ legalModal === 'privacy' ? '🔒 隐私政策（Privacy Policy）' : '🎮 关于 LearnPark 趣学游戏乐园' }}</h3>
+          <button type="button" class="legal-close" aria-label="关闭" @click="legalModal = null">✕</button>
+        </div>
+
+        <div v-if="legalModal === 'privacy'" class="legal-body">
+          <p><strong>适用站点：</strong>LearnPark 趣学游戏乐园（https://learnboy.cn/）。我们非常重视您的隐私与数据安全。</p>
+          <h4>1. 本地数据与信息收集</h4>
+          <p>本站游戏运行过程中仅使用浏览器本地存储（<code>localStorage</code>）保存您的最高得分、成就进度、自定义昵称及音效偏好，不会主动收集您的姓名、身份证件或敏感个人身份信息。若您参与云端排行榜，系统仅记录您自行设置的展示昵称与游戏战绩。</p>
+          <h4>2. Cookie 与第三方广告（Google AdSense）</h4>
+          <p>本站可能接入 Google AdSense 等第三方广告服务以维持免费运营。第三方供应商（包括 Google）会使用 Cookie 根据您此前对本网站或其他网站的访问记录来投放广告。</p>
+          <p>Google 对广告 Cookie 的使用使其及其合作伙伴能够根据您对本网站和/或互联网上其他网站的访问情况向您展示广告。您可以随时访问 <a href="https://adssettings.google.com/" target="_blank" rel="noopener noreferrer">Google 广告设置</a> 停用个性化广告，也可前往 <a href="https://www.aboutads.info/" target="_blank" rel="noopener noreferrer">aboutads.info</a> 了解如何停用第三方供应商用于个性化广告的 Cookie。</p>
+          <h4>3. 未成年人保护</h4>
+          <p>本站提供健康向上的休闲与学科益智互动内容，建议未成年人在家长或监护人指导下合理安排游玩时间。</p>
+          <h4>4. 隐私条款更新与联系</h4>
+          <p>如对本隐私政策有任何疑问，请通过邮箱 <a href="mailto:contact@learnboy.cn">contact@learnboy.cn</a> 与我们联系。</p>
+        </div>
+
+        <div v-else class="legal-body">
+          <p><strong>LearnPark 趣学游戏乐园（learnboy.cn）</strong>是一个专注于轻量级、免下载、即点即玩的 HTML5 休闲与益智小游戏集合站。</p>
+          <h4>我们在做什么</h4>
+          <ul>
+            <li><strong>原创休闲街机</strong>：《萌果大合成 · 缤纷大西瓜》《星穹幸存者 · 幻光战纪》，兼顾电脑键盘与手机触屏操作。</li>
+            <li><strong>趣味学科互动</strong>：《古诗飞花令》《成语小状元》《算力防线》《天空之城 · 语音英语》《雷电太空打字》，覆盖小学 1~6 年级核心知识巩固。</li>
+          </ul>
+          <h4>跨端体验</h4>
+          <p>本站支持 PWA 渐进式网页应用技术，您可以在手机浏览器菜单中选择「添加到主屏幕」，获得接近原生 App 的全屏游玩体验。</p>
+          <h4>联系与反馈</h4>
+          <p>如果您有任何游戏建议、商务合作或版权咨询，欢迎发送邮件至：<a href="mailto:contact@learnboy.cn">contact@learnboy.cn</a>。</p>
+        </div>
+      </div>
+    </div>
   </div>
 </template>
 
@@ -1035,9 +1098,115 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px;
   font-size: 0.76rem;
-  color: rgba(255, 255, 255, 0.44);
+  color: rgba(255, 255, 255, 0.48);
   padding-top: 8px;
+}
+.ps-footer-right {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: auto;
+}
+.ps-footer-link {
+  background: none;
+  border: none;
+  padding: 0;
+  color: rgba(255, 255, 255, 0.72);
+  font-size: 0.76rem;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  transition: color 0.15s;
+}
+.ps-footer-link:hover {
+  color: #ffffff;
+}
+.ps-footer-sep {
+  opacity: 0.45;
+}
+
+/* Legal / About Modal */
+.legal-mask {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  background: rgba(2, 6, 23, 0.78);
+  backdrop-filter: blur(8px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+}
+.legal-modal {
+  width: 100%;
+  max-width: 580px;
+  max-height: 82vh;
+  display: flex;
+  flex-direction: column;
+  background: linear-gradient(180deg, rgba(15, 23, 42, 0.98), rgba(9, 14, 30, 0.99));
+  border: 1px solid rgba(255, 255, 255, 0.18);
+  border-radius: 22px;
+  box-shadow: 0 24px 64px rgba(0, 0, 0, 0.7);
+  color: #e2e8f0;
+  overflow: hidden;
+}
+.legal-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 20px;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+.legal-head h3 {
+  font-size: 1.05rem;
+  font-weight: 800;
+  color: #ffffff;
+}
+.legal-close {
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.08);
+  color: #f8fafc;
+  cursor: pointer;
+  font-size: 0.9rem;
+}
+.legal-close:hover {
+  background: rgba(255, 255, 255, 0.2);
+}
+.legal-body {
+  padding: 18px 20px 22px;
+  overflow-y: auto;
+  font-size: 0.88rem;
+  line-height: 1.7;
+  color: #cbd5e1;
+}
+.legal-body h4 {
+  margin: 14px 0 6px;
+  font-size: 0.94rem;
+  font-weight: 800;
+  color: #f8fafc;
+}
+.legal-body p {
+  margin-bottom: 8px;
+}
+.legal-body ul {
+  padding-left: 18px;
+  margin-bottom: 8px;
+}
+.legal-body a {
+  color: #38bdf8;
+  text-decoration: underline;
+}
+.legal-body code {
+  background: rgba(255, 255, 255, 0.1);
+  padding: 1px 5px;
+  border-radius: 4px;
+  font-size: 0.82rem;
 }
 
 /* Mobile H5 Responsive */
