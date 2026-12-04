@@ -2,11 +2,59 @@
 <html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>LearnPark · 趣学小游戏乐园</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>LearnPark · 趣学游戏乐园 - 免费在线 HTML5 休闲与益智小游戏</title>
+    <meta
+      name="description"
+      content="LearnPark（learnboy.cn）是一个免下载、即点即玩的 HTML5 趣学与休闲游戏乐园，包含《萌果大合成》《星穹幸存者》《古诗飞花令》《成语小状元》《算力防线》《太空打字》等精品网页小游戏，手机与电脑均可丝滑畅玩。"
+    />
+    <meta
+      name="keywords"
+      content="LearnPark,learnboy,HTML5小游戏,在线小游戏,合成大西瓜,萌果大合成,星穹幸存者,肉鸽割草,古诗飞花令,成语填词,口算塔防,打字练习"
+    />
+    <meta name="author" content="LearnPark" />
+    <meta name="robots" content="index, follow" />
+    <meta name="theme-color" content="#040712" />
+    <link rel="canonical" href="https://learnboy.cn/" />
+
+    <!-- Open Graph / Social Sharing -->
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="LearnPark · 趣学游戏乐园" />
+    <meta property="og:title" content="LearnPark · 趣学游戏乐园 - 免费在线 HTML5 小游戏" />
+    <meta
+      property="og:description"
+      content="免安装打开即玩！《萌果大合成》《星穹幸存者》与 1~6 年级趣味学习游戏，支持手机桌面全屏安装与云端榜单。"
+    />
+    <meta property="og:url" content="https://learnboy.cn/" />
+    <meta property="og:locale" content="zh_CN" />
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary" />
+    <meta name="twitter:title" content="LearnPark · 趣学游戏乐园" />
+    <meta
+      name="twitter:description"
+      content="免费在线 HTML5 休闲与益智小游戏集合站，支持手机与电脑全屏畅玩。"
+    />
+
+    <!-- PWA & Icons -->
+    <link rel="manifest" href="/manifest.json" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="apple-touch-icon" href="/icon.svg" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="LearnPark" />
+
+    <script src="/games/shared/unlock.js"></script>
+    <script src="/games/shared/leaderboard.js"></script>
   </head>
   <body>
     <div id="app"></div>
+    <noscript>
+      <div style="padding: 24px; font-family: sans-serif; color: #f8fafc; background: #040712;">
+        <h1>LearnPark · 趣学游戏乐园 (learnboy.cn)</h1>
+        <p>请启用浏览器 JavaScript 以游玩《萌果大合成》《星穹幸存者》《古诗飞花令》《成语小状元》《算力防线》等在线 HTML5 小游戏。</p>
+      </div>
+    </noscript>
     <script type="module" src="/src/main.js"></script>
   </body>
 </html>

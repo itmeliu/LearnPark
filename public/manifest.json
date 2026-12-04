@@ -1,0 +1,21 @@
+{
+  "name": "LearnPark · 趣学游戏乐园",
+  "short_name": "LearnPark",
+  "description": "免下载即点即玩的 HTML5 休闲与益智小游戏乐园，包含萌果大合成、星穹幸存者、古诗飞花令等精品游戏。",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#040712",
+  "theme_color": "#040712",
+  "lang": "zh-CN",
+  "categories": ["games", "education", "entertainment"],
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

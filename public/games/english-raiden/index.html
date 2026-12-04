@@ -2,214 +2,1284 @@
 <html lang="zh-CN">
 <head>
 <meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>🎙️⚡ 雷电语音英语大冒险 · 开口射击学英语</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<title>天空之城 · 2.5D 语音英语大冒险</title>
+<script src="../shared/vocab.js"></script>
+<script src="../shared/unlock.js"></script>
+<script src="../shared/leaderboard.js"></script>
 <style>
-  * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
-  html, body {
-    width: 100%; height: 100%; overflow: hidden;
-    background: #040610; color: #f8fafc;
-    font-family: "PingFang SC", "Microsoft YaHei", sans-serif;
-    display: flex; flex-direction: column; align-items: center; justify-content: space-between;
-    padding: 8px 12px 10px;
+  :root {
+    --bg-top: #0f294a;
+    --bg-bot: #071528;
+    --panel-top: rgba(23, 49, 86, 0.94);
+    --panel-bot: rgba(12, 27, 50, 0.96);
+    --border: rgba(125, 211, 252, 0.34);
+    --gold-border: rgba(250, 204, 21, 0.45);
+    --accent: #38bdf8;
+    --gold: #fde047;
+    --amber: #f59e0b;
+    --green: #4ade80;
+    --danger: #fb7185;
+    --text: #f8fafc;
+    --muted: #bae6fd;
   }
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  html, body {
+    width: 100%;
+    height: 100%;
+    height: 100dvh;
+    overflow: hidden;
+    background: linear-gradient(180deg, var(--bg-top) 0%, var(--bg-bot) 100%);
+    color: var(--text);
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Segoe UI", sans-serif;
+    touch-action: manipulation;
+  }
+  body {
+    display: flex;
+    flex-direction: column;
+    padding: calc(7px + env(safe-area-inset-top)) 10px calc(7px + env(safe-area-inset-bottom));
+    gap: 7px;
+  }
+
+  /* ===== 2.5D Sky-Captain Top HUD ===== */
   #topBar {
     width: 100%;
-    display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between;
-    background: rgba(10, 16, 36, 0.92); border: 2px solid rgba(56, 189, 248, 0.45);
-    border-radius: 14px; padding: 7px 14px;
-    box-shadow: 0 0 20px rgba(56, 189, 248, 0.18);
+    max-width: 1140px;
+    margin: 0 auto;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 6px 12px;
+    background: linear-gradient(180deg, var(--panel-top), var(--panel-bot));
+    border: 1.5px solid var(--border);
+    border-radius: 15px;
+    box-shadow: 0 6px 20px rgba(2, 10, 24, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    flex-shrink: 0;
   }
-  .stats { display: flex; gap: 12px; font-size: 14px; font-weight: 800; align-items: center; flex-wrap: wrap; }
-  .stats b { color: #fde047; }
-  .badge {
-    padding: 2px 9px; border-radius: 7px; font-size: 12px; font-weight: 900;
-    background: rgba(168, 85, 247, 0.25); border: 1px solid #c084fc; color: #e9d5ff;
+  .hudLeft {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    font-size: 13px;
+    font-weight: 800;
+    min-width: 0;
+    flex-wrap: nowrap;
+    overflow: hidden;
   }
-  .ultWrap { display: flex; align-items: center; gap: 6px; font-size: 12px; color: #7dd3fc; font-weight: 800; }
-  #ultOuter {
-    width: 82px; height: 10px; background: rgba(255,255,255,0.12);
-    border-radius: 999px; overflow: hidden; border: 1px solid rgba(125,211,252,0.4);
+  .homeBack {
+    display: none;
+    text-decoration: none;
+    color: #fef3c7;
+    background: linear-gradient(180deg, #1e4b7a, #123154);
+    border: 1.5px solid rgba(250, 204, 21, 0.45);
+    border-radius: 10px;
+    padding: 4px 9px;
+    font-size: 12px;
+    font-weight: 800;
+    white-space: nowrap;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2);
+    transition: transform 0.1s;
   }
-  #ultBar {
-    height: 100%; width: 0%; border-radius: 999px;
-    background: linear-gradient(90deg, #38bdf8, #a855f7, #fde047);
-    transition: width 0.12s;
-  }
-  .controls { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
-  select, button {
-    background: #1e293b; color: #f8fafc; border: 1.5px solid #475569;
-    border-radius: 9px; padding: 5px 10px; font-size: 13px; font-weight: 700; cursor: pointer;
-  }
-  button.primary {
-    background: linear-gradient(135deg, #0ea5e9, #6366f1); border-color: #7dd3fc; padding: 5px 14px;
-  }
-  button.primary:hover { filter: brightness(1.12); }
+  .homeBack:active { transform: scale(0.95); }
+  .homeBack.show { display: inline-flex; align-items: center; gap: 3px; }
 
+  .hudChip {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    background: rgba(7, 19, 38, 0.62);
+    border: 1px solid rgba(125, 211, 252, 0.25);
+    border-radius: 999px;
+    padding: 3px 9px;
+    white-space: nowrap;
+    box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.35);
+  }
+  .hudChip b { color: var(--gold); font-variant-numeric: tabular-nums; }
+  .hudChip.comboHot {
+    border-color: rgba(251, 146, 60, 0.7);
+    background: rgba(154, 52, 18, 0.42);
+    box-shadow: 0 0 12px rgba(251, 146, 60, 0.3);
+  }
+  .lifeChip {
+    gap: 2px;
+    color: #fda4af;
+    border-color: rgba(251, 113, 133, 0.32);
+  }
+  #heartsWrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 1px;
+    font-size: 12px;
+    letter-spacing: -1px;
+  }
+  .waveChip {
+    color: #7dd3fc;
+    font-size: 11.5px;
+    gap: 6px;
+  }
+  .waveBar {
+    width: 38px;
+    height: 6px;
+    background: rgba(148, 163, 184, 0.22);
+    border-radius: 999px;
+    overflow: hidden;
+  }
+  .waveFill {
+    height: 100%;
+    width: 0%;
+    background: linear-gradient(90deg, #38bdf8, #fde047);
+    border-radius: 999px;
+    transition: width 0.25s ease;
+  }
+
+  .hudRight {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .iconBtn {
+    background: linear-gradient(180deg, #1d4270, #122b4d);
+    color: #f0f9ff;
+    border: 1.5px solid rgba(125, 211, 252, 0.38);
+    border-radius: 10px;
+    padding: 5px 10px;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 2px 0 #071426;
+    transition: transform 0.08s, border-color 0.15s;
+    white-space: nowrap;
+  }
+  .iconBtn:active { transform: translateY(1.5px); }
+  .iconBtn.bankBtn {
+    border-color: rgba(250, 204, 21, 0.48);
+    color: #fef9c3;
+  }
+
+  /* ===== 2.5D Sky-Island Stage ===== */
   #stageWrap {
-    position: relative; width: 100%; flex: 1; min-height: 260px;
-    margin: 7px 0; border-radius: 16px; overflow: hidden;
-    border: 2px solid rgba(56, 189, 248, 0.5);
-    box-shadow: 0 0 36px rgba(37, 99, 235, 0.28), inset 0 0 40px rgba(0,0,0,0.6);
-    background: #040714;
-  }
-  #canvas { width: 100%; height: 100%; display: block; cursor: pointer; }
-
-  #overlay {
-    position: absolute; inset: 0; z-index: 10;
-    background: radial-gradient(circle at center, rgba(15, 23, 42, 0.78), rgba(4, 6, 16, 0.94));
-    backdrop-filter: blur(5px);
-    display: flex; flex-direction: column; align-items: center; justify-content: center;
-    text-align: center; gap: 14px; padding: 22px;
-  }
-  #overlay h1 {
-    font-size: clamp(26px, 3vw, 38px);
-    background: linear-gradient(90deg, #38bdf8, #c084fc, #fde047);
-    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
-  }
-  #overlay p { font-size: 15px; color: #cbd5e1; max-width: 580px; line-height: 1.8; }
-  .tipBox {
-    background: rgba(30, 41, 59, 0.85); border: 1px solid rgba(125,211,252,0.35);
-    border-radius: 12px; padding: 10px 16px; font-size: 13px; color: #bae6fd;
-    max-width: 580px; text-align: left; line-height: 1.8;
-  }
-  #startBtn {
-    background: linear-gradient(135deg, #22c55e, #0ea5e9, #6366f1); color: #fff;
-    border: 2px solid #fde047; border-radius: 14px;
-    padding: 13px 40px; font-size: 20px; font-weight: 900;
-    cursor: pointer; box-shadow: 0 8px 28px rgba(14,165,233,0.45);
-    transition: transform 0.12s;
-  }
-  #startBtn:hover { transform: scale(1.05); }
-
-  /* Bottom Voice Radar Panel */
-  #voiceBar {
+    position: relative;
     width: 100%;
-    background: rgba(10, 16, 36, 0.94); border: 2px solid rgba(56, 189, 248, 0.38);
-    border-radius: 14px; padding: 9px 16px;
-    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;
+    max-width: 1140px;
+    margin: 0 auto;
+    flex: 1;
+    min-height: 210px;
+    border-radius: 20px;
+    overflow: hidden;
+    border: 2.5px solid #5bb8f5;
+    box-shadow:
+      0 14px 36px rgba(2, 10, 24, 0.55),
+      inset 0 0 0 1px rgba(255, 255, 255, 0.28);
+    background: #3b9ae1;
   }
-  .micStatus { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 800; }
-  #micDot {
-    width: 12px; height: 12px; border-radius: 50%; background: #64748b;
-    box-shadow: 0 0 8px rgba(100,116,139,0.5); transition: all 0.2s;
+  #canvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: pointer;
   }
-  #micDot.on { background: #22c55e; box-shadow: 0 0 14px #22c55e; }
-  #micDot.err { background: #ef4444; box-shadow: 0 0 14px #ef4444; }
-  #heardBox {
-    flex: 1; min-width: 220px;
-    background: #0f172a; border: 1.5px solid #334155; border-radius: 10px;
-    padding: 6px 14px; font-size: 15px; font-weight: 800; color: #fde047;
-    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+
+  /* Floating Stage Toast */
+  #stageToast {
+    position: absolute;
+    top: 12px;
+    left: 50%;
+    transform: translateX(-50%) translateY(-10px);
+    background: linear-gradient(180deg, rgba(16, 39, 71, 0.95), rgba(9, 24, 46, 0.96));
+    border: 1.5px solid #fde047;
+    color: #fef9c3;
+    padding: 6px 15px;
+    border-radius: 999px;
+    font-size: 12.5px;
+    font-weight: 800;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.22s, transform 0.22s;
+    z-index: 12;
+    white-space: nowrap;
+    max-width: 92%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    box-shadow: 0 8px 22px rgba(0, 0, 0, 0.4);
   }
-  #waveCanvas { width: 150px; height: 26px; display: block; }
-  #demoHint { font-size: 12px; color: #94a3b8; font-weight: 700; }
+  #stageToast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* ===== Clean Modal Overlay (Start / Settings / Report) ===== */
+  #overlay {
+    position: absolute;
+    inset: 0;
+    z-index: 20;
+    background: rgba(6, 13, 28, 0.86);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 12px;
+    overflow-y: auto;
+  }
+  .modalCard {
+    width: 100%;
+    max-width: 460px;
+    max-height: 100%;
+    overflow-y: auto;
+    background: linear-gradient(180deg, rgba(22, 48, 86, 0.97), rgba(11, 25, 48, 0.98));
+    border: 2px solid rgba(125, 211, 252, 0.55);
+    border-radius: 22px;
+    padding: 18px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 11px;
+    box-shadow: 0 24px 60px rgba(2, 10, 26, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  }
+  .modalHead { text-align: center; }
+  .modalHead h1 {
+    font-size: clamp(20px, 5vw, 25px);
+    font-weight: 900;
+    background: linear-gradient(180deg, #fef08a 0%, #fbbf24 55%, #f97316 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.4));
+  }
+  .modalHead p {
+    margin-top: 5px;
+    font-size: 12px;
+    color: var(--muted);
+    line-height: 1.5;
+  }
+  .bestStrip {
+    display: flex;
+    justify-content: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    font-size: 12px;
+    font-weight: 800;
+    color: #e0f2fe;
+    background: rgba(7, 19, 38, 0.58);
+    border: 1px solid rgba(125, 211, 252, 0.25);
+    border-radius: 12px;
+    padding: 7px 12px;
+  }
+  .bestStrip b { color: var(--gold); }
+
+  /* Learning Report & Missed Words Review */
+  .reportBox {
+    display: none;
+    background: rgba(7, 19, 38, 0.65);
+    border: 1.5px solid rgba(250, 204, 21, 0.38);
+    border-radius: 15px;
+    padding: 12px;
+    text-align: center;
+  }
+  .reportStars { font-size: 26px; letter-spacing: 5px; margin-bottom: 4px; }
+  .reportStats { font-size: 13px; color: #e0f2fe; line-height: 1.65; }
+  .reportStats b { color: var(--gold); }
+  .reviewWrap {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid rgba(125, 211, 252, 0.22);
+    text-align: left;
+  }
+  .reviewHead {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 7px;
+  }
+  .reviewTitle { font-size: 12px; font-weight: 800; color: #fda4af; }
+  .reviewAllBtn {
+    background: rgba(56, 189, 248, 0.22);
+    color: #e0f2fe;
+    border: 1px solid rgba(125, 211, 252, 0.5);
+    border-radius: 8px;
+    padding: 3px 9px;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+  }
+  .reviewChips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .reviewChip {
+    background: rgba(15, 34, 64, 0.92);
+    border: 1.5px solid rgba(251, 113, 133, 0.48);
+    color: #ffffff;
+    border-radius: 9px;
+    padding: 5px 10px;
+    font-size: 12.5px;
+    font-weight: 800;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    transition: transform 0.08s, border-color 0.15s;
+  }
+  .reviewChip span { color: #bae6fd; font-weight: 600; font-size: 11.5px; }
+  .reviewChip:active { transform: scale(0.95); }
+
+  .wxBanner {
+    display: none;
+    background: rgba(250, 204, 21, 0.14);
+    border: 1.5px solid rgba(250, 204, 21, 0.48);
+    border-radius: 12px;
+    padding: 8px 11px;
+    font-size: 12px;
+    color: #fef08a;
+    line-height: 1.5;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .wxBanner.show { display: flex; }
+  .wxGuideBtn {
+    background: rgba(250, 204, 21, 0.24);
+    color: #fef08a;
+    border: 1px solid rgba(250, 204, 21, 0.58);
+    border-radius: 8px;
+    padding: 5px 9px;
+    font-size: 11px;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .optGroup { display: flex; flex-direction: column; gap: 6px; }
+  .optLabel {
+    font-size: 12px;
+    font-weight: 800;
+    color: var(--muted);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .pillGrid { display: grid; gap: 6px; }
+  .pillGrid.cols-2 { grid-template-columns: repeat(2, 1fr); }
+  .pillGrid.cols-3 { grid-template-columns: repeat(3, 1fr); }
+  .pillGrid.cols-4 { grid-template-columns: repeat(4, 1fr); }
+  .pill {
+    background: rgba(12, 29, 56, 0.82);
+    color: #cbd5e1;
+    border: 1.5px solid rgba(125, 211, 252, 0.24);
+    border-radius: 11px;
+    padding: 8px 6px;
+    font-size: 12.5px;
+    font-weight: 800;
+    cursor: pointer;
+    text-align: center;
+    box-shadow: 0 2px 0 rgba(5, 14, 28, 0.7);
+    transition: all 0.12s;
+  }
+  .pill:active { transform: translateY(1.5px); }
+  .pill.active {
+    background: linear-gradient(180deg, rgba(14, 165, 233, 0.36), rgba(37, 99, 235, 0.42));
+    border-color: #fde047;
+    color: #fff;
+    box-shadow: 0 0 14px rgba(56, 189, 248, 0.3), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  }
+  .pill.locked {
+    color: #94a3b8;
+    border-style: dashed;
+    border-color: rgba(250, 204, 21, 0.38);
+    background: rgba(12, 26, 48, 0.55);
+  }
+
+  .modalActions { display: flex; gap: 8px; margin-top: 2px; }
+  #startBtn {
+    flex: 1;
+    background: linear-gradient(180deg, #f59e0b 0%, #ea580c 100%);
+    color: #fff;
+    border: 1.5px solid #fde047;
+    border-radius: 14px;
+    padding: 12px 16px;
+    font-size: 16px;
+    font-weight: 900;
+    cursor: pointer;
+    box-shadow: 0 7px 20px rgba(234, 88, 12, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.35), 0 3px 0 #9a3412;
+    transition: transform 0.08s;
+  }
+  #startBtn:active { transform: translateY(2px); }
+  #resumeBtn {
+    display: none;
+    background: linear-gradient(180deg, #1d4270, #122b4d);
+    color: #e0f2fe;
+    border: 1.5px solid rgba(125, 211, 252, 0.45);
+    border-radius: 14px;
+    padding: 12px 16px;
+    font-size: 15px;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 3px 0 #071426;
+  }
+  .miniHint {
+    font-size: 11px;
+    color: #93c5fd;
+    text-align: center;
+    line-height: 1.45;
+  }
+
+  /* ===== Pause & Teach Pronunciation Card ===== */
+  #teachOverlay {
+    position: absolute;
+    inset: 0;
+    z-index: 25;
+    background: rgba(6, 13, 28, 0.88);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  #teachOverlay.show { display: flex; }
+  .teachCard {
+    width: 100%;
+    max-width: 400px;
+    background: linear-gradient(180deg, #173660, #0c203d);
+    border: 2px solid #fde047;
+    border-radius: 24px;
+    padding: 20px 18px;
+    text-align: center;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.25);
+    animation: popIn 0.2s cubic-bezier(0.2, 0.9, 0.3, 1.15);
+  }
+  @keyframes popIn {
+    from { opacity: 0; transform: scale(0.92) translateY(8px); }
+    to { opacity: 1; transform: scale(1) translateY(0); }
+  }
+  .teachBadge {
+    align-self: center;
+    font-size: 12px;
+    font-weight: 800;
+    padding: 4px 13px;
+    border-radius: 999px;
+    background: rgba(250, 204, 21, 0.18);
+    color: #fde047;
+    border: 1px solid rgba(250, 204, 21, 0.45);
+  }
+  .teachWordBox {
+    background: #fffdf7;
+    border: 2.5px solid #38bdf8;
+    border-radius: 16px;
+    padding: 14px 12px;
+    box-shadow: 0 4px 0 #0284c7, inset 0 2px 0 #ffffff;
+  }
+  .teachWord {
+    font-size: clamp(28px, 7.5vw, 36px);
+    font-weight: 900;
+    color: #0f172a;
+    letter-spacing: 0.6px;
+    line-height: 1.2;
+    word-break: break-word;
+  }
+  .teachHint {
+    margin-top: 5px;
+    font-size: 16px;
+    font-weight: 800;
+    color: #d97706;
+  }
+  .teachBtns {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+  }
+  .teachPlayBtn {
+    background: linear-gradient(180deg, #1d4b80, #123157);
+    color: #f0f9ff;
+    border: 1.5px solid rgba(125, 211, 252, 0.5);
+    border-radius: 13px;
+    padding: 11px 8px;
+    font-size: 13.5px;
+    font-weight: 800;
+    cursor: pointer;
+    box-shadow: 0 3px 0 #071931;
+    transition: transform 0.08s;
+  }
+  .teachPlayBtn:active { transform: translateY(2px); }
+  .teachStatus {
+    min-height: 40px;
+    background: rgba(7, 19, 38, 0.65);
+    border: 1.5px solid rgba(125, 211, 252, 0.28);
+    border-radius: 12px;
+    padding: 8px 12px;
+    font-size: 13px;
+    font-weight: 700;
+    color: #e0f2fe;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    line-height: 1.4;
+  }
+  .teachStatus.ok {
+    background: rgba(34, 197, 94, 0.24);
+    border-color: #4ade80;
+    color: #bbf7d0;
+  }
+  #teachContinueBtn {
+    background: linear-gradient(180deg, #22c55e, #15803d);
+    color: #fff;
+    border: 1.5px solid #86efac;
+    border-radius: 13px;
+    padding: 12px 16px;
+    font-size: 15px;
+    font-weight: 900;
+    cursor: pointer;
+    box-shadow: 0 6px 18px rgba(22, 163, 74, 0.4), 0 3px 0 #14532d;
+  }
+  #teachContinueBtn:active { transform: translateY(2px); }
+
+  /* ===== WeChat Guide Overlay ===== */
+  #wxGuideOverlay {
+    position: fixed;
+    inset: 0;
+    z-index: 60;
+    background: rgba(4, 14, 30, 0.88);
+    backdrop-filter: blur(4px);
+    display: none;
+    flex-direction: column;
+    align-items: flex-end;
+    padding: calc(14px + env(safe-area-inset-top)) 20px 24px;
+    color: #fff;
+  }
+  #wxGuideOverlay.show { display: flex; }
+  .wxArrow { font-size: 40px; line-height: 1; margin-right: 6px; animation: bounceUp 1s infinite; }
+  @keyframes bounceUp { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-8px); } }
+  .wxTipCard {
+    width: 100%; max-width: 340px; margin-top: 10px;
+    background: linear-gradient(180deg, #173660, #0c203d);
+    border: 2px solid #38bdf8;
+    border-radius: 18px; padding: 16px; font-size: 14px; line-height: 1.7; color: #e2e8f0;
+  }
+  .wxTipCard b { color: #fde047; }
+  .wxTipCard button {
+    margin-top: 12px; width: 100%;
+    background: linear-gradient(180deg, #f59e0b, #ea580c); color: #fff;
+    border: 1.5px solid #fde047; border-radius: 12px; padding: 10px; font-size: 14px; font-weight: 800; cursor: pointer;
+  }
+
+  /* ===== Bottom Captain Control Dock (Focus Card + Choices + Mic) ===== */
+  #controlDock {
+    width: 100%;
+    max-width: 1140px;
+    margin: 0 auto;
+    background: linear-gradient(180deg, var(--panel-top), var(--panel-bot));
+    border: 1.5px solid var(--border);
+    border-radius: 16px;
+    padding: 8px 10px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    flex-shrink: 0;
+    box-shadow: 0 8px 26px rgba(2, 10, 24, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.14);
+  }
+
+  /* Steady Pinned Target Focus Strip (Zero Eye-Strain UX!) */
+  #focusStrip {
+    display: none;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    background: rgba(7, 19, 38, 0.72);
+    border: 1.5px solid rgba(250, 204, 21, 0.45);
+    border-radius: 12px;
+    padding: 6px 10px;
+    transition: border-color 0.2s, background 0.2s;
+  }
+  #focusStrip.show { display: flex; }
+  #focusStrip.danger {
+    border-color: #fb7185;
+    background: rgba(127, 29, 29, 0.45);
+  }
+  .focusLeft {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+    flex: 1;
+  }
+  .focusTag {
+    font-size: 11px;
+    font-weight: 800;
+    padding: 3px 7px;
+    border-radius: 7px;
+    background: rgba(250, 204, 21, 0.2);
+    color: #fde047;
+    border: 1px solid rgba(250, 204, 21, 0.4);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  #focusWord {
+    font-size: clamp(17px, 4.2vw, 22px);
+    font-weight: 900;
+    color: #ffffff;
+    letter-spacing: 0.3px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  #focusWord .matchedPart { color: #4ade80; text-decoration: underline; text-underline-offset: 3px; }
+  #focusHint {
+    font-size: 13px;
+    font-weight: 700;
+    color: #fde68a;
+    background: rgba(250, 204, 21, 0.14);
+    padding: 2px 8px;
+    border-radius: 8px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+  .focusActions {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+  }
+  .miniSpeakBtn {
+    background: linear-gradient(180deg, #0284c7, #0369a1);
+    color: #fff;
+    border: 1px solid #7dd3fc;
+    border-radius: 9px;
+    padding: 5px 9px;
+    font-size: 12px;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+    box-shadow: 0 2px 0 #0c4a6e;
+    transition: transform 0.08s;
+  }
+  .miniSpeakBtn.slow {
+    background: linear-gradient(180deg, #0d9488, #0f766e);
+    border-color: #5eead4;
+    box-shadow: 0 2px 0 #134e4a;
+  }
+  .miniSpeakBtn:active { transform: translateY(1.5px); }
+
+  /* Touch Quiz Choices Grid */
+  #choiceBar {
+    display: none;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 7px;
+  }
+  #choiceBar.show { display: grid; }
+  .choiceBtn {
+    position: relative;
+    background: linear-gradient(180deg, #1d4575, #122d52);
+    color: #ffffff;
+    border: 1.5px solid rgba(125, 211, 252, 0.46);
+    border-radius: 12px;
+    padding: 11px 8px;
+    font-size: 14.5px;
+    font-weight: 800;
+    cursor: pointer;
+    text-align: center;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.2), 0 3px 0 #07162b;
+    transition: transform 0.07s, border-color 0.12s, background 0.12s;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .choiceBtn:active { transform: translateY(2px); }
+  .choiceBtn .keyNum {
+    position: absolute;
+    top: 4px;
+    left: 6px;
+    font-size: 10px;
+    font-weight: 800;
+    color: rgba(186, 230, 253, 0.55);
+  }
+  .choiceBtn.ok {
+    background: linear-gradient(180deg, #22c55e, #15803d);
+    border-color: #86efac;
+    color: #fff;
+  }
+  .choiceBtn.err {
+    background: linear-gradient(180deg, #ef4444, #991b1b);
+    border-color: #fca5a5;
+    color: #fff;
+    animation: shakeX 0.24s;
+  }
+  @keyframes shakeX { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+
+  /* Bottom Status & Action Row */
+  .dockRow {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+  #micBtn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(7, 19, 38, 0.78);
+    border: 1.5px solid rgba(125, 211, 252, 0.28);
+    border-radius: 11px;
+    padding: 7px 10px;
+    color: var(--text);
+    font-size: 13px;
+    font-weight: 700;
+    cursor: pointer;
+    flex: 1;
+    min-width: 0;
+    text-align: left;
+    transition: border-color 0.2s, background 0.2s;
+  }
+  #micBtn.listening {
+    border-color: rgba(74, 222, 128, 0.52);
+  }
+  #micBtn.hearing {
+    border-color: #fde047;
+    background: rgba(20, 52, 84, 0.9);
+    box-shadow: 0 0 14px rgba(250, 204, 21, 0.25);
+  }
+  #micBtn.err {
+    border-color: rgba(251, 113, 133, 0.65);
+    background: rgba(88, 20, 32, 0.45);
+  }
+
+  /* Live Voice Equalizer Bars */
+  .eqBars {
+    display: inline-flex;
+    align-items: center;
+    gap: 2.5px;
+    height: 16px;
+    flex-shrink: 0;
+  }
+  .eqBars span {
+    display: block;
+    width: 3px;
+    height: 5px;
+    border-radius: 2px;
+    background: #64748b;
+    transition: height 0.12s, background 0.2s;
+  }
+  #micBtn.listening .eqBars span {
+    background: #4ade80;
+    animation: eqIdle 1.2s ease-in-out infinite;
+  }
+  #micBtn.listening .eqBars span:nth-child(2) { animation-delay: 0.15s; }
+  #micBtn.listening .eqBars span:nth-child(3) { animation-delay: 0.3s; }
+  #micBtn.listening .eqBars span:nth-child(4) { animation-delay: 0.45s; }
+  #micBtn.hearing .eqBars span {
+    background: #fde047;
+    animation: eqTalk 0.34s ease-in-out infinite;
+  }
+  #micBtn.hearing .eqBars span:nth-child(2) { animation-delay: 0.08s; }
+  #micBtn.hearing .eqBars span:nth-child(3) { animation-delay: 0.16s; }
+  #micBtn.hearing .eqBars span:nth-child(4) { animation-delay: 0.24s; }
+  #micBtn.err .eqBars span { background: #fb7185; animation: none; height: 4px; }
+  @keyframes eqIdle {
+    0%, 100% { height: 4px; opacity: 0.65; }
+    50% { height: 10px; opacity: 1; }
+  }
+  @keyframes eqTalk {
+    0%, 100% { height: 5px; }
+    50% { height: 16px; }
+  }
+
+  #heardText {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    color: #fef08a;
+    font-size: 13px;
+    font-weight: 800;
+  }
+  #heardText.ok { color: #86efac; }
+
+  .tierBadges {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-shrink: 0;
+  }
+  .tierBadge {
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 800;
+    background: rgba(7, 19, 38, 0.7);
+    color: #94a3b8;
+    border: 1px solid rgba(148, 163, 184, 0.22);
+    white-space: nowrap;
+  }
+  .tierBadge.lv1 { background: rgba(56, 189, 248, 0.2); color: #bae6fd; border-color: rgba(56, 189, 248, 0.45); }
+  .tierBadge.lv2 { background: rgba(16, 185, 129, 0.22); color: #a7f3d0; border-color: #34d399; }
+  .tierBadge.lv3 { background: rgba(168, 85, 247, 0.26); color: #f3e8ff; border-color: #e879f9; box-shadow: 0 0 10px rgba(232, 121, 249, 0.35); }
+
+  .dockBtn {
+    background: linear-gradient(180deg, #1d4575, #122d52);
+    color: #f0f9ff;
+    border: 1.5px solid rgba(125, 211, 252, 0.4);
+    border-radius: 11px;
+    padding: 7px 11px;
+    font-size: 12.5px;
+    font-weight: 800;
+    cursor: pointer;
+    white-space: nowrap;
+    flex-shrink: 0;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 2.5px 0 #07162b;
+    transition: transform 0.08s;
+  }
+  .dockBtn:active { transform: translateY(1.5px); }
+  #modeSwitchBtn {
+    border-color: rgba(250, 204, 21, 0.42);
+    color: #fef3c7;
+  }
+  #nukeBtn { min-width: 78px; text-align: center; }
+  #nukeBtn.ready {
+    background: linear-gradient(180deg, #f97316, #dc2626);
+    border-color: #fde047;
+    color: #fff;
+    box-shadow: 0 0 18px rgba(250, 204, 21, 0.65), 0 2.5px 0 #7f1d1d;
+    animation: pulseGlow 1.1s infinite;
+  }
+  @keyframes pulseGlow {
+    0%, 100% { transform: scale(1); }
+    50% { transform: scale(1.04); }
+  }
+
+  @media (max-width: 680px) {
+    .tierBadges { display: none; }
+    #choiceBar { grid-template-columns: repeat(2, 1fr); }
+    .choiceBtn .keyNum { display: none; }
+  }
+  @media (max-width: 480px) {
+    body { padding: calc(5px + env(safe-area-inset-top)) 6px calc(5px + env(safe-area-inset-bottom)); gap: 5px; }
+    #topBar { padding: 5px 8px; border-radius: 12px; gap: 4px; }
+    .hudLeft { gap: 4px; font-size: 11.5px; }
+    .hudChip { padding: 2px 6px; gap: 3px; }
+    .homeBack { padding: 3px 6px; font-size: 11px; }
+    .waveChip { display: none; }
+    .iconBtn { padding: 4px 7px; font-size: 11px; }
+    #controlDock { padding: 7px 8px; gap: 6px; border-radius: 14px; }
+    #focusStrip { padding: 5px 8px; gap: 6px; }
+    .focusTag { display: none; }
+    #focusHint { font-size: 12px; padding: 2px 6px; }
+    .miniSpeakBtn { padding: 5px 7px; font-size: 11.5px; }
+    .dockBtn { padding: 7px 8px; font-size: 11.5px; }
+    #nukeBtn { min-width: 66px; }
+    .modalCard { padding: 15px 13px; gap: 10px; }
+  }
 </style>
 </head>
 <body>
 
+<!-- ===== Top Sky-Captain HUD ===== -->
 <div id="topBar">
-  <div class="stats">
-    <span>分数: <b id="scoreEl">0</b></span>
-    <span>波次: <b id="waveEl">Wave 1</b></span>
-    <span>连击: <b id="comboEl">0</b> 🔥</span>
-    <span class="badge" id="weaponBadge">Lv.1 脉冲火神炮</span>
-    <span class="ultWrap">⚡核弹(Enter): <span id="ultOuter"><span id="ultBar"></span></span></span>
-    <span id="lifeEl">🛡️🛡️🛡️🛡️🛡️</span>
+  <div class="hudLeft">
+    <a class="homeBack" id="homeBack" href="/">← 乐园</a>
+    <span class="hudChip">🪙 <b id="scoreEl">0</b></span>
+    <span class="hudChip" id="comboChip">🔥 <b id="comboEl">0</b></span>
+    <span class="hudChip lifeChip"><span id="heartsWrap">❤️❤️❤️❤️❤️</span></span>
+    <span class="hudChip waveChip">
+      <span id="waveEl">W1</span>
+      <span class="waveBar"><span class="waveFill" id="waveFill"></span></span>
+    </span>
   </div>
-  <div class="controls">
-    <select id="modeSel" title="朗读内容">
-      <option value="alpha">① 26个英文字母 (A-Z)</option>
-      <option value="words" selected>② 趣味英语单词</option>
-      <option value="phrases">③ 实用英语短语</option>
-      <option value="grade6">④ 北京六年级18课词库</option>
-    </select>
-    <select id="speedSel" title="下落速度">
-      <option value="slow" selected>🐢 慢速（跟读启蒙）</option>
-      <option value="mid">🚀 中速（标准雷电）</option>
-      <option value="fast">⚡ 快速（口语高手）</option>
-    </select>
-    <button id="helpSpeakBtn" title="示范朗读最低敌机">🔊 示范朗读(空格)</button>
-    <button class="primary" id="restartBtn">重新出击</button>
+  <div class="hudRight">
+    <button class="iconBtn bankBtn" id="bankBtn" title="切换年级与词库">1年级·单词 ▾</button>
+    <button class="iconBtn" id="rankBtn" title="日/周/月排行榜">🏆</button>
+    <button class="iconBtn" id="pauseBtn" title="暂停 / 设置">⚙️</button>
   </div>
 </div>
 
+<!-- ===== 2.5D Sky-Island Stage ===== -->
 <div id="stageWrap">
   <canvas id="canvas"></canvas>
-  <div id="overlay">
-    <h1 id="ovTitle">🎙️⚡ 雷电语音英语大冒险</h1>
-    <p id="ovDesc">打开麦克风，<b>大声读出</b>屏幕上落下的英文字母、单词或短语！<br/>读对立刻发射雷电激光击毁敌机，连击还能解锁 <b>紫色追踪闪电</b> 与 <b>全屏核爆</b>！</p>
-    <div class="tipBox">
-      <div>🎙️ <b>建议使用 Chrome / Edge / Safari 浏览器</b>，点击开始后请允许使用麦克风</div>
-      <div>🔊 <b>遇到不会读的词？</b>点击那架敌机（或按<b>空格键</b>），外教立刻示范朗读一遍！</div>
-      <div>⚡ <b>全屏大招</b>：能量攒满 100% 后按 <b>Enter 回车键</b> 释放全屏核爆清场</div>
+  <div id="stageToast"></div>
+
+  <!-- Pause & Teach Pronunciation Card -->
+  <div id="teachOverlay">
+    <div class="teachCard">
+      <div class="teachBadge" id="teachBadge">🎓 小外教暂停教学</div>
+      <div class="teachWordBox">
+        <div class="teachWord" id="teachWord">apple</div>
+        <div class="teachHint" id="teachHint">苹果</div>
+      </div>
+      <div class="teachBtns">
+        <button class="teachPlayBtn" id="teachNormalBtn" type="button">🔊 标准朗读</button>
+        <button class="teachPlayBtn" id="teachSlowBtn" type="button">🐢 慢速跟读</button>
+      </div>
+      <div class="teachStatus" id="teachStatus">🔊 正在示范标准发音，听完跟着读一遍吧！</div>
+      <button id="teachContinueBtn" type="button">✅ 我学会了，继续飞行</button>
     </div>
-    <button id="startBtn">🎙️ 打开麦克风 · 战机起飞！</button>
+  </div>
+
+  <!-- Start / Settings / Learning Report Modal -->
+  <div id="overlay">
+    <div class="modalCard">
+      <div class="modalHead">
+        <h1 id="ovTitle">✈️ 天空之城 · 2.5D 语音英语</h1>
+        <p id="ovDesc">大声读出天空飞艇上的英语击落敌军 · 点击飞艇可切换锁定并免费听示范减速！</p>
+      </div>
+
+      <div class="bestStrip" id="bestStrip">
+        <span>🏆 最高战绩 <b id="bestScoreEl">0</b></span>
+        <span>📚 累计掌握 <b id="totalWordsEl">0</b> 词</span>
+      </div>
+
+      <div class="reportBox" id="reportBox"></div>
+
+      <div class="wxBanner" id="wxBanner">
+        <span>📱 微信内已自动切至<b>听音选词模式</b>；想开口读请点右上角 <b>···</b> 用浏览器打开</span>
+        <button class="wxGuideBtn" id="openWxGuideBtn" type="button">查看指引</button>
+      </div>
+
+      <div class="optGroup">
+        <div class="optLabel"><span>玩法模式（局内也可一键切换）</span></div>
+        <div class="pillGrid cols-2" id="playModeGrid">
+          <button class="pill" data-play="voice">🎙️ 开口语音射击</button>
+          <button class="pill" data-play="touch">👆 听音选词射击</button>
+        </div>
+      </div>
+
+      <div class="optGroup">
+        <div class="optLabel"><span>选择年级（1~6年级畅玩）</span><span id="wordCountHint"></span></div>
+        <div class="pillGrid cols-3" id="gradeGrid"></div>
+      </div>
+
+      <div class="optGroup">
+        <div class="optLabel"><span>练习内容</span></div>
+        <div class="pillGrid cols-4" id="typeGrid">
+          <button class="pill" data-type="words">单词</button>
+          <button class="pill" data-type="phrases">短语</button>
+          <button class="pill" data-type="mixed">综合</button>
+          <button class="pill" data-type="alpha">字母</button>
+        </div>
+      </div>
+
+      <div class="optGroup">
+        <div class="optLabel"><span>飞艇航速</span></div>
+        <div class="pillGrid cols-3" id="speedGrid">
+          <button class="pill" data-speed="slow">🐢 启蒙慢速</button>
+          <button class="pill" data-speed="mid">✈️ 标准中速</button>
+          <button class="pill" data-speed="fast">⚡ 极速挑战</button>
+        </div>
+      </div>
+
+      <div class="optGroup">
+        <div class="optLabel"><span>触底提示方式</span></div>
+        <div class="pillGrid cols-2" id="teachModeGrid">
+          <button class="pill" data-teach="off">🚀 流畅模式（播音+记错词）</button>
+          <button class="pill" data-teach="on">🎓 触底暂停教读</button>
+        </div>
+      </div>
+
+      <div class="modalActions">
+        <button id="resumeBtn" type="button">继续飞行</button>
+        <button id="startBtn" type="button">🎙️ 起飞挑战</button>
+      </div>
+      <div class="miniHint">💡 4连击召唤双翼僚机 · 8连击激活雷霆闪电 · 空格听领读 · Enter 放天雷清场</div>
+    </div>
   </div>
 </div>
 
-<div id="voiceBar">
-  <div class="micStatus">
-    <span id="micDot"></span>
-    <span id="micText">麦克风待命</span>
+<!-- ===== Bottom Captain Control Dock ===== -->
+<div id="controlDock">
+  <!-- Steady Pinned Target Focus Bar -->
+  <div id="focusStrip">
+    <div class="focusLeft">
+      <span class="focusTag" id="focusTag">🎯 目标</span>
+      <span id="focusWord">apple</span>
+      <span id="focusHint">苹果</span>
+    </div>
+    <div class="focusActions">
+      <button class="miniSpeakBtn" id="focusSpeakBtn" type="button" title="标准朗读并减速 (空格)">🔊 领读</button>
+      <button class="miniSpeakBtn slow" id="focusSlowBtn" type="button" title="慢速逐音节跟读">🐢 慢读</button>
+    </div>
   </div>
-  <div id="heardBox">
-    <span id="heardText">🎙️ 准备聆听你的英语朗读...</span>
-    <canvas id="waveCanvas" width="150" height="26"></canvas>
+
+  <!-- Touch Quiz Mode 4-Choice Bar -->
+  <div id="choiceBar"></div>
+
+  <!-- Mic Live Waveform + Mode Switch + Nuke -->
+  <div class="dockRow">
+    <button id="micBtn" type="button" title="点击重启麦克风">
+      <span class="eqBars" aria-hidden="true"><span></span><span></span><span></span><span></span></span>
+      <span id="heardText">准备聆听英语朗读...</span>
+    </button>
+    <div class="tierBadges">
+      <span class="tierBadge lv1" id="weaponBadge">✈️ 阳光战机 Lv.1</span>
+    </div>
+    <button class="dockBtn" id="modeSwitchBtn" type="button" title="一键切换语音 / 选词模式">👆 选词</button>
+    <button class="dockBtn" id="nukeBtn" type="button" title="满 100% 点击或按 Enter 释放天雷清场">⚡ 0%</button>
   </div>
-  <div id="demoHint">💡 点敌机或按空格听标准发音 · 连击≥8解锁紫电⚡</div>
+</div>
+
+<!-- WeChat Open-in-Browser Guide -->
+<div id="wxGuideOverlay">
+  <div class="wxArrow">↗️</div>
+  <div class="wxTipCard">
+    <div>📱 <b>开启开口语音朗读射击</b></div>
+    <div style="margin-top:6px;">
+      1. 点击屏幕右上角 <b>「···」</b> 按钮<br/>
+      2. 选择 <b>「在默认浏览器中打开」</b>（Safari / Chrome）<br/>
+      3. 允许麦克风权限，即可大声读英语击落天空飞艇！
+    </div>
+    <button id="closeWxGuideBtn" type="button">先在微信里直接玩（听音选词）</button>
+  </div>
 </div>
 
 <script>
 (() => {
+  const VOCAB = window.LEARNPARK_VOCAB;
+  const UNLOCK = window.LEARNPARK_UNLOCK;
+  const BOARD = window.LEARNPARK_BOARD;
   const canvas = document.getElementById('canvas');
   const ctx = canvas.getContext('2d');
   const stageWrap = document.getElementById('stageWrap');
-  const waveCanvas = document.getElementById('waveCanvas');
-  const wctx = waveCanvas.getContext('2d');
+
+  // Back-to-home navigation (smooth postMessage inside App.vue iframe)
+  const homeBackEl = document.getElementById('homeBack');
+  if (homeBackEl) {
+    homeBackEl.classList.add('show');
+    homeBackEl.addEventListener('click', (e) => {
+      if (window.self !== window.top) {
+        e.preventDefault();
+        window.parent.postMessage({ type: 'learnpark:back' }, '*');
+      }
+    });
+  }
+
+  // ===== Environment, Settings & Progress Stats =====
+  const isWeChat = /MicroMessenger/i.test(navigator.userAgent);
+  const hasSpeechAPI = !!(window.SpeechRecognition || window.webkitSpeechRecognition);
+  const canUseVoice = !isWeChat && hasSpeechAPI;
+
+  const saved = (() => {
+    try { return JSON.parse(localStorage.getItem('lp_en_raiden_v2') || '{}'); } catch (_) { return {}; }
+  })();
+  const statsStore = (() => {
+    try { return JSON.parse(localStorage.getItem('lp_en_stats_v1') || '{"bestScore":0,"totalWords":0}'); }
+    catch (_) { return { bestScore: 0, totalWords: 0 }; }
+  })();
+
+  let selectedGrade = saved.grade && UNLOCK.isGradeUnlocked(saved.grade) ? saved.grade : 'g1';
+  let selectedType = saved.type || 'words';
+  let selectedSpeed = saved.speed || 'slow';
+  let playMode = canUseVoice ? (saved.playMode || 'voice') : 'touch';
+  let pauseTeach = saved.pauseTeach === true; // 默认关闭：触底不弹窗打断，保持流畅体验
+  let running = false, paused = false, teaching = false, teachingItem = null, teachStatusTimer = null;
+
+  function saveSettings() {
+    try {
+      localStorage.setItem('lp_en_raiden_v2', JSON.stringify({
+        grade: selectedGrade, type: selectedType, speed: selectedSpeed, playMode, pauseTeach
+      }));
+    } catch (_) {}
+  }
+  function saveStats() {
+    try { localStorage.setItem('lp_en_stats_v1', JSON.stringify(statsStore)); } catch (_) {}
+  }
+
+  // ===== UI Elements =====
+  const scoreEl = document.getElementById('scoreEl');
+  const comboEl = document.getElementById('comboEl');
+  const comboChip = document.getElementById('comboChip');
+  const heartsWrap = document.getElementById('heartsWrap');
+  const waveEl = document.getElementById('waveEl');
+  const waveFill = document.getElementById('waveFill');
+  const bankBtn = document.getElementById('bankBtn');
+  const pauseBtn = document.getElementById('pauseBtn');
+  const stageToast = document.getElementById('stageToast');
+  const overlay = document.getElementById('overlay');
+  const ovTitle = document.getElementById('ovTitle');
+  const ovDesc = document.getElementById('ovDesc');
+  const bestScoreEl = document.getElementById('bestScoreEl');
+  const totalWordsEl = document.getElementById('totalWordsEl');
+  const reportBox = document.getElementById('reportBox');
+  const wxBanner = document.getElementById('wxBanner');
+  const wxGuideOverlay = document.getElementById('wxGuideOverlay');
+  const openWxGuideBtn = document.getElementById('openWxGuideBtn');
+  const closeWxGuideBtn = document.getElementById('closeWxGuideBtn');
+  const playModeGrid = document.getElementById('playModeGrid');
+  const choiceBar = document.getElementById('choiceBar');
+  const focusStrip = document.getElementById('focusStrip');
+  const focusTag = document.getElementById('focusTag');
+  const focusWord = document.getElementById('focusWord');
+  const focusHint = document.getElementById('focusHint');
+  const focusSpeakBtn = document.getElementById('focusSpeakBtn');
+  const focusSlowBtn = document.getElementById('focusSlowBtn');
+  const wordCountHint = document.getElementById('wordCountHint');
+  const gradeGrid = document.getElementById('gradeGrid');
+  const typeGrid = document.getElementById('typeGrid');
+  const speedGrid = document.getElementById('speedGrid');
+  const teachModeGrid = document.getElementById('teachModeGrid');
+  const startBtn = document.getElementById('startBtn');
+  const resumeBtn = document.getElementById('resumeBtn');
+  const micBtn = document.getElementById('micBtn');
+  const heardText = document.getElementById('heardText');
+  const weaponBadge = document.getElementById('weaponBadge');
+  const modeSwitchBtn = document.getElementById('modeSwitchBtn');
+  const nukeBtn = document.getElementById('nukeBtn');
+
+  let toastTimer = null;
+  function showToast(msg, ms = 1900) {
+    stageToast.textContent = msg;
+    stageToast.classList.add('show');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => stageToast.classList.remove('show'), ms);
+  }
+
+  if (isWeChat) wxBanner.classList.add('show');
+  openWxGuideBtn.addEventListener('click', () => wxGuideOverlay.classList.add('show'));
+  closeWxGuideBtn.addEventListener('click', () => wxGuideOverlay.classList.remove('show'));
+  wxGuideOverlay.addEventListener('click', (e) => { if (e.target === wxGuideOverlay) wxGuideOverlay.classList.remove('show'); });
+
+  const TYPE_LABELS = { words: '单词', phrases: '短语', mixed: '综合', alpha: '字母' };
+
+  function renderSettingsUI() {
+    bestScoreEl.textContent = statsStore.bestScore || 0;
+    totalWordsEl.textContent = statsStore.totalWords || 0;
+    playModeGrid.querySelectorAll('.pill').forEach(b => b.classList.toggle('active', b.dataset.play === playMode));
+
+    gradeGrid.innerHTML = '';
+    VOCAB.grades.forEach(g => {
+      const unlocked = UNLOCK.isGradeUnlocked(g.id);
+      const b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'pill' + (g.id === selectedGrade ? ' active' : '') + (!unlocked ? ' locked' : '');
+      b.textContent = unlocked ? g.label : `🔒 ${g.label}`;
+      b.onclick = () => {
+        if (!UNLOCK.isGradeUnlocked(g.id)) {
+          UNLOCK.openUnlockModal(g.label, () => {
+            selectedGrade = g.id;
+            saveSettings();
+            renderSettingsUI();
+          });
+          return;
+        }
+        selectedGrade = g.id;
+        saveSettings();
+        renderSettingsUI();
+      };
+      gradeGrid.appendChild(b);
+    });
+
+    typeGrid.querySelectorAll('.pill').forEach(b => b.classList.toggle('active', b.dataset.type === selectedType));
+    speedGrid.querySelectorAll('.pill').forEach(b => b.classList.toggle('active', b.dataset.speed === selectedSpeed));
+    if (teachModeGrid) {
+      teachModeGrid.querySelectorAll('.pill').forEach(b => b.classList.toggle('active', (b.dataset.teach === 'on') === pauseTeach));
+    }
+
+    const list = VOCAB.getList(selectedGrade, selectedType);
+    const gObj = VOCAB.grades.find(g => g.id === selectedGrade) || VOCAB.grades[0];
+    wordCountHint.textContent = selectedType === 'alpha' ? '26 个字母' : `共 ${list.length} 项`;
+    bankBtn.textContent = selectedType === 'alpha' ? '26字母 ▾' : `${gObj.short}·${TYPE_LABELS[selectedType]} ▾`;
+    modeSwitchBtn.textContent = playMode === 'voice' ? '👆 选词' : '🎙️ 语音';
+    if (!running) {
+      startBtn.textContent = playMode === 'touch' ? '👆 起飞 · 听音选词' : '🎙️ 起飞 · 语音挑战';
+    }
+  }
+
+  playModeGrid.addEventListener('click', (e) => {
+    const btn = e.target.closest('.pill');
+    if (!btn) return;
+    if (btn.dataset.play === 'voice' && !canUseVoice) {
+      if (isWeChat) wxGuideOverlay.classList.add('show');
+      else showToast('当前浏览器不支持语音识别，建议使用 Chrome / Safari');
+      return;
+    }
+    playMode = btn.dataset.play;
+    saveSettings(); renderSettingsUI();
+  });
+  typeGrid.addEventListener('click', (e) => {
+    const btn = e.target.closest('.pill');
+    if (!btn) return;
+    selectedType = btn.dataset.type;
+    saveSettings(); renderSettingsUI();
+  });
+  speedGrid.addEventListener('click', (e) => {
+    const btn = e.target.closest('.pill');
+    if (!btn) return;
+    selectedSpeed = btn.dataset.speed;
+    saveSettings(); renderSettingsUI();
+  });
+  if (teachModeGrid) {
+    teachModeGrid.addEventListener('click', (e) => {
+      const btn = e.target.closest('.pill');
+      if (!btn) return;
+      pauseTeach = btn.dataset.teach === 'on';
+      saveSettings(); renderSettingsUI();
+    });
+  }
+  window.addEventListener('lp-vip-changed', renderSettingsUI);
+  window.addEventListener('storage', renderSettingsUI);
+  renderSettingsUI();
 
   // ===== Web Audio Arcade SFX =====
-  let ac = null;
+  let ac = null, masterOut = null;
   function ensureAudio() {
     if (!ac) {
       const AC = window.AudioContext || window.webkitAudioContext;
-      if (AC) ac = new AC();
+      if (!AC) return null;
+      ac = new AC();
+      const comp = ac.createDynamicsCompressor();
+      const gain = ac.createGain();
+      gain.gain.value = 0.85;
+      gain.connect(comp);
+      comp.connect(ac.destination);
+      masterOut = gain;
     }
-    if (ac && ac.state === 'suspended') ac.resume();
+    if (ac.state === 'suspended' || ac.state === 'interrupted') ac.resume().catch(() => {});
+    return ac;
   }
-  function tone(f, d, type = 'sine', vol = 0.08, f2 = null, delay = 0) {
-    if (!ac) return;
+  ['pointerdown', 'touchstart', 'keydown'].forEach(ev => window.addEventListener(ev, ensureAudio, { passive: true }));
+  document.addEventListener('visibilitychange', () => { if (!document.hidden && ac) ac.resume().catch(() => {}); });
+
+  function playOsc(f, d, type, vol, f2, delay) {
+    if (!ac || !masterOut) return;
     const t = ac.currentTime + delay;
     const o = ac.createOscillator(), g = ac.createGain();
-    o.type = type; o.frequency.setValueAtTime(f, t);
-    if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + d);
-    g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + d);
-    o.connect(g); g.connect(ac.destination); o.start(t); o.stop(t + d);
+    o.type = type;
+    o.frequency.setValueAtTime(f, t);
+    if (f2) o.frequency.exponentialRampToValueAtTime(Math.max(20, f2), t + d);
+    g.gain.setValueAtTime(0.001, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.007);
+    g.gain.exponentialRampToValueAtTime(0.001, t + d);
+    o.connect(g); g.connect(masterOut);
+    o.start(t); o.stop(t + d + 0.01);
   }
-  function noiseBoom(dur = 0.24, vol = 0.13) {
-    if (!ac) return;
-    const buf = ac.createBuffer(1, ac.sampleRate * dur, ac.sampleRate);
-    const data = buf.getChannelData(0);
-    for (let i = 0; i < data.length; i++) data[i] = (Math.random() * 2 - 1) * (1 - i / data.length);
-    const src = ac.createBufferSource(); src.buffer = buf;
-    const flt = ac.createBiquadFilter(); flt.type = 'lowpass'; flt.frequency.value = 500;
-    const g = ac.createGain(); g.gain.value = vol;
-    src.connect(flt); flt.connect(g); g.connect(ac.destination); src.start();
+  function tone(f, d, type = 'sine', vol = 0.14, f2 = null, delay = 0) {
+    const ctxAudio = ensureAudio();
+    if (!ctxAudio) return;
+    if (ctxAudio.state === 'running') playOsc(f, d, type, vol, f2, delay);
+    else ctxAudio.resume().then(() => playOsc(f, d, type, vol, f2, delay)).catch(() => {});
   }
   const SFX = {
-    vulcan: () => tone(920, 0.09, 'square', 0.07, 360),
-    plasma: () => tone(1280, 0.11, 'triangle', 0.09, 480),
-    purple: () => { tone(740, 0.11, 'sawtooth', 0.07, 1360); tone(1480, 0.1, 'sine', 0.06, 620); },
-    boom: () => { noiseBoom(0.24, 0.13); tone(180, 0.18, 'sawtooth', 0.08, 45); },
-    nuke: () => { noiseBoom(0.75, 0.22); tone(90, 0.65, 'sawtooth', 0.14, 30); },
-    powerup: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.09, 'triangle', 0.08, null, i * 0.05)),
-    damage: () => { noiseBoom(0.28, 0.15); tone(200, 0.24, 'sawtooth', 0.1, 60); }
+    shoot: (lv) => {
+      if (lv === 3) { tone(760, 0.1, 'sawtooth', 0.12, 1420); tone(1480, 0.09, 'sine', 0.11, 640); }
+      else if (lv === 2) { tone(1180, 0.09, 'triangle', 0.15, 520); tone(1520, 0.07, 'sine', 0.09, 880, 0.03); }
+      else tone(920, 0.08, 'triangle', 0.13, 420);
+    },
+    boom: () => { tone(210, 0.16, 'sawtooth', 0.13, 52); tone(520, 0.09, 'sine', 0.08, 920, 0.02); },
+    nuke: () => { tone(95, 0.55, 'sawtooth', 0.2, 30); tone(760, 0.38, 'sine', 0.14, 210); },
+    powerup: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.09, 'triangle', 0.14, null, i * 0.05)),
+    heal: () => [440, 554, 659, 880].forEach((f, i) => tone(f, 0.09, 'sine', 0.13, null, i * 0.055)),
+    lock: () => tone(680, 0.04, 'sine', 0.07, 880),
+    damage: () => tone(175, 0.24, 'sawtooth', 0.16, 58)
   };
 
-  // ===== Clean Natural English TTS for Demo Pronunciation =====
+  // ===== Clean English TTS (Smart Mic-Mute Handoff) =====
   const BAD_VOICES = /Albert|Bad News|Bahh|Bells|Boing|Bubbles|Cellos|Eddy|Flo|Good News|Grandma|Grandpa|Jester|Junior|Kathy|Organ|Ralph|Reed|Rocko|Sandy|Shelley|Superstar|Trinoids|Whisper|Wobble|Zarvox|Fred/i;
   const PREF_VOICES = ['Samantha', 'Google US English', 'Ava', 'Allison', 'Daniel', 'Karen', 'Alex'];
-  let cleanVoice = null;
+  let cleanVoice = null, activeUtterance = null, speakTimer = null, demoMuteUntil = 0;
+
   function pickVoice() {
     if (!('speechSynthesis' in window)) return;
     const all = window.speechSynthesis.getVoices().filter(v => /^en[-_]/i.test(v.lang) && !BAD_VOICES.test(v.name));
@@ -224,20 +1294,37 @@
     pickVoice();
     window.speechSynthesis.onvoiceschanged = pickVoice;
   }
-  let demoMuteUntil = 0;
-  function speakDemo(text) {
-    if (!('speechSynthesis' in window)) return;
+  function speakDemo(text, muteMic = true, rate = 0.86, onDone = null) {
+    if (!('speechSynthesis' in window)) { if (onDone) onDone(); return; }
     if (!cleanVoice) pickVoice();
+    if (speakTimer) { clearTimeout(speakTimer); speakTimer = null; }
     window.speechSynthesis.cancel();
-    // Briefly pause matching for 1.3s so TTS speaker output doesn't auto-shoot the enemy!
-    demoMuteUntil = performance.now() + 1400;
-    const u = new SpeechSynthesisUtterance(text);
-    if (cleanVoice) { u.voice = cleanVoice; u.lang = cleanVoice.lang; } else u.lang = 'en-US';
-    u.rate = 0.85;
-    window.speechSynthesis.speak(u);
+    // Safety upper bound; onend clears it promptly so mic resumes quickly!
+    if (muteMic) demoMuteUntil = performance.now() + (rate < 0.75 ? 2600 : 1900);
+    speakTimer = setTimeout(() => {
+      try {
+        if (window.speechSynthesis.paused) window.speechSynthesis.resume();
+        const u = new SpeechSynthesisUtterance(text);
+        if (cleanVoice) { u.voice = cleanVoice; u.lang = cleanVoice.lang; } else u.lang = 'en-US';
+        u.rate = rate;
+        u.volume = 1;
+        activeUtterance = u;
+        u.onend = () => {
+          if (activeUtterance === u) activeUtterance = null;
+          if (muteMic) demoMuteUntil = Math.min(demoMuteUntil, performance.now() + 260);
+          if (onDone) onDone();
+        };
+        u.onerror = () => {
+          if (activeUtterance === u) activeUtterance = null;
+          if (muteMic) demoMuteUntil = performance.now() + 150;
+          if (onDone) onDone();
+        };
+        window.speechSynthesis.speak(u);
+      } catch (_) { if (onDone) onDone(); }
+    }, 30);
   }
 
-  // ===== Word Banks & Homophone Map (Critical for Kids & Single Letters!) =====
+  // ===== Smarter Kid-Friendly Speech Matching =====
   const LETTER_HOMOPHONES = {
     A: ['a','ay','hey','eh'], B: ['b','be','bee','bea'], C: ['c','see','sea','si'],
     D: ['d','dee','di'], E: ['e','ee'], F: ['f','ef','eff'], G: ['g','gee','ji'],
@@ -249,47 +1336,46 @@
     W: ['w','double u','double you'], X: ['x','ex','axe','eggs'],
     Y: ['y','why','wye'], Z: ['z','zee','zed']
   };
-
-  const BANKS = {
-    alpha: 'ABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(c => ({ text: c, hint: `读字母 ${c}` })),
-    words: [
-      { text: 'cat', hint: '小猫' }, { text: 'dog', hint: '小狗' }, { text: 'sun', hint: '太阳' },
-      { text: 'star', hint: '星星' }, { text: 'moon', hint: '月亮' }, { text: 'book', hint: '书本' },
-      { text: 'apple', hint: '苹果' }, { text: 'happy', hint: '开心' }, { text: 'blue', hint: '蓝色' },
-      { text: 'red', hint: '红色' }, { text: 'green', hint: '绿色' }, { text: 'bird', hint: '小鸟' },
-      { text: 'fish', hint: '小鱼' }, { text: 'tree', hint: '大树' }, { text: 'water', hint: '水' },
-      { text: 'fire', hint: '火焰' }, { text: 'music', hint: '音乐' }, { text: 'space', hint: '太空' },
-      { text: 'robot', hint: '机器人' }, { text: 'panda', hint: '熊猫' }, { text: 'tiger', hint: '老虎' },
-      { text: 'magic', hint: '魔法' }, { text: 'super', hint: '超级' }, { text: 'rocket', hint: '火箭' },
-      { text: 'cloud', hint: '白云' }, { text: 'hello', hint: '你好' }, { text: 'friend', hint: '朋友' }
-    ],
-    phrases: [
-      { text: 'good morning', hint: '早上好' }, { text: 'thank you', hint: '谢谢你' },
-      { text: 'good job', hint: '干得好' }, { text: 'ice cream', hint: '冰淇淋' },
-      { text: 'blue sky', hint: '蓝天' }, { text: 'happy day', hint: '开心的一天' },
-      { text: 'good night', hint: '晚安' }, { text: 'super hero', hint: '超级英雄' },
-      { text: 'space ship', hint: '宇宙飞船' }, { text: 'fast car', hint: '极速赛车' },
-      { text: 'play games', hint: '玩游戏' }, { text: 'my world', hint: '我的世界' },
-      { text: 'best friend', hint: '好朋友' }, { text: 'fly high', hint: '高高飞翔' },
-      { text: 'see you', hint: '再见' }, { text: 'well done', hint: '做得好' },
-      { text: 'how are you', hint: '你好吗' }, { text: 'let us go', hint: '我们走吧' }
-    ],
-    grade6: [
-      { text: 'inventor', hint: '发明家' }, { text: 'invention', hint: '发明物' },
-      { text: 'printing', hint: '印刷术' }, { text: 'spread', hint: '传播' },
-      { text: 'knowledge', hint: '知识' }, { text: 'light bulb', hint: '电灯泡' },
-      { text: 'useful', hint: '有用的' }, { text: 'hobbies', hint: '爱好' },
-      { text: 'reading', hint: '阅读' }, { text: 'never give up', hint: '永不放弃' },
-      { text: 'poet', hint: '诗人' }, { text: 'ancient', hint: '古代的' },
-      { text: 'nature', hint: '大自然' }, { text: 'friendship', hint: '友谊' },
-      { text: 'recite', hint: '背诵' }, { text: 'silent night', hint: '静夜' },
-      { text: 'Germany', hint: '德国' }, { text: 'hearing', hint: '听力' },
-      { text: 'musician', hint: '音乐家' }, { text: 'history', hint: '历史' },
-      { text: 'famous people', hint: '历史名人' }, { text: 'great music', hint: '伟大的音乐' }
-    ]
+  const WORD_HOMOPHONES = {
+    sun: ['son', 'some', 'song', 'sung'], one: ['won', '1', 'want'], two: ['to', 'too', '2', 'do'],
+    three: ['3', 'tree', 'free'], four: ['for', 'fore', '4', 'fall'], five: ['5', 'fine'],
+    six: ['6', 'sex', 'sick'], seven: ['7'], eight: ['ate', '8', 'it'], nine: ['9', 'night'],
+    ten: ['10', 'pen', 'tan'], red: ['read', 'rad', 'rat', 'bed'], blue: ['blew', 'bloom', 'blow'],
+    eye: ['i', 'aye', 'high', 'ice'], ear: ['year', 'hear', 'here', 'air'], sea: ['see', 'she'],
+    pear: ['pair', 'bear', 'care'], meat: ['meet', 'mid'], flower: ['flour', 'floor'],
+    right: ['write', 'ride', 'light'], know: ['no', 'now'], buy: ['by', 'bye'],
+    bear: ['bare', 'pear', 'beer'], deer: ['dear', 'near'], hour: ['our', 'are'],
+    week: ['weak', 'wake'], tail: ['tale', 'tell'], rain: ['reign', 'ring', 'run'],
+    plane: ['plain', 'play', 'plan'], ant: ['aunt', 'and', 'end'], hair: ['hare', 'here', 'her'],
+    wait: ['weight', 'wet'], sail: ['sale', 'sell'], hi: ['high'], new: ['knew', 'no'],
+    wood: ['would', 'good'], wear: ['where', 'we'], here: ['hear', 'ear'],
+    mom: ['mum', 'mama', 'man'], dad: ['daddy', 'dead', 'that'],
+    cat: ['cut', 'cap', 'kat', 'can', 'cast', 'hat'], dog: ['dock', 'dark', 'dug', 'doll'],
+    pig: ['big', 'pick', 'peg', 'peak'], pen: ['pan', 'pain', 'pin', 'ten'],
+    bag: ['back', 'bug', 'beg', 'bank'], bed: ['bad', 'bet', 'bat'], bus: ['boss', 'bath', 'but'],
+    cup: ['cap', 'cop', 'up'], hat: ['hot', 'hit', 'cat'], box: ['fox', 'books', 'boss'],
+    fox: ['box', 'folks'], cow: ['call', 'how', 'car'], hen: ['hand', 'ten', 'him'],
+    bee: ['be', 'b', 'big'], car: ['card', 'far', 'call'], map: ['mad', 'man', 'mat'],
+    toy: ['boy', 'tall'], key: ['kid', 'keep', 'tea'], sky: ['guy', 'ski'],
+    boy: ['toy', 'buy'], girl: ['go', 'gold'], fish: ['dish', 'wish', 'face'],
+    bird: ['board', 'birth', 'burn', 'bad'], book: ['look', 'cook', 'back'],
+    milk: ['meal', 'mill', 'make'], cake: ['take', 'make', 'kick'],
+    hand: ['and', 'end', 'head', 'hat'], foot: ['food', 'put'], sit: ['seat', 'set', 'see'],
+    ship: ['sheep', 'chip', 'shop'], sheep: ['ship', 'cheap'], bike: ['back', 'bake', 'like'],
+    kite: ['cat', 'kind', 'cut', 'kid'], bye: ['by', 'buy', 'my'],
+    green: ['clean', 'grin', 'queen'], pink: ['pick', 'pig', 'think'],
+    white: ['wide', 'right', 'wait'], black: ['back', 'block'],
+    run: ['rain', 'round', 'one'], jump: ['jam', 'job'], sing: ['thing', 'song', 'see'],
+    swim: ['sweet', 'swing'], play: ['plane', 'pray', 'pay'],
+    egg: ['add', 'at', 'ache'], rice: ['nice', 'rise', 'ice'], soup: ['soap', 'super'],
+    tea: ['t', 'see', 'key'], jam: ['jump', 'gym'], star: ['start', 'store'],
+    moon: ['move', 'noon', 'more'], snow: ['no', 'know', 'slow'], wind: ['win', 'wing'],
+    leaf: ['leave', 'live', 'lift'], hill: ['heal', 'here', 'hello'],
+    duck: ['dark', 'dog', 'luck'], frog: ['from', 'flag'], lion: ['line', 'lying'],
+    ball: ['all', 'boy', 'bowl'], doll: ['dog', 'door', 'tall'], door: ['dog', 'doll', 'draw']
   };
+  const PHRASE_STOP_WORDS = new Set(['a', 'an', 'the', 'to', 'of', 'in', 'on', 'at', 'us']);
 
-  // ===== Fuzzy Speech Matching =====
   function editDist(a, b) {
     const dp = Array.from({ length: a.length + 1 }, (_, i) => [i]);
     for (let j = 1; j <= b.length; j++) dp[0][j] = j;
@@ -303,414 +1389,1352 @@
     return dp[a.length][b.length];
   }
 
+  function consonantSkeleton(w) {
+    return w.replace(/[aeiouy]/g, '').replace(/(.)\1+/g, '$1');
+  }
+
+  function tokenMatchesWord(spokenTok, targetWord) {
+    if (!spokenTok || !targetWord) return false;
+    if (spokenTok === targetWord) return true;
+    // Plural / tense / stem tolerance (apple<->apples, play<->playing, brush<->brushed)
+    if (
+      spokenTok === targetWord + 's' || spokenTok === targetWord + 'es' ||
+      spokenTok === targetWord + 'ed' || spokenTok === targetWord + 'ing' ||
+      targetWord === spokenTok + 's' || targetWord === spokenTok + 'es' ||
+      targetWord === spokenTok + 'ing' || targetWord === spokenTok + 'ed'
+    ) return true;
+    const alts = WORD_HOMOPHONES[targetWord];
+    if (alts && alts.includes(spokenTok)) return true;
+
+    const len = targetWord.length;
+    const dist = editDist(spokenTok, targetWord);
+    if (len === 3 && dist <= 1 && (spokenTok[0] === targetWord[0] || spokenTok.slice(-2) === targetWord.slice(-2))) return true;
+    if (len === 4 && dist <= 1) return true;
+    if (len === 5 && (dist <= 1 || (dist === 2 && spokenTok[0] === targetWord[0]))) return true;
+    if (len >= 6 && len <= 8 && dist <= 2) return true;
+    if (len >= 9 && dist <= 3) return true;
+
+    // Consonant skeleton match (handles vowel accent differences cleanly!)
+    if (len >= 4) {
+      const sk1 = consonantSkeleton(spokenTok);
+      const sk2 = consonantSkeleton(targetWord);
+      if (sk2.length >= 3 && sk1 === sk2) return true;
+    }
+    return false;
+  }
+
   function matchesTarget(spokenRaw, targetText) {
-    const clean = spokenRaw.toLowerCase().replace(/[^a-z ]/g, ' ').replace(/\s+/g, ' ').trim();
+    const clean = spokenRaw.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
     if (!clean) return false;
     const tokens = clean.split(' ');
     const target = targetText.toLowerCase().trim();
 
-    // Single-letter mode: check homophone table!
     if (target.length === 1) {
       const alts = LETTER_HOMOPHONES[target.toUpperCase()] || [target];
       return tokens.some(tok => alts.includes(tok)) || alts.some(a => a.includes(' ') && clean.includes(a));
     }
-    // Direct substring match
     if (clean.includes(target)) return true;
 
-    // Multi-word phrase: check if every word in target matches a spoken token (with tiny fuzzy tolerance)
     const tWords = target.split(' ');
     if (tWords.length > 1) {
-      return tWords.every(tw => tokens.some(st => st === tw || (tw.length >= 4 && editDist(st, tw) <= 1)));
+      const core = tWords.filter(w => !PHRASE_STOP_WORDS.has(w));
+      const checkWords = core.length ? core : tWords;
+      let hit = 0;
+      for (const tw of checkWords) {
+        if (tokens.some(st => tokenMatchesWord(st, tw))) hit++;
+      }
+      // Pass if >= 65% of key words match (e.g., 2/2, 2/3, 3/4) — super smooth for kids!
+      return hit >= Math.max(1, Math.ceil(checkWords.length * 0.65));
     }
-    // Single word: exact or Levenshtein <= 1 for words >= 4 chars
-    return tokens.some(st => st === target || (target.length >= 4 && editDist(st, target) <= 1));
+    return tokens.some(st => tokenMatchesWord(st, target));
   }
 
-  // ===== Game State =====
-  let W = 960, H = 440, running = false, tick = 0;
-  let enemies = [], beams = [], shockwaves = [], sparks = [], popups = [], starLayers = [];
-  let score = 0, combo = 0, maxCombo = 0, lives = 5, kills = 0, wave = 1, ultCharge = 0, weaponLv = 1;
-  let shake = 0, shipX = 480, shipTilt = 0, flashAlpha = 0, spawnTimer = 0;
+  function countMatchedPhraseWords(spokenRaw, targetText) {
+    const tWords = targetText.toLowerCase().trim().split(' ');
+    if (tWords.length <= 1) return [];
+    const clean = spokenRaw.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+    if (!clean) return [];
+    const tokens = clean.split(' ');
+    return tWords.map(tw => tokens.some(st => tokenMatchesWord(st, tw)));
+  }
 
-  const scoreEl = document.getElementById('scoreEl');
-  const waveEl = document.getElementById('waveEl');
-  const comboEl = document.getElementById('comboEl');
-  const weaponBadge = document.getElementById('weaponBadge');
-  const ultBar = document.getElementById('ultBar');
-  const lifeEl = document.getElementById('lifeEl');
-  const modeSel = document.getElementById('modeSel');
-  const speedSel = document.getElementById('speedSel');
-  const overlay = document.getElementById('overlay');
-  const ovTitle = document.getElementById('ovTitle');
-  const ovDesc = document.getElementById('ovDesc');
-  const startBtn = document.getElementById('startBtn');
-  const micDot = document.getElementById('micDot');
-  const micText = document.getElementById('micText');
-  const heardText = document.getElementById('heardText');
+  // ===== Shuffle Bag =====
+  let wordBag = [];
+  function drawNextWord() {
+    const bank = VOCAB.getList(selectedGrade, selectedType);
+    const onScreen = new Set(enemies.map(e => e.text.toLowerCase()));
+    if (wordBag.length === 0) {
+      wordBag = [...bank].sort(() => Math.random() - 0.5);
+    }
+    const idx = wordBag.findIndex(w => !onScreen.has(w.text.toLowerCase()));
+    if (idx !== -1) return wordBag.splice(idx, 1)[0];
+    return wordBag.pop() || bank[0];
+  }
+
+  // ===== 2.5D Sky-Islands World & Game State =====
+  const INK = '#1d2b3a';
+  let W = 420, H = 520, dpr = 1;
+  let skyCacheCanvas = null, cachedSkyTheme = -1;
+  let floatingIslands = [], cloudLayers = [], stars = [];
+  let enemies = [], beams = [], shockwaves = [], sparks = [], puffClouds = [], popups = [], jetPuffs = [];
+  let missedWords = [];
+  let lockedEnemy = null, manualLocked = false;
+  let score = 0, combo = 0, maxCombo = 0, lives = 5, kills = 0, wave = 1, ultCharge = 0, weaponLv = 1;
+  let shake = 0, shipX = 210, shipTilt = 0, shipRecoil = 0, flashAlpha = 0, spawnAccum = 0, animTime = 0;
+  let speechPulse = 0, shieldAlarm = 0;
+
+  function getSkyThemeIdx() {
+    if (wave >= 5) return 2; // Aurora Twilight
+    if (wave >= 3) return 1; // Golden Sunset
+    return 0;                // Morning Sunlit Azure
+  }
+
+  function buildSkyCache() {
+    const theme = getSkyThemeIdx();
+    cachedSkyTheme = theme;
+    skyCacheCanvas = document.createElement('canvas');
+    skyCacheCanvas.width = Math.max(1, Math.round(W * dpr));
+    skyCacheCanvas.height = Math.max(1, Math.round(H * dpr));
+    const sc = skyCacheCanvas.getContext('2d');
+    sc.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    // 1. Lush Sky Gradient
+    const g = sc.createLinearGradient(0, 0, 0, H);
+    if (theme === 0) {
+      g.addColorStop(0, '#1866b8');
+      g.addColorStop(0.45, '#4aa9ee');
+      g.addColorStop(0.82, '#a7e0fc');
+      g.addColorStop(1, '#fef3c7');
+    } else if (theme === 1) {
+      g.addColorStop(0, '#2a377a');
+      g.addColorStop(0.42, '#b95472');
+      g.addColorStop(0.76, '#f59e0b');
+      g.addColorStop(1, '#fef08a');
+    } else {
+      g.addColorStop(0, '#0b153c');
+      g.addColorStop(0.48, '#17376e');
+      g.addColorStop(0.82, '#0e7490');
+      g.addColorStop(1, '#38bdf8');
+    }
+    sc.fillStyle = g;
+    sc.fillRect(0, 0, W, H);
+
+    // 2. Warm Sun / Moon Disc + Diagonal Atmospheric Light Rays
+    const sunX = W * 0.82, sunY = H * 0.16;
+    const sunGlow = sc.createRadialGradient(sunX, sunY, 8, sunX, sunY, Math.max(W, H) * 0.38);
+    if (theme === 0) {
+      sunGlow.addColorStop(0, 'rgba(255, 253, 224, 0.95)');
+      sunGlow.addColorStop(0.2, 'rgba(254, 240, 138, 0.45)');
+      sunGlow.addColorStop(1, 'rgba(254, 240, 138, 0)');
+    } else if (theme === 1) {
+      sunGlow.addColorStop(0, 'rgba(255, 245, 190, 0.95)');
+      sunGlow.addColorStop(0.25, 'rgba(251, 146, 60, 0.48)');
+      sunGlow.addColorStop(1, 'rgba(251, 146, 60, 0)');
+    } else {
+      sunGlow.addColorStop(0, 'rgba(224, 242, 254, 0.9)');
+      sunGlow.addColorStop(0.25, 'rgba(56, 189, 248, 0.35)');
+      sunGlow.addColorStop(1, 'rgba(56, 189, 248, 0)');
+    }
+    sc.fillStyle = sunGlow;
+    sc.fillRect(0, 0, W, H);
+
+    // Soft sunlit rays
+    sc.save();
+    sc.globalAlpha = theme === 2 ? 0.08 : 0.13;
+    sc.fillStyle = '#ffffff';
+    for (let i = 0; i < 4; i++) {
+      sc.beginPath();
+      sc.moveTo(sunX, sunY);
+      sc.lineTo(W * (0.1 + i * 0.26), H);
+      sc.lineTo(W * (0.18 + i * 0.26), H);
+      sc.closePath();
+      sc.fill();
+    }
+    sc.restore();
+
+    // 3. Faint 2.5D Perspective Skyway Grid Lines (Subtle depth cues converging toward horizon!)
+    sc.save();
+    sc.strokeStyle = theme === 2 ? 'rgba(125, 211, 252, 0.1)' : 'rgba(255, 255, 255, 0.14)';
+    sc.lineWidth = 1;
+    const vx = W * 0.5, vy = -H * 0.28;
+    for (let i = -3; i <= 3; i++) {
+      sc.beginPath();
+      sc.moveTo(vx + i * W * 0.09, 0);
+      sc.lineTo(vx + i * W * 0.26, H);
+      sc.stroke();
+    }
+    sc.restore();
+
+    // 4. Distant Horizon Cloud Bank at bottom
+    const bankY = H - 22;
+    sc.fillStyle = theme === 2 ? 'rgba(30, 64, 115, 0.42)' : 'rgba(255, 251, 235, 0.46)';
+    for (let i = 0; i < 9; i++) {
+      const cx = (i / 8) * W;
+      const rr = 34 + ((i * 19) % 24);
+      sc.beginPath();
+      sc.arc(cx, bankY + (i % 2) * 8, rr, 0, Math.PI * 2);
+      sc.fill();
+    }
+  }
+
+  function initWorldProps() {
+    const islandCount = W < 500 ? 4 : 6;
+    floatingIslands = Array.from({ length: islandCount }, (_, i) => ({
+      x: ((i + 0.5) / islandCount) * W + (Math.random() - 0.5) * 60,
+      y: (i / islandCount) * (H + 140) - 70,
+      w: 52 + (i % 3) * 20,
+      h: 22 + (i % 2) * 8,
+      cliff: 26 + (i % 3) * 10,
+      speed: 10 + (i % 3) * 4,
+      prop: ['trees', 'tower', 'waterfall'][i % 3]
+    }));
+
+    const cCount = W < 500 ? 6 : 10;
+    cloudLayers = Array.from({ length: cCount }, (_, i) => ({
+      x: Math.random() * W,
+      y: Math.random() * H,
+      sc: 0.6 + (i % 3) * 0.34,
+      speedY: 16 + (i % 3) * 14,
+      speedX: (i % 2 === 0 ? 1 : -1) * (4 + (i % 3) * 3),
+      alpha: 0.42 + (i % 3) * 0.18
+    }));
+
+    stars = Array.from({ length: 58 }, () => ({
+      x: Math.random() * W,
+      y: Math.random() * H,
+      r: 0.9 + Math.random() * 1.3,
+      phase: Math.random() * Math.PI * 2
+    }));
+  }
 
   function resize() {
-    W = stageWrap.clientWidth; H = stageWrap.clientHeight;
-    canvas.width = W; canvas.height = H;
-    shipX = W / 2;
-    starLayers = [
-      Array.from({ length: 55 }, () => ({ x: Math.random() * W, y: Math.random() * H, r: 1.0, s: 0.45, c: '#64748b' })),
-      Array.from({ length: 35 }, () => ({ x: Math.random() * W, y: Math.random() * H, r: 1.6, s: 1.15, c: '#93c5fd' })),
-      Array.from({ length: 18 }, () => ({ x: Math.random() * W, y: Math.random() * H, r: 2.3, s: 2.2, c: '#fef08a' }))
-    ];
+    dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+    W = stageWrap.clientWidth || 360;
+    H = stageWrap.clientHeight || 420;
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    shipX = Math.max(44, Math.min(W - 44, shipX || W / 2));
+    for (const en of enemies) {
+      const half = (en.boxW || 96) / 2 + 12;
+      en.x = Math.max(half, Math.min(W - half, en.x));
+    }
+    buildSkyCache();
+    initWorldProps();
   }
   window.addEventListener('resize', resize);
   resize();
 
+  // ===== Locked Enemy & Focus Strip Management =====
+  function getLockedEnemy() {
+    if (lockedEnemy && enemies.includes(lockedEnemy)) return lockedEnemy;
+    manualLocked = false;
+    if (!enemies.length) { lockedEnemy = null; return null; }
+    lockedEnemy = enemies.reduce((a, b) => (a.y > b.y ? a : b));
+    return lockedEnemy;
+  }
+
+  function renderFocusWordHtml(en) {
+    const words = en.text.split(' ');
+    if (words.length <= 1 || !en.matchedMask) return en.text;
+    return words.map((w, i) => en.matchedMask[i] ? `<span class="matchedPart">${w}</span>` : w).join(' ');
+  }
+
+  let lastFocusKey = '';
+  function syncFocusStrip() {
+    const target = getLockedEnemy();
+    if (!running || paused || !target) {
+      if (lastFocusKey !== 'hidden') {
+        lastFocusKey = 'hidden';
+        focusStrip.classList.remove('show', 'danger');
+      }
+      return;
+    }
+    const isDanger = target.y > H - 185;
+    const maskKey = target.matchedMask ? target.matchedMask.join('') : '';
+    const key = `${target.uid}|${isDanger ? 1 : 0}|${manualLocked ? 1 : 0}|${playMode}|${maskKey}`;
+    if (key === lastFocusKey) return; // Zero DOM work unless something actually changed!
+    lastFocusKey = key;
+
+    focusStrip.classList.add('show');
+    focusStrip.classList.toggle('danger', isDanger);
+    focusTag.textContent = manualLocked ? '🔒 手动锁定' : (isDanger ? '⚠️ 快读击落' : '🎯 当前目标');
+    focusWord.innerHTML = renderFocusWordHtml(target);
+    focusHint.textContent = playMode === 'touch' ? '👇 选词义' : target.hint;
+  }
+
   function updateHUD() {
     scoreEl.textContent = score;
-    waveEl.textContent = 'Wave ' + wave;
     comboEl.textContent = combo;
-    ultBar.style.width = Math.min(100, ultCharge) + '%';
-    lifeEl.textContent = '🛡️'.repeat(Math.max(0, lives));
+    comboChip.classList.toggle('comboHot', combo >= 4);
+
+    // Visual hearts
+    const clampedLives = Math.max(0, Math.min(5, lives));
+    heartsWrap.textContent = '❤️'.repeat(clampedLives) + '🖤'.repeat(5 - clampedLives);
+
+    waveEl.textContent = 'W' + wave;
+    const waveProg = ((kills % 8) / 8) * 100;
+    waveFill.style.width = `${waveProg}%`;
+
+    const pct = Math.min(100, Math.round(ultCharge));
+    nukeBtn.textContent = pct >= 100 ? '⚡ 天雷清场!' : `⚡ ${pct}%`;
+    nukeBtn.classList.toggle('ready', pct >= 100);
+
     const newLv = combo >= 8 ? 3 : (combo >= 4 ? 2 : 1);
     if (newLv > weaponLv) {
       SFX.powerup();
-      popups.push({ x: shipX, y: H - 85, text: newLv === 3 ? '⚡ 紫色追踪闪电已激活！' : '🔵 蓝色等离子激光升级！', color: newLv === 3 ? '#e879f9' : '#38bdf8', life: 55 });
+      showToast(newLv === 3 ? '⚡ 雷霆王冠觉醒！紫金追踪闪电！' : '🛸 双翼僚机出动！双倍等离子火力！');
     }
     weaponLv = newLv;
-    weaponBadge.textContent = weaponLv === 3 ? 'Lv.3 雷电追踪紫电⚡' : (weaponLv === 2 ? 'Lv.2 等离子激光' : 'Lv.1 脉冲火神炮');
+    weaponBadge.className = `tierBadge lv${weaponLv}`;
+    weaponBadge.textContent = weaponLv === 3
+      ? '⚡ 雷霆王冠 Lv.3'
+      : (weaponLv === 2 ? '🛸 双翼僚机 Lv.2' : '✈️ 阳光战机 Lv.1');
+
+    if (getSkyThemeIdx() !== cachedSkyTheme) buildSkyCache();
   }
 
   function triggerExplosion(x, y, color, big = false) {
-    shockwaves.push({ x, y, r: 8, maxR: big ? 130 : 62, color, life: big ? 26 : 18, maxLife: big ? 26 : 18 });
-    const count = big ? 44 : 24;
+    shockwaves.push({ x, y, r: 8, maxR: big ? 120 : 58, color, life: big ? 0.45 : 0.3, maxLife: big ? 0.45 : 0.3 });
+    const count = big ? 28 : 16;
     for (let i = 0; i < count; i++) {
       const a = Math.random() * Math.PI * 2;
-      const sp = 1.6 + Math.random() * (big ? 8 : 5.5);
-      const cols = ['#ffffff', '#fef08a', '#f97316', color];
-      sparks.push({ x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, size: 2.5 + Math.random() * 3, color: cols[i % cols.length], life: 26 + Math.random() * 12 });
+      const sp = 70 + Math.random() * (big ? 270 : 180);
+      const cols = ['#ffffff', '#fef08a', '#fb923c', color];
+      sparks.push({
+        x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 25,
+        size: 2.5 + Math.random() * 2.8, color: cols[i % cols.length],
+        life: 0.44 + Math.random() * 0.24, maxLife: 0.68
+      });
     }
-    shake = Math.max(shake, big ? 15 : 7);
+    // Cartoon smoke/cloud puffs on airship pop!
+    const puffs = big ? 7 : 4;
+    for (let i = 0; i < puffs; i++) {
+      const a = (i / puffs) * Math.PI * 2 + Math.random() * 0.5;
+      puffClouds.push({
+        x: x + Math.cos(a) * 10, y: y + Math.sin(a) * 8,
+        vx: Math.cos(a) * (25 + Math.random() * 35), vy: Math.sin(a) * 20 - 14,
+        r: 9 + Math.random() * 9, life: 0.42, maxLife: 0.42
+      });
+    }
+    if (sparks.length > 150) sparks.splice(0, sparks.length - 150);
+    shake = Math.max(shake, big ? 10 : 4.5);
   }
 
   function blastEnemy(en) {
     combo++;
     if (combo > maxCombo) maxCombo = combo;
-    ultCharge = Math.min(100, ultCharge + 14);
-    const pts = en.text.length * 25 + Math.min(100, combo * 10);
+    ultCharge = Math.min(100, ultCharge + 15);
+    const pts = en.text.length * 20 + Math.min(90, combo * 10);
     score += pts;
     kills++;
-    if (weaponLv === 3) SFX.purple(); else if (weaponLv === 2) SFX.plasma(); else SFX.vulcan();
+    statsStore.totalWords = (statsStore.totalWords || 0) + 1;
+    if (score > (statsStore.bestScore || 0)) statsStore.bestScore = score;
+    saveStats();
+
+    shipRecoil = 1.0;
+    SFX.shoot(weaponLv);
     SFX.boom();
-    beams.push({ x1: shipX, y1: H - 56, x2: en.x, y2: en.y, lv: weaponLv, life: 16 });
+    const deckY = H - 46;
+    beams.push({ x1: shipX, y1: deckY - 18, x2: en.x, y2: en.y, lv: weaponLv, life: 0.24, maxLife: 0.24 });
+    if (weaponLv >= 2) {
+      beams.push({ x1: shipX - 36, y1: deckY - 4, x2: en.x, y2: en.y, lv: 2, life: 0.2, maxLife: 0.2 });
+      beams.push({ x1: shipX + 36, y1: deckY - 4, x2: en.x, y2: en.y, lv: 2, life: 0.2, maxLife: 0.2 });
+    }
     triggerExplosion(en.x, en.y, en.color, en.text.length >= 9);
-    popups.push({ x: en.x, y: en.y - 10, text: `🎯 读对啦! +${pts}`, color: '#4ade80', life: 45 });
+    const praise = combo >= 8 ? `⚡ +${pts} (${combo}连击!)` : (combo >= 4 ? `🔥 +${pts}` : `✨ +${pts}`);
+    popups.push({ x: en.x, y: en.y - 14, text: praise, color: '#fef08a', life: 0.95, maxLife: 0.95 });
+
     enemies = enemies.filter(x => x !== en);
+    if (lockedEnemy === en) { lockedEnemy = null; manualLocked = false; }
 
     const nextWave = 1 + Math.floor(kills / 8);
     if (nextWave > wave) {
       wave = nextWave;
-      popups.push({ x: W / 2, y: H * 0.35, text: `🚀 进入 Wave ${wave}！`, color: '#fde047', life: 60 });
+      if (lives < 5) {
+        lives++;
+        SFX.heal();
+        showToast(`🌟 进入 Wave ${wave} · 天空护盾恢复 +1 ❤️`);
+      } else {
+        showToast(`🌟 进入 Wave ${wave}！飞向更高云端！`);
+      }
     }
     updateHUD();
+    syncFocusStrip();
+    if (playMode === 'touch') setTimeout(() => refreshTouchChoices(true), 60);
   }
 
   function fireNuke() {
-    if (!running || ultCharge < 100) return;
-    ultCharge = 0; flashAlpha = 0.85; SFX.nuke();
-    shockwaves.push({ x: shipX, y: H - 40, r: 20, maxR: Math.max(W, H), color: '#fde047', life: 34, maxLife: 34 });
-    for (const en of enemies) { score += 100; kills++; triggerExplosion(en.x, en.y, en.color, true); }
-    enemies = [];
-    popups.push({ x: W / 2, y: H / 2, text: '💥 雷电核爆！全屏清空！', color: '#fde047', life: 60 });
+    if (!running || paused || ultCharge < 100) return;
+    ultCharge = 0; flashAlpha = 0.65; SFX.nuke();
+    shockwaves.push({ x: shipX, y: H - 46, r: 16, maxR: Math.max(W, H) * 1.1, color: '#fde047', life: 0.6, maxLife: 0.6 });
+    for (const en of enemies) {
+      score += 80; kills++;
+      statsStore.totalWords = (statsStore.totalWords || 0) + 1;
+      triggerExplosion(en.x, en.y, en.color, true);
+    }
+    if (score > (statsStore.bestScore || 0)) statsStore.bestScore = score;
+    saveStats();
+    enemies = []; lockedEnemy = null; manualLocked = false;
+    showToast('⚡ 天雷清场！云端敌人全灭！');
     updateHUD();
+    syncFocusStrip();
+    if (playMode === 'touch') refreshTouchChoices(true);
   }
 
+  function getEnemyFontSize(text) {
+    const isNarrow = W < 440;
+    if (text.length >= 15) return isNarrow ? 14.5 : 17;
+    if (text.length >= 10) return isNarrow ? 16.5 : 19;
+    return isNarrow ? 18.5 : 21;
+  }
+
+  let enemyUid = 1;
   function spawnEnemy() {
-    const bank = BANKS[modeSel.value];
-    // Avoid duplicating a word already on screen
-    const onScreen = new Set(enemies.map(e => e.text.toLowerCase()));
-    const pool = bank.filter(b => !onScreen.has(b.text.toLowerCase()));
-    const item = (pool.length ? pool : bank)[Math.floor(Math.random() * (pool.length || bank.length))];
+    const item = drawNextWord();
+    const fontSize = getEnemyFontSize(item.text);
+    ctx.font = `900 ${fontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+    const tw = ctx.measureText(item.text).width;
+    const boxW = Math.min(W - 30, Math.max(108, tw + 34));
+    const half = boxW / 2 + 16;
 
-    const spdMap = { slow: 0.34, mid: 0.56, fast: 0.84 };
-    const waveBoost = Math.min(0.4, (wave - 1) * 0.06);
-    const lenFactor = item.text.length > 7 ? 0.72 : 1.0;
-    const palette = ['#38bdf8', '#f43f5e', '#a855f7', '#fb923c', '#22c55e'];
-    const pad = 110;
+    let x = half + Math.random() * Math.max(10, W - half * 2);
+    for (let tries = 0; tries < 10; tries++) {
+      const cand = half + Math.random() * Math.max(10, W - half * 2);
+      const clash = enemies.some(e => e.y < 150 && Math.abs(e.x - cand) < (e.boxW + boxW) * 0.48);
+      if (!clash) { x = cand; break; }
+    }
+
+    const spdMap = { slow: 23, mid: 38, fast: 54 };
+    const waveBoost = Math.min(18, (wave - 1) * 3.0);
+    const lenFactor = item.text.length > 9 ? 0.76 : 1.0;
+    const palette = ['#ef4444', '#8b5cf6', '#f59e0b', '#10b981', '#0ea5e9'];
+    const kind = item.text.length >= 10 ? 'blimp' : ['blimp', 'saucer', 'glider'][enemyUid % 3];
+
     enemies.push({
-      x: pad + Math.random() * Math.max(80, W - pad * 2),
-      y: -36,
-      vy: (spdMap[speedSel.value] + waveBoost) * lenFactor,
-      text: item.text,
-      hint: item.hint,
-      color: palette[Math.floor(Math.random() * palette.length)]
+      uid: enemyUid++,
+      x, y: -42,
+      vy: (spdMap[selectedSpeed] + waveBoost) * lenFactor,
+      text: item.text, hint: item.hint, fontSize, boxW,
+      kind,
+      color: palette[Math.floor(Math.random() * palette.length)],
+      demoFlash: 0, slowTimer: 0,
+      phase: Math.random() * Math.PI * 2,
+      matchedMask: null
     });
+    syncFocusStrip();
   }
 
-  // ===== Live Speech Recognition + Microphone Waveform =====
-  let recognition = null;
-  let analyser = null, freqData = null;
-
-  async function initMicWaveform() {
-    try {
-      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-      ensureAudio();
-      const src = ac.createMediaStreamSource(stream);
-      analyser = ac.createAnalyser();
-      analyser.fftSize = 64;
-      freqData = new Uint8Array(analyser.frequencyBinCount);
-      src.connect(analyser);
-    } catch (_) {}
+  // ===== Speech Recognition (Live Waveform + Friendly Recovery) =====
+  let recognition = null, lastMatchedAt = 0, hearingTimer = null;
+  function setMicVisual(state, text, isOk = false) {
+    micBtn.classList.remove('listening', 'hearing', 'err');
+    if (state) micBtn.classList.add(state);
+    heardText.classList.toggle('ok', isOk);
+    if (text !== undefined) heardText.textContent = text;
   }
-
-  function initSpeechRecognition() {
+  function pulseHearing() {
+    speechPulse = 1.0;
+    if (playMode === 'voice') {
+      micBtn.classList.add('hearing');
+      if (hearingTimer) clearTimeout(hearingTimer);
+      hearingTimer = setTimeout(() => micBtn.classList.remove('hearing'), 520);
+    }
+  }
+  function stopRecognition() {
+    if (recognition) {
+      try { recognition.onend = null; recognition.stop(); } catch (_) {}
+      recognition = null;
+    }
+    setMicVisual('');
+  }
+  function startSpeechRecognition() {
     const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
     if (!SR) {
-      micDot.className = 'err';
-      micText.textContent = '当前浏览器不支持语音识别';
-      heardText.textContent = '⚠️ 请使用最新版 Chrome 或 Edge 浏览器打开！';
+      setMicVisual('err', '当前浏览器不支持语音，点右侧切「👆 选词」');
       return;
     }
-    if (recognition) { try { recognition.stop(); } catch (_) {} }
-    recognition = new SR();
-    recognition.lang = 'en-US';
-    recognition.continuous = true;
-    recognition.interimResults = true;
-    recognition.maxAlternatives = 3;
+    stopRecognition();
+    const rec = new SR();
+    rec.lang = 'en-US';
+    rec.continuous = true;
+    rec.interimResults = true;
+    rec.maxAlternatives = 8;
 
-    recognition.onstart = () => {
-      micDot.className = 'on';
-      micText.textContent = '麦克风收音中';
+    rec.onstart = () => {
+      setMicVisual('listening', '正在聆听，大声读出目标英语...');
     };
-    recognition.onerror = (ev) => {
-      if (ev.error === 'not-allowed') {
-        micDot.className = 'err';
-        micText.textContent = '未允许麦克风权限';
-        heardText.textContent = '⚠️ 请在浏览器地址栏点击麦克风图标允许权限后刷新！';
+    rec.onsoundstart = pulseHearing;
+    rec.onspeechstart = pulseHearing;
+    rec.onerror = (ev) => {
+      if (ev.error === 'not-allowed' || ev.error === 'service-not-allowed') {
+        setMicVisual('err', '未允许麦克风 · 点此重试或点右侧切选词');
+      } else if (ev.error !== 'no-speech') {
+        setMicVisual('', '语音收音中断 · 点此恢复聆听');
       }
     };
-    recognition.onend = () => {
-      if (running) {
-        setTimeout(() => { try { recognition.start(); } catch (_) {} }, 180);
+    rec.onend = () => {
+      if (running && (!paused || teaching) && playMode === 'voice' && recognition === rec) {
+        setTimeout(() => {
+          if (running && (!paused || teaching) && playMode === 'voice' && recognition === rec) {
+            try { rec.start(); } catch (_) {
+              setMicVisual('', '麦克风已暂停 · 点击此处继续收音');
+            }
+          }
+        }, 240);
       } else {
-        micDot.className = '';
-        micText.textContent = '麦克风已暂停';
+        setMicVisual('');
       }
     };
-    recognition.onresult = (ev) => {
-      if (!running || performance.now() < demoMuteUntil) return;
-      // Inspect newest result & all alternatives immediately (interim + final = ultra-low latency!)
+    rec.onresult = (ev) => {
+      if (!running || (paused && !teaching) || performance.now() < demoMuteUntil) return;
+      pulseHearing();
       const res = ev.results[ev.results.length - 1];
       const candidates = [];
       for (let i = 0; i < res.length; i++) candidates.push(res[i].transcript);
+      // Also combine with previous segment so multi-word phrases split across pauses still match!
+      if (ev.results.length >= 2) {
+        const prev = ev.results[ev.results.length - 2];
+        if (prev && prev[0]) candidates.push(prev[0].transcript + ' ' + (candidates[0] || ''));
+      }
       const displayStr = candidates[0] ? candidates[0].trim() : '';
-      if (displayStr) heardText.textContent = `🎙️ 听到你说: "${displayStr}"`;
+      if (displayStr) setMicVisual('listening', `听到：“${displayStr}”`, false);
 
-      // Match against lowest matching enemy on screen first!
-      const sorted = [...enemies].sort((a, b) => b.y - a.y);
-      for (const en of sorted) {
+      // Interactive follow-along check while Teaching Card is open
+      if (teaching && teachingItem) {
+        if (candidates.some(c => matchesTarget(c, teachingItem.text))) {
+          const stEl = document.getElementById('teachStatus');
+          if (stEl) {
+            stEl.className = 'teachStatus ok';
+            stEl.textContent = '🎉 读得太标准啦！学会新词，继续飞行！';
+          }
+          SFX.powerup();
+          teachingItem = null;
+          setTimeout(closeTeachModal, 720);
+        }
+        return;
+      }
+
+      if (performance.now() - lastMatchedAt < 170) return;
+
+      // Check locked enemy first, then lowest-to-highest!
+      const locked = getLockedEnemy();
+      const ordered = [...enemies].sort((a, b) => (a === locked ? -1 : (b === locked ? 1 : b.y - a.y)));
+
+      // Update partial phrase highlight on locked enemy
+      if (locked && locked.text.includes(' ') && displayStr) {
+        locked.matchedMask = countMatchedPhraseWords(displayStr, locked.text);
+        syncFocusStrip();
+      }
+
+      for (const en of ordered) {
         if (candidates.some(c => matchesTarget(c, en.text))) {
+          lastMatchedAt = performance.now();
+          setMicVisual('listening', `✅ 读准了：“${en.text}”`, true);
           blastEnemy(en);
           break;
         }
       }
     };
-    try { recognition.start(); } catch (_) {}
+
+    recognition = rec;
+    try { rec.start(); } catch (_) {}
   }
 
-  function startGame() {
+  // ===== Touch Quiz Mode =====
+  let currentChoiceTarget = null;
+  let currentChoiceButtons = [];
+  function refreshTouchChoices(force = false) {
+    if (playMode !== 'touch' || !running || paused) {
+      choiceBar.classList.remove('show');
+      currentChoiceTarget = null;
+      currentChoiceButtons = [];
+      return;
+    }
+    choiceBar.classList.add('show');
+    const target = getLockedEnemy();
+    if (!target) {
+      choiceBar.innerHTML = '';
+      currentChoiceTarget = null;
+      currentChoiceButtons = [];
+      return;
+    }
+    if (!force && currentChoiceTarget === target) return;
+    currentChoiceTarget = target;
+
+    // Auto-pronounce newly locked target so kids learn listening + meaning together
+    speakDemo(target.text, false);
+
+    const bank = VOCAB.getList(selectedGrade, selectedType);
+    const distractors = bank
+      .filter(item => item.hint !== target.hint && item.text !== target.text)
+      .sort(() => Math.random() - 0.5)
+      .slice(0, 3);
+    const options = [
+      { label: target.hint, correct: true },
+      ...distractors.map(d => ({ label: d.hint, correct: false }))
+    ].sort(() => Math.random() - 0.5);
+
+    choiceBar.innerHTML = '';
+    currentChoiceButtons = [];
+    options.forEach((opt, idx) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'choiceBtn';
+      btn.innerHTML = `<span class="keyNum">${idx + 1}</span>${opt.label}`;
+      const triggerPick = () => {
+        if (!running || paused) return;
+        ensureAudio();
+        if (opt.correct && enemies.includes(target)) {
+          btn.classList.add('ok');
+          blastEnemy(target);
+        } else {
+          btn.classList.add('err');
+          combo = 0;
+          SFX.damage();
+          updateHUD();
+          setTimeout(() => btn.classList.remove('err'), 260);
+        }
+      };
+      btn.addEventListener('pointerdown', (e) => { e.preventDefault(); triggerPick(); });
+      choiceBar.appendChild(btn);
+      currentChoiceButtons.push({ btn, triggerPick });
+    });
+  }
+
+  function syncModeDock() {
+    modeSwitchBtn.textContent = playMode === 'voice' ? '👆 选词' : '🎙️ 语音';
+    if (playMode === 'touch') {
+      stopRecognition();
+      setMicVisual('', isWeChat
+        ? '📱 听音选词中 · 点此看浏览器开麦指引'
+        : '👆 听音选词模式 · 点飞艇或按空格重听发音');
+      refreshTouchChoices(true);
+    } else {
+      choiceBar.classList.remove('show');
+      currentChoiceTarget = null;
+      startSpeechRecognition();
+    }
+    syncFocusStrip();
+    setTimeout(resize, 30);
+  }
+
+  // Seamless mid-game mode switch!
+  modeSwitchBtn.addEventListener('click', () => {
     ensureAudio();
-    initMicWaveform();
-    enemies = []; beams = []; shockwaves = []; sparks = []; popups = [];
+    if (playMode === 'touch') {
+      if (!canUseVoice) {
+        if (isWeChat) wxGuideOverlay.classList.add('show');
+        else showToast('当前浏览器不支持语音识别，请使用 Chrome / Safari');
+        return;
+      }
+      playMode = 'voice';
+      showToast('🎙️ 已切换为开口语音射击！');
+    } else {
+      playMode = 'touch';
+      showToast('👆 已切换为听音选词射击！');
+    }
+    saveSettings();
+    renderSettingsUI();
+    if (running && !paused) syncModeDock();
+  });
+
+  // ===== Pause & Teach Pronunciation Modal =====
+  const teachOverlay = document.getElementById('teachOverlay');
+  const teachBadge = document.getElementById('teachBadge');
+  const teachWord = document.getElementById('teachWord');
+  const teachHint = document.getElementById('teachHint');
+  const teachStatus = document.getElementById('teachStatus');
+  const teachNormalBtn = document.getElementById('teachNormalBtn');
+  const teachSlowBtn = document.getElementById('teachSlowBtn');
+  const teachContinueBtn = document.getElementById('teachContinueBtn');
+
+  function playTeachAudio(rate = 0.85) {
+    if (!teachingItem) return;
+    ensureAudio();
+    teachStatus.className = 'teachStatus';
+    teachStatus.textContent = rate < 0.75 ? '🐢 慢速示范发音中，仔细听每个音节...' : '🔊 标准发音示范中...';
+    if (teachStatusTimer) clearTimeout(teachStatusTimer);
+    speakDemo(teachingItem.text, playMode === 'voice', rate, () => {
+      if (!teaching || !teachingItem) return;
+      teachStatus.className = 'teachStatus';
+      teachStatus.textContent = playMode === 'voice'
+        ? `🎙️ 轮到你啦！大声跟读「${teachingItem.text}」自动起飞`
+        : '👂 多听两遍记住读音，学会后点击下方继续';
+    });
+    teachStatusTimer = setTimeout(() => {
+      if (!teaching || !teachingItem) return;
+      teachStatus.className = 'teachStatus';
+      teachStatus.textContent = playMode === 'voice'
+        ? `🎙️ 轮到你啦！大声跟读「${teachingItem.text}」自动起飞`
+        : '👂 多听两遍记住读音，学会后点击下方继续';
+    }, rate < 0.75 ? 2400 : 1700);
+  }
+
+  function openTeachModal(en) {
+    teaching = true;
+    paused = true;
+    teachingItem = { text: en.text, hint: en.hint };
+    choiceBar.classList.remove('show');
+    focusStrip.classList.remove('show');
+    teachBadge.textContent = lives > 0
+      ? `🎓 小外教暂停教室 · 剩余护盾 ❤️ × ${lives}`
+      : '🎓 最后一词教学 · 学完查看本局战报';
+    teachWord.textContent = en.text;
+    teachHint.textContent = en.hint;
+    teachContinueBtn.textContent = lives > 0 ? '✅ 我学会了，继续飞行' : '✅ 我学会了，查看战报';
+    teachOverlay.classList.add('show');
+    playTeachAudio(0.85);
+  }
+
+  function closeTeachModal() {
+    if (!teaching) return;
+    teaching = false;
+    teachingItem = null;
+    if (teachStatusTimer) { clearTimeout(teachStatusTimer); teachStatusTimer = null; }
+    teachOverlay.classList.remove('show');
+    if (lives <= 0) {
+      openMenu(true);
+      return;
+    }
+    paused = false;
+    syncFocusStrip();
+    if (playMode === 'touch') refreshTouchChoices(true);
+  }
+
+  teachNormalBtn.addEventListener('click', () => playTeachAudio(0.85));
+  teachSlowBtn.addEventListener('click', () => playTeachAudio(0.6));
+  teachContinueBtn.addEventListener('click', closeTeachModal);
+
+  // ===== Game Controls =====
+  function startNewGame() {
+    ensureAudio();
+    teaching = false; teachingItem = null; teachOverlay.classList.remove('show');
+    enemies = []; beams = []; shockwaves = []; sparks = []; puffClouds = []; popups = []; jetPuffs = [];
+    missedWords = []; wordBag = []; lockedEnemy = null; manualLocked = false;
     score = 0; combo = 0; maxCombo = 0; lives = 5; kills = 0; wave = 1; ultCharge = 0; weaponLv = 1;
-    spawnTimer = 0; running = true;
+    spawnAccum = 0; running = true; paused = false;
+    reportBox.style.display = 'none';
+    resumeBtn.style.display = 'none';
     overlay.style.display = 'none';
-    initSpeechRecognition();
+    buildSkyCache();
     spawnEnemy();
+    syncModeDock();
     updateHUD();
   }
 
-  startBtn.addEventListener('click', startGame);
-  document.getElementById('restartBtn').addEventListener('click', startGame);
-  modeSel.addEventListener('change', () => { if (running) startGame(); });
-  speedSel.addEventListener('change', () => { if (running) startGame(); });
-
-  function demoLowestEnemy() {
-    if (!enemies.length) return;
-    const lowest = enemies.reduce((a, b) => (a.y > b.y ? a : b));
-    speakDemo(lowest.text);
-    popups.push({ x: lowest.x, y: lowest.y - 24, text: `🔊 ${lowest.text}`, color: '#7dd3fc', life: 45 });
+  let reviewSeqTimer = null;
+  function speakMissedAll(words) {
+    if (!words.length) return;
+    if (reviewSeqTimer) clearTimeout(reviewSeqTimer);
+    let idx = 0;
+    const step = () => {
+      if (idx >= words.length) return;
+      speakDemo(words[idx], false, 0.8, () => {
+        idx++;
+        reviewSeqTimer = setTimeout(step, 420);
+      });
+    };
+    step();
   }
-  document.getElementById('helpSpeakBtn').addEventListener('click', demoLowestEnemy);
-  window.addEventListener('keydown', (e) => {
-    if (!running) return;
-    if (e.code === 'Space') { e.preventDefault(); demoLowestEnemy(); }
-    if (e.code === 'Enter') { e.preventDefault(); fireNuke(); }
+
+  function openMenu(isGameOver = false) {
+    teaching = false; teachingItem = null; teachOverlay.classList.remove('show');
+    choiceBar.classList.remove('show');
+    focusStrip.classList.remove('show');
+    if (isGameOver) {
+      running = false; paused = false; stopRecognition();
+      const stars = kills >= 20 ? '⭐⭐⭐' : (kills >= 8 ? '⭐⭐' : '⭐');
+      const rank = kills >= 20 ? '天空之城王牌机长' : (kills >= 8 ? '云端语音小达人' : '勇敢见习飞行员');
+      ovTitle.textContent = `🌟 ${rank}`;
+      ovDesc.textContent = '点击下方待巩固词可听发音，再来刷新天空纪录吧！';
+
+      let reviewHtml = '';
+      if (missedWords.length) {
+        const uniqueMissed = [];
+        const seen = new Set();
+        for (const m of missedWords) {
+          if (!seen.has(m.text)) { seen.add(m.text); uniqueMissed.push(m); }
+        }
+        const topMissed = uniqueMissed.slice(0, 6);
+        reviewHtml = `
+          <div class="reviewWrap">
+            <div class="reviewHead">
+              <div class="reviewTitle">📌 本局待巩固词（点词听发音）：</div>
+              <button class="reviewAllBtn" type="button" data-say-all="${topMissed.map(m => m.text).join('|').replace(/"/g, '&quot;')}">🔊 全部连读</button>
+            </div>
+            <div class="reviewChips">
+              ${topMissed.map(m => `<button class="reviewChip" type="button" data-say="${m.text.replace(/"/g, '&quot;')}">🔊 ${m.text} <span>${m.hint}</span></button>`).join('')}
+            </div>
+          </div>`;
+      }
+      reportBox.style.display = 'block';
+      reportBox.innerHTML = `
+        <div class="reportStars">${stars}</div>
+        <div class="reportStats">Wave <b>${wave}</b> · 战绩 <b>${score}</b> · 掌握 <b>${kills}</b> 词 · 最高连击 <b>${maxCombo}</b></div>
+        <div id="rankResultRow" style="margin-top:8px;font-size:12px;color:#7dd3fc;font-weight:700;"></div>
+        ${reviewHtml}
+      `;
+      if (score > 0 && BOARD) {
+        const rankRow = document.getElementById('rankResultRow');
+        rankRow.textContent = '☁️ 正在上传战绩到排行榜...';
+        BOARD.submitScore({
+          game: 'english',
+          grade: selectedType === 'alpha' ? 'alpha' : selectedGrade,
+          score, kills, maxCombo
+        }).then((r) => {
+          if (!rankRow) return;
+          if (r && r.ok) {
+            rankRow.innerHTML = `🏆 已上榜：日榜第 <b>${r.rankDay || '-'}</b> · 周榜第 <b>${r.rankWeek || '-'}</b> · 月榜第 <b>${r.rankMonth || '-'}</b> <button type="button" data-open-board="1" style="margin-left:6px;background:rgba(250,204,21,0.22);color:#fef9c3;border:1px solid #fde047;border-radius:7px;padding:2px 8px;font-size:11px;font-weight:800;cursor:pointer;">查看榜单</button>`;
+          } else {
+            rankRow.textContent = '';
+          }
+        });
+      }
+      startBtn.textContent = playMode === 'touch' ? '👆 再次起飞' : '🎙️ 再次起飞';
+      resumeBtn.style.display = 'none';
+    } else if (running) {
+      paused = true; stopRecognition();
+      ovTitle.textContent = '⚙️ 航站与词库设置';
+      ovDesc.textContent = '随时切换 1~6 年级词库、语音/选词模式与航速';
+      reportBox.style.display = 'none';
+      startBtn.textContent = '重新起飞';
+      resumeBtn.style.display = 'inline-block';
+    }
+    renderSettingsUI();
+    overlay.style.display = 'flex';
+  }
+
+  reportBox.addEventListener('click', (e) => {
+    if (e.target.closest('[data-open-board]')) {
+      BOARD && BOARD.openBoardModal({ game: 'english', period: 'day' });
+      return;
+    }
+    const allBtn = e.target.closest('[data-say-all]');
+    if (allBtn) {
+      ensureAudio();
+      speakMissedAll(allBtn.dataset.sayAll.split('|').filter(Boolean));
+      return;
+    }
+    const chip = e.target.closest('[data-say]');
+    if (!chip) return;
+    ensureAudio();
+    speakDemo(chip.dataset.say, false, 0.84);
   });
-  // Click any enemy on canvas to hear its standard pronunciation!
-  canvas.addEventListener('click', (e) => {
+
+  document.getElementById('rankBtn').addEventListener('click', () => {
+    if (running && !paused) openMenu(false);
+    BOARD && BOARD.openBoardModal({ game: 'english', period: 'day' });
+  });
+
+  function resumeGame() {
     if (!running) return;
+    ensureAudio();
+    paused = false;
+    overlay.style.display = 'none';
+    syncModeDock();
+  }
+
+  startBtn.addEventListener('click', startNewGame);
+  resumeBtn.addEventListener('click', resumeGame);
+  bankBtn.addEventListener('click', () => openMenu(false));
+  pauseBtn.addEventListener('click', () => openMenu(false));
+  micBtn.addEventListener('click', () => {
+    ensureAudio();
+    if (playMode === 'touch') {
+      if (isWeChat) wxGuideOverlay.classList.add('show');
+      else demoLockedEnemy(0.84);
+      return;
+    }
+    if (!running) startNewGame();
+    else { paused = false; startSpeechRecognition(); }
+  });
+  nukeBtn.addEventListener('click', fireNuke);
+
+  function helpReadEnemy(en, rate = 0.85) {
+    if (!en) return;
+    en.demoFlash = 0.65;
+    en.slowTimer = rate < 0.75 ? 3.4 : 2.8;
+    speakDemo(en.text, playMode === 'voice', rate);
+    popups.push({
+      x: en.x, y: en.y - 26,
+      text: rate < 0.75 ? '🐢 慢速冰冻跟读' : '❄️ 示范减速跟读',
+      color: '#e0f2fe', life: 0.95, maxLife: 0.95
+    });
+  }
+  function demoLockedEnemy(rate = 0.85) {
+    if (!running || paused || !enemies.length) return;
+    const target = getLockedEnemy();
+    helpReadEnemy(target, rate);
+  }
+  focusSpeakBtn.addEventListener('click', () => demoLockedEnemy(0.85));
+  focusSlowBtn.addEventListener('click', () => demoLockedEnemy(0.6));
+
+  window.addEventListener('keydown', (e) => {
+    if (teaching) {
+      if (e.code === 'Space') { e.preventDefault(); playTeachAudio(0.85); }
+      if (e.code === 'Enter') { e.preventDefault(); closeTeachModal(); }
+      return;
+    }
+    if (e.code === 'Escape' && running) {
+      e.preventDefault();
+      if (paused) resumeGame(); else openMenu(false);
+      return;
+    }
+    if (!running || paused) return;
+    if (e.code === 'Space') { e.preventDefault(); demoLockedEnemy(0.85); return; }
+    if (e.code === 'Enter') { e.preventDefault(); fireNuke(); return; }
+    if (playMode === 'touch' && ['1', '2', '3', '4'].includes(e.key)) {
+      const idx = Number(e.key) - 1;
+      if (currentChoiceButtons[idx]) {
+        e.preventDefault();
+        currentChoiceButtons[idx].triggerPick();
+      }
+    }
+  });
+
+  // Tap any enemy on canvas to lock onto it + hear pronunciation + slow it!
+  canvas.addEventListener('pointerdown', (e) => {
+    if (!running || paused) return;
     const rect = canvas.getBoundingClientRect();
     const mx = e.clientX - rect.left, my = e.clientY - rect.top;
-    for (const en of enemies) {
-      if (Math.hypot(mx - en.x, my - (en.y + 24)) < 68) {
-        speakDemo(en.text);
-        popups.push({ x: en.x, y: en.y - 24, text: `🔊 ${en.text}`, color: '#7dd3fc', life: 45 });
+    // Check front-most (highest y) first for accurate 2.5D hit testing
+    const frontFirst = [...enemies].sort((a, b) => b.y - a.y);
+    for (const en of frontFirst) {
+      const sc = getDepthScale(en.y);
+      const hitW = Math.max(58, (en.boxW * sc) / 2 + 14);
+      if (Math.abs(mx - en.x) <= hitW && Math.abs(my - (en.y + 18 * sc)) <= 54 * sc) {
+        lockedEnemy = en;
+        manualLocked = true;
+        SFX.lock();
+        helpReadEnemy(en, 0.85);
+        syncFocusStrip();
+        if (playMode === 'touch') refreshTouchChoices(true);
         return;
       }
     }
   });
 
-  // ===== Drawing =====
-  function drawFighter(x, y, tilt) {
-    ctx.save(); ctx.translate(x, y); ctx.rotate(tilt);
-    const fl = 14 + Math.random() * 12;
-    [-9, 9].forEach(ox => {
-      ctx.fillStyle = weaponLv === 3 ? '#e879f9' : '#38bdf8';
-      ctx.beginPath(); ctx.moveTo(ox - 4, 16); ctx.lineTo(ox + 4, 16); ctx.lineTo(ox, 16 + fl); ctx.fill();
-      ctx.fillStyle = '#fef08a';
-      ctx.beginPath(); ctx.moveTo(ox - 2, 16); ctx.lineTo(ox + 2, 16); ctx.lineTo(ox, 16 + fl * 0.6); ctx.fill();
-    });
+  // ===== 2.5D Hand-Painted Cartoon Rendering =====
+  function getDepthScale(y) {
+    const t = Math.max(0, Math.min(1, y / Math.max(180, H - 110)));
+    return 0.84 + t * 0.22;
+  }
+
+  function drawFloatingIsland(isl) {
+    ctx.save();
+    ctx.translate(isl.x, isl.y);
+    const hw = isl.w / 2, hh = isl.h / 2;
+
+    // Soft atmospheric underside mist shadow
+    ctx.fillStyle = 'rgba(15, 42, 74, 0.16)';
+    ctx.beginPath();
+    ctx.ellipse(3, isl.cliff + 12, hw * 0.75, hh * 0.65, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Sculpted 2.5D tapered rock underside (left sunlit face + right shaded face)
+    ctx.strokeStyle = 'rgba(30, 41, 59, 0.55)';
+    ctx.lineWidth = 1.6;
+    ctx.lineJoin = 'round';
+    ctx.fillStyle = '#c07a45';
+    ctx.beginPath();
+    ctx.moveTo(-hw * 0.9, 2);
+    ctx.lineTo(-hw * 0.42, isl.cliff * 0.78);
+    ctx.lineTo(0, isl.cliff);
+    ctx.lineTo(hw * 0.5, isl.cliff * 0.72);
+    ctx.lineTo(hw * 0.9, 2);
+    ctx.closePath();
+    ctx.fill(); ctx.stroke();
+
+    // Right shaded cliff facet for 3D volume
+    ctx.fillStyle = '#8b5128';
+    ctx.beginPath();
+    ctx.moveTo(0, 4);
+    ctx.lineTo(0, isl.cliff);
+    ctx.lineTo(hw * 0.5, isl.cliff * 0.72);
+    ctx.lineTo(hw * 0.9, 2);
+    ctx.closePath();
+    ctx.fill();
+
+    // Lush emerald 2.5D plateau top
+    ctx.fillStyle = '#2f9e44';
+    ctx.beginPath();
+    ctx.ellipse(0, 2, hw, hh, 0, 0, Math.PI * 2);
+    ctx.fill(); ctx.stroke();
+
+    const grassG = ctx.createLinearGradient(0, -hh, 0, hh);
+    grassG.addColorStop(0, '#8ce99a');
+    grassG.addColorStop(1, '#40c057');
+    ctx.fillStyle = grassG;
+    ctx.beginPath();
+    ctx.ellipse(0, -1, hw * 0.92, hh * 0.82, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Charming miniature island props
+    if (isl.prop === 'trees') {
+      [-hw * 0.36, hw * 0.24].forEach((tx, idx) => {
+        const tr = idx === 0 ? 7.5 : 6;
+        ctx.fillStyle = '#7c471e';
+        ctx.fillRect(tx - 1.5, -6, 3, 6);
+        ctx.fillStyle = idx === 0 ? '#2b8a3e' : '#51cf66';
+        ctx.beginPath(); ctx.arc(tx, -8 - idx, tr, 0, Math.PI * 2); ctx.fill();
+      });
+    } else if (isl.prop === 'tower') {
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(-5, -16, 10, 14);
+      ctx.fillStyle = '#ef4444';
+      ctx.beginPath(); ctx.moveTo(-7, -16); ctx.lineTo(0, -24); ctx.lineTo(7, -16); ctx.closePath(); ctx.fill();
+    } else {
+      // Crystal waterfall ribbon spilling off the floating island!
+      ctx.fillStyle = 'rgba(186, 230, 253, 0.75)';
+      ctx.beginPath();
+      ctx.roundRect(-4, 0, 8, isl.cliff + 10, 3);
+      ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  function drawCloud(c) {
+    const isNight = cachedSkyTheme === 2;
+    ctx.save();
+    ctx.translate(c.x, c.y);
+    ctx.scale(c.sc, c.sc);
+    ctx.globalAlpha = c.alpha;
+    // Soft shaded cloud underside
+    ctx.fillStyle = isNight ? '#3b5b99' : '#bae6fd';
+    ctx.beginPath();
+    ctx.ellipse(0, 8, 38, 12, 0, 0, Math.PI * 2);
+    ctx.fill();
+    // Sunlit puffy white domes
+    ctx.fillStyle = isNight ? '#93c5fd' : '#ffffff';
+    ctx.beginPath();
+    ctx.arc(-18, 2, 16, 0, Math.PI * 2);
+    ctx.arc(0, -6, 22, 0, Math.PI * 2);
+    ctx.arc(20, 2, 15, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // ===== Lightweight Crisp 2D Raiden Arcade Rendering (Zero Per-Frame Gradients!) =====
+  function drawSkyShieldDeck() {
+    const lineY = H - 96;
+    const isWarn = shieldAlarm > 0.05;
+    ctx.fillStyle = isWarn ? 'rgba(239, 68, 68, 0.14)' : 'rgba(56, 189, 248, 0.08)';
+    ctx.fillRect(0, lineY, W, H - lineY);
+    ctx.strokeStyle = isWarn ? '#fb7185' : '#38bdf8';
+    ctx.lineWidth = isWarn ? 3 : 2;
+    ctx.beginPath();
+    ctx.moveTo(0, lineY);
+    ctx.lineTo(W, lineY);
+    ctx.stroke();
+    // Crisp arcade chevron markers on sides
+    ctx.fillStyle = isWarn ? '#fb7185' : '#38bdf8';
+    ctx.fillRect(8, lineY - 4, 14, 8);
+    ctx.fillRect(W - 22, lineY - 4, 14, 8);
+  }
+
+  function drawHeroFighter(x, y, tilt) {
+    const rec = shipRecoil * 6;
+    ctx.save();
+    ctx.translate(x, y + rec);
+
+    // Voice-active sonar ring
+    if (speechPulse > 0.05) {
+      const sr = 28 + (1 - speechPulse) * 30;
+      ctx.globalAlpha = speechPulse * 0.65;
+      ctx.strokeStyle = '#fde047';
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.arc(0, 0, sr, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.globalAlpha = 1;
+    }
+
+    // Lv.2+ Twin Wingman Drones (crisp 2D)
+    if (weaponLv >= 2) {
+      const col = weaponLv === 3 ? '#e879f9' : '#38bdf8';
+      [-34, 34].forEach((wx) => {
+        ctx.fillStyle = col;
+        ctx.beginPath();
+        ctx.moveTo(wx, -8); ctx.lineTo(wx + 8, 6); ctx.lineTo(wx, 3); ctx.lineTo(wx - 8, 6);
+        ctx.closePath(); ctx.fill();
+      });
+    }
+
+    ctx.rotate(tilt);
+
+    // Crisp arcade thruster flames
+    const fl = 11 + Math.sin(animTime * 36) * 4;
+    const fCol = weaponLv === 3 ? '#e879f9' : (weaponLv === 2 ? '#38bdf8' : '#f97316');
+    ctx.fillStyle = fCol;
+    ctx.beginPath();
+    ctx.moveTo(-11, 14); ctx.lineTo(-5, 14); ctx.lineTo(-8, 14 + fl);
+    ctx.moveTo(5, 14); ctx.lineTo(11, 14); ctx.lineTo(8, 14 + fl);
+    ctx.fill();
+
+    // Main swept 2D Raiden fuselage & wings
     ctx.fillStyle = '#e2e8f0';
     ctx.beginPath();
-    ctx.moveTo(0, -28); ctx.lineTo(30, 12); ctx.lineTo(24, 18); ctx.lineTo(8, 12);
-    ctx.lineTo(-8, 12); ctx.lineTo(-24, 18); ctx.lineTo(-30, 12); ctx.closePath(); ctx.fill();
+    ctx.moveTo(0, -26);
+    ctx.lineTo(10, -6); ctx.lineTo(30, 10); ctx.lineTo(25, 16); ctx.lineTo(10, 11);
+    ctx.lineTo(7, 16); ctx.lineTo(-7, 16); ctx.lineTo(-10, 11);
+    ctx.lineTo(-25, 16); ctx.lineTo(-30, 10); ctx.lineTo(-10, -6);
+    ctx.closePath();
+    ctx.fill();
+
+    // Crimson Raiden ace stripes
     ctx.fillStyle = '#ef4444';
-    ctx.beginPath(); ctx.moveTo(-10, -8); ctx.lineTo(-26, 12); ctx.lineTo(-18, 15); ctx.lineTo(-7, 2); ctx.closePath(); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(10, -8); ctx.lineTo(26, 12); ctx.lineTo(18, 15); ctx.lineTo(7, 2); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.ellipse(0, -4, 5, 11, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(0, -7, 2, 5, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.strokeStyle = weaponLv === 3 ? 'rgba(232,121,249,0.5)' : 'rgba(56,189,248,0.35)';
-    ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(0, -2, 34, 0, Math.PI * 2); ctx.stroke();
-    ctx.restore();
-  }
-
-  function drawEnemy(en, isLowest) {
-    ctx.save(); ctx.translate(en.x, en.y);
-    ctx.fillStyle = en.color;
     ctx.beginPath();
-    ctx.moveTo(0, 18); ctx.lineTo(22, -10); ctx.lineTo(10, -16);
-    ctx.lineTo(0, -6); ctx.lineTo(-10, -16); ctx.lineTo(-22, -10); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.arc(0, 0, 4.5, 0, Math.PI * 2); ctx.fill();
-    if (isLowest) {
-      ctx.strokeStyle = '#fde047'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(0, 0, 26, tick * 0.08, tick * 0.08 + Math.PI * 1.4); ctx.stroke();
-    }
-    ctx.font = '900 22px system-ui, sans-serif';
-    const tw = ctx.measureText(en.text).width;
-    const boxW = Math.max(76, tw + 28), boxH = 52, by = 22;
-    ctx.fillStyle = isLowest ? 'rgba(250, 204, 21, 0.2)' : 'rgba(7, 11, 25, 0.88)';
-    ctx.strokeStyle = isLowest ? '#fde047' : en.color;
-    ctx.lineWidth = isLowest ? 3 : 2;
-    ctx.beginPath(); ctx.roundRect(-boxW / 2, by, boxW, boxH, 12); ctx.fill(); ctx.stroke();
-    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillStyle = '#ffffff'; ctx.fillText(en.text, 0, by + 19);
-    ctx.font = 'bold 12px sans-serif'; ctx.fillStyle = '#94a3b8';
-    ctx.fillText(en.hint, 0, by + 39);
+    ctx.moveTo(-10, -2); ctx.lineTo(-25, 10); ctx.lineTo(-18, 13); ctx.lineTo(-8, 4);
+    ctx.moveTo(10, -2); ctx.lineTo(25, 10); ctx.lineTo(18, 13); ctx.lineTo(8, 4);
+    ctx.closePath();
+    ctx.fill();
+
+    // Glowing cyan cockpit
+    ctx.fillStyle = '#38bdf8';
+    ctx.beginPath();
+    ctx.ellipse(0, -5, 4.5, 9, 0, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillStyle = '#e0f2fe';
+    ctx.fillRect(-1.5, -10, 2, 6);
+
     ctx.restore();
   }
 
-  function drawWaveform() {
-    wctx.clearRect(0, 0, 150, 26);
-    if (!analyser || !freqData) return;
-    analyser.getByteFrequencyData(freqData);
-    for (let i = 0; i < 18; i++) {
-      const v = freqData[i] / 255;
-      const h = Math.max(3, v * 24);
-      wctx.fillStyle = v > 0.45 ? '#fde047' : '#38bdf8';
-      wctx.fillRect(i * 8 + 2, 26 - h, 5, h);
+  function drawEnemyAirship(en, isLocked) {
+    const isDanger = en.y > H - 185;
+    const isSlowed = en.slowTimer > 0;
+    const mainCol = en.demoFlash > 0 ? '#38bdf8' : (isDanger ? '#f43f5e' : en.color);
+
+    ctx.save();
+    ctx.translate(en.x, en.y);
+
+    // Crisp lock-on target brackets
+    if (isLocked) {
+      ctx.strokeStyle = isDanger ? '#fb7185' : '#fde047';
+      ctx.lineWidth = 2.4;
+      ctx.beginPath();
+      ctx.arc(0, -4, 24, animTime * 3, animTime * 3 + Math.PI * 1.35);
+      ctx.stroke();
     }
+
+    // Crisp 2D Arcade Enemy Ship (Zero per-frame radial gradients!)
+    ctx.fillStyle = mainCol;
+    if (en.kind === 'saucer') {
+      ctx.beginPath();
+      ctx.ellipse(0, 0, 22, 8.5, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath();
+      ctx.arc(0, -2, 10, Math.PI, 0);
+      ctx.fill();
+      ctx.fillStyle = '#fde047';
+      ctx.fillRect(-12, -1, 4, 3); ctx.fillRect(-2, -1, 4, 3); ctx.fillRect(8, -1, 4, 3);
+    } else if (en.kind === 'blimp') {
+      ctx.beginPath();
+      ctx.moveTo(0, 12); ctx.lineTo(22, -6); ctx.lineTo(14, -14); ctx.lineTo(0, -6);
+      ctx.lineTo(-14, -14); ctx.lineTo(-22, -6); ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#fef08a';
+      ctx.beginPath(); ctx.arc(0, -2, 5, 0, Math.PI * 2); ctx.fill();
+    } else {
+      ctx.beginPath();
+      ctx.moveTo(0, 14); ctx.lineTo(20, -8); ctx.lineTo(7, -4); ctx.lineTo(0, -14);
+      ctx.lineTo(-7, -4); ctx.lineTo(-20, -8); ctx.closePath();
+      ctx.fill();
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(-3, -6, 6, 8);
+    }
+
+    // Crisp High-Contrast Word Card (instant readability!)
+    const boxW = en.boxW, boxH = 44, by = 14;
+    ctx.fillStyle = isDanger ? '#450a0a' : (isLocked ? '#1e293b' : '#0f172a');
+    ctx.strokeStyle = isSlowed ? '#38bdf8' : (isDanger ? '#f87171' : (isLocked ? '#facc15' : '#475569'));
+    ctx.lineWidth = isLocked || isDanger ? 2.4 : 1.5;
+    ctx.beginPath();
+    ctx.roundRect(-boxW / 2, by, boxW, boxH, 10);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.font = `900 ${en.fontSize}px -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif`;
+    ctx.fillStyle = isDanger ? '#fecaca' : '#ffffff';
+    ctx.fillText(en.text, 0, by + 16.5);
+
+    ctx.font = '700 11.5px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+    ctx.fillStyle = isSlowed ? '#7dd3fc' : (isDanger ? '#fca5a5' : (isLocked ? '#fde047' : '#94a3b8'));
+    const subLabel = isSlowed
+      ? '❄️ 减速跟读中'
+      : (playMode === 'touch' ? (isLocked ? '👇 选下方词义' : '🔊 点我听音') : en.hint);
+    ctx.fillText(subLabel, 0, by + 34);
+
+    ctx.restore();
   }
 
-  function loop() {
-    tick++;
+  // ===== Smooth 60/120FPS Loop =====
+  let lastTs = performance.now();
+  function loop(ts) {
+    const dt = Math.min(0.05, Math.max(0.001, (ts - lastTs) / 1000));
+    lastTs = ts; animTime += dt;
+
     ctx.save();
-    if (shake > 0.4) { ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake); shake *= 0.86; }
-    ctx.fillStyle = '#040714'; ctx.fillRect(0, 0, W, H);
-    for (const layer of starLayers) {
-      for (const s of layer) {
-        s.y += s.s * (running ? 1.4 : 0.5);
-        if (s.y > H) { s.y = 0; s.x = Math.random() * W; }
-        ctx.fillStyle = s.c; ctx.beginPath(); ctx.arc(s.x, s.y, s.r, 0, Math.PI * 2); ctx.fill();
-      }
+    if (shake > 0.3) {
+      ctx.translate((Math.random() - 0.5) * shake, (Math.random() - 0.5) * shake);
+      shake *= Math.pow(0.06, dt);
     }
 
-    const lowest = enemies.length ? enemies.reduce((a, b) => (a.y > b.y ? a : b)) : null;
-    const dxS = (lowest ? lowest.x : W / 2) - shipX;
-    shipX += dxS * 0.08;
-    shipTilt = Math.max(-0.26, Math.min(0.26, dxS * 0.0022));
+    // 1. Ultra-Fast 2D Space-Raiden Starfield Backdrop (Zero Lag!)
+    ctx.fillStyle = '#060d1f';
+    ctx.fillRect(0, 0, W, H);
+    const worldMul = (running && !paused) ? 1.0 : 0.35;
+    for (let i = 0; i < stars.length; i++) {
+      const s = stars[i];
+      s.y += (24 + (i % 3) * 26) * worldMul * dt;
+      if (s.y > H) { s.y = -2; s.x = Math.random() * W; }
+      ctx.fillStyle = (i % 3 === 0) ? 'rgba(186,230,253,0.85)' : 'rgba(255,255,255,0.45)';
+      const sz = s.r > 1.7 ? 2.2 : 1.5;
+      ctx.fillRect(s.x, s.y, sz, sz);
+    }
 
-    if (running) {
-      spawnTimer++;
-      const baseInt = { slow: 185, mid: 130, fast: 90 }[speedSel.value];
-      if (spawnTimer >= Math.max(55, baseInt - (wave - 1) * 8) && enemies.length < 5) {
-        spawnTimer = 0; spawnEnemy();
-      }
-      if (enemies.length === 0) spawnEnemy();
+    // 2. Defense Shield Deck
+    const dangerPresent = enemies.some(e => e.y > H - 185);
+    shieldAlarm += ((dangerPresent ? 1 : 0) - shieldAlarm) * Math.min(1, dt * 6);
+    drawSkyShieldDeck();
+
+    // Update fighter tracking toward locked enemy
+    const locked = getLockedEnemy();
+    const dxS = (locked ? locked.x : W / 2) - shipX;
+    shipX += dxS * Math.min(1, dt * 7);
+    shipTilt = Math.max(-0.24, Math.min(0.24, dxS * 0.0022));
+    if (shipRecoil > 0) shipRecoil = Math.max(0, shipRecoil - dt * 5.5);
+    if (speechPulse > 0) speechPulse = Math.max(0, speechPulse - dt * 2.2);
+
+    // 3. Gameplay Simulation
+    if (running && !paused) {
+      spawnAccum += dt;
+      const baseInt = { slow: 3.2, mid: 2.35, fast: 1.65 }[selectedSpeed];
+      const interval = Math.max(1.1, baseInt - (wave - 1) * 0.12);
+      const maxEnemies = W < 480 ? 3 : 4;
+      if (spawnAccum >= interval && enemies.length < maxEnemies) { spawnAccum = 0; spawnEnemy(); }
+      if (enemies.length === 0) { spawnAccum = 0; spawnEnemy(); }
+
       for (let i = enemies.length - 1; i >= 0; i--) {
         const en = enemies[i];
-        en.y += en.vy;
-        if (en.y >= H - 90) {
+        const speedMul = en.slowTimer > 0 ? 0.24 : 1.0;
+        en.y += en.vy * speedMul * dt;
+        if (en.demoFlash > 0) en.demoFlash = Math.max(0, en.demoFlash - dt);
+        if (en.slowTimer > 0) en.slowTimer = Math.max(0, en.slowTimer - dt);
+
+        if (en.y >= H - 122) {
           lives--; combo = 0; SFX.damage();
-          triggerExplosion(en.x, H - 72, '#ef4444', true);
+          missedWords.push({ text: en.text, hint: en.hint });
+          triggerExplosion(en.x, H - 94, '#ef4444', true);
+          if (lockedEnemy === en) { lockedEnemy = null; manualLocked = false; }
           enemies.splice(i, 1);
           updateHUD();
-          if (lives <= 0) {
-            running = false;
-            try { if (recognition) recognition.stop(); } catch (_) {}
-            ovTitle.textContent = '🌟 口语雷电战报 · 本轮结束！';
-            ovDesc.textContent = `坚持到 Wave ${wave} ｜ 总分：${score} ｜ 开口击毁：${kills} 架 ｜ 最高连击：${maxCombo} 次！`;
-            startBtn.textContent = '🎙️ 再来一局！';
-            overlay.style.display = 'flex';
+          if (pauseTeach) {
+            openTeachModal(en);
+            break;
+          } else if (lives <= 0) {
+            openMenu(true);
+            break;
+          } else {
+            // Smooth non-blocking feedback: briefly read aloud & save to end-of-round review!
+            showToast(`🔊 ${en.text}（${en.hint}）· 已收入错词本`, 2000);
+            speakDemo(en.text, false, 0.86);
           }
         }
       }
+      if (!paused) {
+        syncFocusStrip();
+        if (playMode === 'touch') refreshTouchChoices(false);
+      }
     }
 
-    // Beams
-    for (let i = beams.length - 1; i >= 0; i--) {
-      const b = beams[i];
-      ctx.save();
-      if (b.lv === 3) {
-        ctx.strokeStyle = '#e879f9'; ctx.shadowColor = '#c026d3'; ctx.shadowBlur = 18; ctx.lineWidth = 4.5;
-        ctx.beginPath(); ctx.moveTo(b.x1, b.y1);
-        for (let s = 1; s < 7; s++) ctx.lineTo(b.x1 + (b.x2 - b.x1) * (s / 7) + (Math.random() - 0.5) * 34, b.y1 + (b.y2 - b.y1) * (s / 7));
-        ctx.lineTo(b.x2, b.y2); ctx.stroke();
-        ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.8; ctx.stroke();
-      } else {
-        ctx.strokeStyle = b.lv === 2 ? '#38bdf8' : '#fb923c';
-        ctx.shadowColor = ctx.strokeStyle; ctx.shadowBlur = 14; ctx.lineWidth = b.lv === 2 ? 7 : 4.5;
-        ctx.beginPath(); ctx.moveTo(b.x1, b.y1); ctx.lineTo(b.x2, b.y2); ctx.stroke();
-      }
-      ctx.restore();
-      if (--b.life <= 0) beams.splice(i, 1);
-    }
-    // Shockwaves
+    // 6. 2.5D Elliptical Shockwaves
     for (let i = shockwaves.length - 1; i >= 0; i--) {
-      const sw = shockwaves[i]; sw.r += (sw.maxR - sw.r) * 0.22; sw.life--;
-      ctx.save(); ctx.globalAlpha = sw.life / sw.maxLife; ctx.strokeStyle = sw.color; ctx.lineWidth = 4;
-      ctx.beginPath(); ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2); ctx.stroke(); ctx.restore();
+      const sw = shockwaves[i]; sw.r += (sw.maxR - sw.r) * Math.min(1, dt * 9.5); sw.life -= dt;
+      ctx.save(); ctx.globalAlpha = Math.max(0, sw.life / sw.maxLife);
+      ctx.strokeStyle = sw.color; ctx.lineWidth = 3.5;
+      ctx.beginPath(); ctx.ellipse(sw.x, sw.y, sw.r, sw.r * 0.62, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.restore();
       if (sw.life <= 0) shockwaves.splice(i, 1);
     }
-    for (const en of enemies) drawEnemy(en, en === lowest);
+
+    // 7. Energy Beams & Forked Lightning
+    for (let i = beams.length - 1; i >= 0; i--) {
+      const b = beams[i]; b.life -= dt;
+      ctx.save(); ctx.globalAlpha = Math.max(0, b.life / b.maxLife);
+      ctx.lineCap = 'round';
+      if (b.lv === 3) {
+        ctx.strokeStyle = '#e879f9'; ctx.lineWidth = 6;
+        ctx.beginPath(); ctx.moveTo(b.x1, b.y1);
+        for (let s = 1; s < 6; s++) ctx.lineTo(b.x1 + (b.x2 - b.x1) * (s / 6) + (Math.random() - 0.5) * 24, b.y1 + (b.y2 - b.y1) * (s / 6));
+        ctx.lineTo(b.x2, b.y2); ctx.stroke();
+        ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 2.2; ctx.stroke();
+      } else {
+        ctx.strokeStyle = b.lv === 2 ? '#38bdf8' : '#fb923c'; ctx.lineWidth = b.lv === 2 ? 7 : 5;
+        ctx.beginPath(); ctx.moveTo(b.x1, b.y1); ctx.lineTo(b.x2, b.y2); ctx.stroke();
+        ctx.strokeStyle = '#ffffff'; ctx.lineWidth = 2; ctx.stroke();
+      }
+      ctx.restore();
+      if (b.life <= 0) beams.splice(i, 1);
+    }
+
+    // 8. Y-Sorted 2.5D Enemies (closer/lower enemies render naturally in front!)
+    const curLocked = getLockedEnemy();
+    const sortedEnemies = [...enemies].sort((a, b) => a.y - b.y);
+    for (const en of sortedEnemies) drawEnemyAirship(en, en === curLocked);
+
+    // 9. Cartoon Pop Cloud Puffs & Sparks
+    for (let i = puffClouds.length - 1; i >= 0; i--) {
+      const pf = puffClouds[i]; pf.x += pf.vx * dt; pf.y += pf.vy * dt; pf.r += 14 * dt; pf.life -= dt;
+      ctx.save(); ctx.globalAlpha = Math.max(0, (pf.life / pf.maxLife) * 0.72);
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.arc(pf.x, pf.y, pf.r, 0, Math.PI * 2); ctx.fill();
+      ctx.restore();
+      if (pf.life <= 0) puffClouds.splice(i, 1);
+    }
     for (let i = sparks.length - 1; i >= 0; i--) {
-      const p = sparks[i]; p.x += p.vx; p.y += p.vy; p.vx *= 0.96; p.vy *= 0.96; p.life--;
-      ctx.globalAlpha = Math.max(0, p.life / 32); ctx.fillStyle = p.color;
+      const p = sparks[i]; p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 170 * dt;
+      const drag = Math.pow(0.1, dt); p.vx *= drag; p.vy *= drag; p.life -= dt;
+      ctx.globalAlpha = Math.max(0, p.life / p.maxLife); ctx.fillStyle = p.color;
       ctx.beginPath(); ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2); ctx.fill();
       if (p.life <= 0) sparks.splice(i, 1);
     }
     ctx.globalAlpha = 1;
-    drawFighter(shipX, H - 36, shipTilt);
-    ctx.font = '900 18px sans-serif'; ctx.textAlign = 'center';
+
+    // 10. Hero Jet Contrails & 2.5D Ace Fighter
+    for (let i = jetPuffs.length - 1; i >= 0; i--) {
+      const jp = jetPuffs[i]; jp.y += 55 * dt; jp.r += 5 * dt; jp.life -= dt;
+      ctx.globalAlpha = Math.max(0, (jp.life / jp.maxLife) * 0.45);
+      ctx.fillStyle = '#e0f2fe';
+      ctx.beginPath(); ctx.arc(jp.x, jp.y, jp.r, 0, Math.PI * 2); ctx.fill();
+      if (jp.life <= 0) jetPuffs.splice(i, 1);
+    }
+    ctx.globalAlpha = 1;
+    drawHeroFighter(shipX, H - 46, shipTilt);
+
+    // 11. Crisp Outlined Score Popups
+    ctx.font = '900 17px -apple-system, BlinkMacSystemFont, sans-serif'; ctx.textAlign = 'center';
     for (let i = popups.length - 1; i >= 0; i--) {
-      const pop = popups[i]; pop.y -= 1.0; pop.life--;
-      ctx.globalAlpha = Math.min(1, pop.life / 18);
-      ctx.fillStyle = '#000'; ctx.fillText(pop.text, pop.x + 1, pop.y + 1);
+      const pop = popups[i]; pop.y -= 44 * dt; pop.life -= dt;
+      ctx.globalAlpha = Math.min(1, Math.max(0, pop.life / 0.35));
+      ctx.strokeStyle = INK; ctx.lineWidth = 4; ctx.strokeText(pop.text, pop.x, pop.y);
       ctx.fillStyle = pop.color; ctx.fillText(pop.text, pop.x, pop.y);
       if (pop.life <= 0) popups.splice(i, 1);
     }
     ctx.globalAlpha = 1;
-    if (flashAlpha > 0.01) { ctx.fillStyle = `rgba(255,255,255,${flashAlpha})`; ctx.fillRect(0, 0, W, H); flashAlpha *= 0.88; }
+
+    if (flashAlpha > 0.01) {
+      ctx.fillStyle = `rgba(255, 250, 220, ${flashAlpha})`; ctx.fillRect(0, 0, W, H);
+      flashAlpha *= Math.pow(0.04, dt);
+    }
     ctx.restore();
-    drawWaveform();
     requestAnimationFrame(loop);
   }
-  loop();
+  requestAnimationFrame(loop);
 })();
 </script>
 </body>

@@ -1,0 +1,1275 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<title>🍉 萌果大合成 · 缤纷大西瓜</title>
+<script src="../shared/leaderboard.js"></script>
+<style>
+  :root {
+    --ink: #4a2511;
+    --cream: #fff9ec;
+    --gold: #f59e0b;
+    --coral: #fb7185;
+    --mint: #10b981;
+  }
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  html, body {
+    width: 100%;
+    height: 100%;
+    height: 100dvh;
+    overflow: hidden;
+    overscroll-behavior: none;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    color: var(--ink);
+    background: linear-gradient(180deg, #ffecd2 0%, #fcb69f 48%, #ffd194 100%);
+    touch-action: none;
+  }
+  ::-webkit-scrollbar { display: none; width: 0; height: 0; }
+  button { font-family: inherit; color: inherit; border: none; background: none; cursor: pointer; }
+
+  #app {
+    width: 100%;
+    height: 100%;
+    max-width: 520px;
+    margin: 0 auto;
+    display: flex;
+    flex-direction: column;
+    padding: calc(8px + env(safe-area-inset-top)) 10px calc(10px + env(safe-area-inset-bottom));
+    gap: 6px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  /* ===== Top Sunny Glass HUD ===== */
+  .topBar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    flex-shrink: 0;
+  }
+  .topGroup {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .pillBtn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    padding: 6px 11px;
+    border-radius: 999px;
+    background: rgba(255, 252, 244, 0.92);
+    border: 2px solid #f0c27b;
+    color: #5c2d0c;
+    font-size: 12.5px;
+    font-weight: 900;
+    box-shadow: 0 3px 0 #d99b4e;
+    transition: transform 0.08s;
+    white-space: nowrap;
+  }
+  .pillBtn:active { transform: translateY(2px); box-shadow: 0 1px 0 #d99b4e; }
+
+  .scoreCard {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 5px 14px;
+    border-radius: 999px;
+    background: linear-gradient(180deg, #fffdf7, #ffefc9);
+    border: 2px solid #f5b041;
+    box-shadow: 0 3px 0 #d68910;
+  }
+  .scoreItem {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    line-height: 1.05;
+  }
+  .scoreItem span { font-size: 10px; font-weight: 800; color: #9c5a1d; }
+  .scoreItem b { font-size: 17px; font-weight: 900; color: #c0392b; font-variant-numeric: tabular-nums; }
+  .scoreItem.best b { color: #d97706; font-size: 14px; }
+
+  /* Next Fruit + Evolution Bar */
+  .subStrip {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 4px 10px;
+    border-radius: 14px;
+    background: rgba(255, 250, 240, 0.78);
+    border: 1.5px solid rgba(240, 185, 100, 0.6);
+    flex-shrink: 0;
+  }
+  .evoChain {
+    display: flex;
+    align-items: center;
+    gap: 1.5px;
+    font-size: 12px;
+    overflow: hidden;
+    flex: 1;
+    scrollbar-width: none;
+  }
+  .evoDot {
+    opacity: 0.35;
+    transition: transform 0.2s, opacity 0.2s;
+  }
+  .evoDot.lit { opacity: 1; transform: scale(1.1); }
+  .nextBox {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    padding: 2px 9px;
+    border-radius: 999px;
+    background: #fff;
+    border: 1.5px solid #f5b041;
+    font-size: 11.5px;
+    font-weight: 900;
+    color: #7c3a12;
+    flex-shrink: 0;
+  }
+  #nextCanvas { width: 22px; height: 22px; display: block; }
+
+  /* ===== Main Physics Jar Canvas ===== */
+  .stageWrap {
+    flex: 1;
+    min-height: 0;
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+  }
+  #gameCanvas {
+    width: 100%;
+    height: 100%;
+    display: block;
+    cursor: pointer;
+    outline: none;
+    touch-action: none;
+  }
+
+  /* Floating Non-Blocking Toast */
+  #toast {
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    transform: translate(-50%, -10px);
+    padding: 6px 15px;
+    border-radius: 999px;
+    background: rgba(74, 37, 17, 0.9);
+    color: #fffbeb;
+    border: 1.5px solid #facc15;
+    font-size: 12.5px;
+    font-weight: 900;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.18s, transform 0.18s;
+    z-index: 12;
+    white-space: nowrap;
+  }
+  #toast.show { opacity: 1; transform: translate(-50%, 0); }
+
+  /* ===== Bottom Juicy Skill Dock ===== */
+  .propDock {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    flex-shrink: 0;
+  }
+  .propBtn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    padding: 9px 6px;
+    border-radius: 14px;
+    background: linear-gradient(180deg, #fffdf7, #fde6b8);
+    border: 2px solid #e8aa42;
+    box-shadow: 0 3.5px 0 #c4821f;
+    font-size: 12.5px;
+    font-weight: 900;
+    color: #5c2d0c;
+    transition: transform 0.08s, border-color 0.15s;
+    position: relative;
+  }
+  .propBtn:active { transform: translateY(2px); box-shadow: 0 1px 0 #c4821f; }
+  .propBtn.armed {
+    background: linear-gradient(180deg, #fef08a, #f59e0b);
+    border-color: #c2410c;
+    color: #451a03;
+    box-shadow: 0 0 16px rgba(245, 158, 11, 0.65);
+  }
+  .propBtn.empty { opacity: 0.48; }
+  .propCnt {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 19px;
+    height: 19px;
+    padding: 0 4px;
+    border-radius: 999px;
+    background: #e11d48;
+    color: #fff;
+    font-size: 11px;
+    font-weight: 900;
+  }
+
+  /* ===== Game Over Modal (Only shown when jar overflows!) ===== */
+  .mask {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    background: rgba(58, 26, 10, 0.65);
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 16px;
+  }
+  .mask.show { display: flex; }
+  .modal {
+    width: 100%;
+    max-width: 380px;
+    border-radius: 26px;
+    padding: 22px 18px 18px;
+    text-align: center;
+    background: linear-gradient(180deg, #fffdf6, #ffebc2);
+    border: 3px solid #e8a538;
+    box-shadow: 0 24px 56px rgba(58, 22, 6, 0.45);
+  }
+  .modalIcon { font-size: 54px; line-height: 1.1; }
+  .modal h2 { margin-top: 6px; font-size: 26px; font-weight: 900; color: #b91c1c; }
+  .modalStats {
+    margin: 12px 0;
+    padding: 12px;
+    border-radius: 16px;
+    background: rgba(255, 255, 255, 0.72);
+    border: 1.5px solid #f2c879;
+    font-size: 14px;
+    font-weight: 800;
+    color: #6b3410;
+    line-height: 1.75;
+  }
+  .modalStats b { color: #d9412b; font-size: 18px; }
+  #rankMsg { font-size: 12.5px; font-weight: 800; color: #059669; min-height: 20px; margin-bottom: 10px; }
+  .modalBtns { display: flex; gap: 8px; }
+  .mBtn {
+    flex: 1;
+    padding: 12px;
+    border-radius: 14px;
+    font-size: 15px;
+    font-weight: 900;
+    background: linear-gradient(180deg, #fffaf0, #f5dca8);
+    border: 2px solid #d99b4e;
+    box-shadow: 0 3px 0 #b87c2e;
+    color: #5c2d0c;
+  }
+  .mBtn.primary {
+    background: linear-gradient(180deg, #fb7185, #e11d48);
+    border-color: #9f1239;
+    box-shadow: 0 3px 0 #881337;
+    color: #fff;
+  }
+  .mBtn:active { transform: translateY(2px); }
+</style>
+</head>
+<body>
+
+<div id="app">
+  <div class="topBar">
+    <div class="topGroup">
+      <button class="pillBtn" id="backBtn" type="button">← 乐园</button>
+      <div class="scoreCard">
+        <div class="scoreItem"><span>得分</span><b id="scoreEl">0</b></div>
+        <div class="scoreItem best"><span>最高</span><b id="bestEl">0</b></div>
+      </div>
+    </div>
+    <div class="topGroup">
+      <button class="pillBtn" id="muteBtn" type="button" title="音效开关">🔊</button>
+      <button class="pillBtn" id="rankBtn" type="button" title="荣耀排行榜">🏆</button>
+      <button class="pillBtn" id="resetBtn" type="button" title="重新开始">↻</button>
+    </div>
+  </div>
+
+  <div class="subStrip">
+    <div class="evoChain" id="evoChain"></div>
+    <div class="nextBox">
+      <span>下个</span>
+      <canvas id="nextCanvas" width="44" height="44"></canvas>
+    </div>
+  </div>
+
+  <div class="stageWrap" id="stageWrap">
+    <canvas id="gameCanvas"></canvas>
+    <div id="toast"></div>
+  </div>
+
+  <div class="propDock">
+    <button class="propBtn" id="shakeBtn" type="button">
+      <span>🌪️ 摇一摇</span><span class="propCnt" id="shakeCnt">2</span>
+    </button>
+    <button class="propBtn" id="upgradeBtn" type="button">
+      <span>🪄 进化</span><span class="propCnt" id="upgCnt">1</span>
+    </button>
+    <button class="propBtn" id="popBtn" type="button">
+      <span>🔨 消除</span><span class="propCnt" id="popCnt">1</span>
+    </button>
+  </div>
+</div>
+
+<!-- Game Over Modal -->
+<div class="mask" id="overMask">
+  <div class="modal">
+    <div class="modalIcon" id="overIcon">🍉</div>
+    <h2 id="overTitle">大丰收结算！</h2>
+    <div class="modalStats" id="overStats"></div>
+    <div id="rankMsg"></div>
+    <div class="modalBtns">
+      <button class="mBtn" id="overBoardBtn" type="button">🏆 排行榜</button>
+      <button class="mBtn primary" id="overRetryBtn" type="button">🍉 再来一局</button>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  const BOARD = window.LEARNPARK_BOARD;
+  const $ = id => document.getElementById(id);
+  const canvas = $('gameCanvas');
+  const ctx = canvas.getContext('2d');
+  const nextCanvas = $('nextCanvas');
+  const nctx = nextCanvas.getContext('2d');
+
+  // Back to LearnPark
+  $('backBtn').onclick = () => {
+    if (window.self !== window.top) window.parent.postMessage({ type: 'learnpark:back' }, '*');
+    else window.location.href = '/';
+  };
+
+  // ===== 14-Tier Glossy Jelly Fruit Catalog =====
+  const FRUITS = [
+    { lv: 0,  name: '蓝莓',   emoji: '🫐', r: 14,  pts: 2,   c1: '#93c5fd', c2: '#3b82f6', rim: '#1e3a8a', leaf: '#22c55e' },
+    { lv: 1,  name: '樱桃',   emoji: '🍒', r: 19,  pts: 4,   c1: '#ff758f', c2: '#d90429', rim: '#8d0801', leaf: '#22c55e' },
+    { lv: 2,  name: '草莓',   emoji: '🍓', r: 24,  pts: 8,   c1: '#ff5c77', c2: '#e11d48', rim: '#9f1239', leaf: '#16a34a', seeds: true },
+    { lv: 3,  name: '葡萄',   emoji: '🍇', r: 30,  pts: 12,  c1: '#d8b4fe', c2: '#7e22ce', rim: '#4c1d95', leaf: '#22c55e' },
+    { lv: 4,  name: '鲜柠檬', emoji: '🍋', r: 35,  pts: 18,  c1: '#fef9c3', c2: '#facc15', rim: '#a16207', leaf: '#22c55e', dimples: true },
+    { lv: 5,  name: '砂糖橘', emoji: '🍊', r: 41,  pts: 26,  c1: '#fdba74', c2: '#f97316', rim: '#c2410c', leaf: '#22c55e' },
+    { lv: 6,  name: '猕猴桃', emoji: '🥝', r: 47,  pts: 36,  c1: '#bef264', c2: '#65a30d', rim: '#3f6212', leaf: '#15803d', kiwi: true },
+    { lv: 7,  name: '红苹果', emoji: '🍎', r: 53,  pts: 48,  c1: '#f87171', c2: '#dc2626', rim: '#7f1d1d', leaf: '#22c55e' },
+    { lv: 8,  name: '香甜梨', emoji: '🍐', r: 60,  pts: 62,  c1: '#fde68a', c2: '#ca8a04', rim: '#713f12', leaf: '#65a30d' },
+    { lv: 9,  name: '水蜜桃', emoji: '🍑', r: 67,  pts: 80,  c1: '#fce7f3', c2: '#f472b6', rim: '#be185d', leaf: '#22c55e' },
+    { lv: 10, name: '热带椰', emoji: '🥥', r: 74,  pts: 105, c1: '#d6b28e', c2: '#854d27', rim: '#451a03', leaf: '#16a34a', coconut: true },
+    { lv: 11, name: '菠萝',   emoji: '🍍', r: 81,  pts: 135, c1: '#fde047', c2: '#d97706', rim: '#92400e', leaf: '#16a34a', criss: true },
+    { lv: 12, name: '哈密瓜', emoji: '🍈', r: 89,  pts: 175, c1: '#bbf7d0', c2: '#34d399', rim: '#047857', leaf: '#059669', net: true },
+    { lv: 13, name: '大西瓜', emoji: '🍉', r: 98,  pts: 280, c1: '#4ade80', c2: '#15803d', rim: '#14532d', leaf: '#166534', stripes: true }
+  ];
+
+  // Persistent Stats
+  const STATS_KEY = 'lp_melon_stats_v1';
+  const stats = (() => {
+    try { return Object.assign({ bestScore: 0, melons: 0, muted: false }, JSON.parse(localStorage.getItem(STATS_KEY) || '{}')); }
+    catch (_) { return { bestScore: 0, melons: 0, muted: false }; }
+  })();
+  function saveStats() {
+    try { localStorage.setItem(STATS_KEY, JSON.stringify(stats)); } catch (_) {}
+  }
+  $('bestEl').textContent = stats.bestScore || 0;
+  $('muteBtn').textContent = stats.muted ? '🔇' : '🔊';
+
+  // ===== Studio Kalimba + Crystal Harp + Jelly Bubble Audio Engine =====
+  let ac = null, master = null;
+  function ensureAudio() {
+    if (stats.muted) return null;
+    if (!ac) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      ac = new AC();
+      const comp = ac.createDynamicsCompressor();
+      comp.threshold.value = -12;
+      comp.ratio.value = 4;
+      master = ac.createGain();
+      master.gain.value = 0.82;
+      master.connect(comp);
+      comp.connect(ac.destination);
+    }
+    if (ac.state === 'suspended') ac.resume().catch(() => {});
+    return ac;
+  }
+  ['pointerdown', 'touchstart'].forEach(ev => window.addEventListener(ev, ensureAudio, { passive: true }));
+
+  function bellVoice(freq, dur = 0.42, vol = 0.14, delay = 0, bright = 1) {
+    const a = ensureAudio();
+    if (!a || !master) return;
+    const t = a.currentTime + delay;
+
+    // Warm fundamental kalimba/marimba sine
+    const o1 = a.createOscillator(), g1 = a.createGain();
+    o1.type = 'sine';
+    o1.frequency.setValueAtTime(freq, t);
+    g1.gain.setValueAtTime(0.0001, t);
+    g1.gain.linearRampToValueAtTime(vol, t + 0.006);
+    g1.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o1.connect(g1); g1.connect(master);
+    o1.start(t); o1.stop(t + dur + 0.02);
+
+    // Crystal octave shimmer overtone
+    const o2 = a.createOscillator(), g2 = a.createGain();
+    o2.type = 'triangle';
+    o2.frequency.setValueAtTime(freq * 2, t);
+    g2.gain.setValueAtTime(0.0001, t);
+    g2.gain.linearRampToValueAtTime(vol * 0.28 * bright, t + 0.01);
+    g2.gain.exponentialRampToValueAtTime(0.0001, t + dur * 0.58);
+    o2.connect(g2); g2.connect(master);
+    o2.start(t); o2.stop(t + dur * 0.62);
+  }
+
+  function bubblePop(f1, f2, dur = 0.09, vol = 0.1) {
+    const a = ensureAudio();
+    if (!a || !master) return;
+    const t = a.currentTime;
+    const o = a.createOscillator(), g = a.createGain();
+    o.type = 'sine';
+    o.frequency.setValueAtTime(f1, t);
+    o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.linearRampToValueAtTime(vol, t + 0.005);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g); g.connect(master);
+    o.start(t); o.stop(t + dur + 0.015);
+  }
+
+  // Lush C-major-9th pentatonic scale spanning 2+ octaves for 14 fruit tiers!
+  const MERGE_NOTES = [
+    293.66, 329.63, 392.00, 440.00, 493.88, 523.25, 587.33,
+    659.25, 783.99, 880.00, 987.77, 1046.50, 1174.66, 1318.51
+  ];
+  const SFX = {
+    drop: () => bubblePop(440, 260, 0.08, 0.11),
+    bounce: (intensity = 1) => bubblePop(230 + Math.random() * 50, 320 + Math.random() * 60, 0.065, Math.min(0.075, 0.028 * intensity)),
+    merge: (lv, combo) => {
+      const idx = Math.min(MERGE_NOTES.length - 1, lv + Math.min(3, combo - 1));
+      const f = MERGE_NOTES[idx];
+      // Juicy water-drop pop + warm kalimba chord
+      bubblePop(f * 0.65, f * 1.18, 0.07, 0.08);
+      bellVoice(f, 0.44, 0.16, 0, 1.0);
+      bellVoice(f * 1.25, 0.38, 0.085, 0.032, 1.15); // warm major 3rd
+      if (combo >= 2 || lv >= 6) {
+        bellVoice(f * 1.5, 0.42, 0.09, 0.064, 1.25); // sparkling 5th
+      }
+      if (combo >= 3 || lv >= 10) {
+        bellVoice(f * 2.0, 0.5, 0.08, 0.095, 1.4);   // crystal octave sparkle!
+      }
+      if (lv === FRUITS.length - 1) {
+        // Grand Watermelon Harp Glissando Fanfare!
+        [523.25, 659.25, 783.99, 987.77, 1046.5, 1318.51, 1567.98].forEach((nf, i) => {
+          bellVoice(nf, 0.62, 0.13, i * 0.055, 1.3);
+        });
+      }
+    },
+    shake: () => {
+      [392, 493.88, 587.33, 783.99].forEach((f, i) => bellVoice(f, 0.22, 0.09, i * 0.04, 1.1));
+    },
+    magic: () => {
+      [587.33, 783.99, 987.77, 1174.66, 1567.98].forEach((f, i) => bellVoice(f, 0.36, 0.11, i * 0.042, 1.35));
+    },
+    over: () => {
+      [523.25, 493.88, 440, 392, 329.63].forEach((f, i) => bellVoice(f, 0.35, 0.11, i * 0.09, 0.7));
+    }
+  };
+
+  $('muteBtn').onclick = () => {
+    stats.muted = !stats.muted;
+    $('muteBtn').textContent = stats.muted ? '🔇' : '🔊';
+    saveStats();
+  };
+
+  // ===== Pre-Rendered 2.5D Glossy Jelly Fruit Sprites (Zero Lag, Crisp Retina!) =====
+  const fruitSprites = FRUITS.map(f => {
+    const pad = 16;
+    const size = Math.ceil((f.r + pad) * 2 * 2); // 2x supersampled sprite!
+    const sc = document.createElement('canvas');
+    sc.width = sc.height = size;
+    const c = sc.getContext('2d');
+    const cx = size / 2, cy = size / 2, R = f.r * 2;
+
+    // 1. Base 3D Spherical Radial Shading
+    const g = c.createRadialGradient(cx - R * 0.34, cy - R * 0.34, R * 0.1, cx, cy, R);
+    g.addColorStop(0, '#ffffff');
+    g.addColorStop(0.18, f.c1);
+    g.addColorStop(0.75, f.c2);
+    g.addColorStop(1, f.rim);
+
+    c.fillStyle = g;
+    c.beginPath();
+    c.arc(cx, cy, R, 0, Math.PI * 2);
+    c.fill();
+
+    // 2. Signature Fruit Surface Textures (clipped to sphere)
+    c.save();
+    c.beginPath();
+    c.arc(cx, cy, R - 2, 0, Math.PI * 2);
+    c.clip();
+
+    if (f.stripes) {
+      // Watermelon dark wavy stripes
+      c.strokeStyle = 'rgba(14, 60, 28, 0.45)';
+      c.lineWidth = R * 0.12;
+      for (let i = -3; i <= 3; i++) {
+        c.beginPath();
+        c.moveTo(cx + i * R * 0.32, cy - R);
+        c.quadraticCurveTo(cx + i * R * 0.44, cy, cx + i * R * 0.32, cy + R);
+        c.stroke();
+      }
+    } else if (f.seeds) {
+      c.fillStyle = 'rgba(254, 240, 138, 0.72)';
+      for (let i = 0; i < 10; i++) {
+        const a = (i / 10) * Math.PI * 2;
+        c.beginPath();
+        c.ellipse(cx + Math.cos(a) * R * 0.56, cy + Math.sin(a) * R * 0.56, 3.5, 2, a, 0, Math.PI * 2);
+        c.fill();
+      }
+    } else if (f.criss) {
+      c.strokeStyle = 'rgba(146, 64, 14, 0.25)';
+      c.lineWidth = 3;
+      for (let i = -4; i <= 4; i++) {
+        c.beginPath(); c.moveTo(cx - R, cy + i * 26); c.lineTo(cx + R, cy + i * 26 + 44); c.stroke();
+        c.beginPath(); c.moveTo(cx + R, cy + i * 26); c.lineTo(cx - R, cy + i * 26 + 44); c.stroke();
+      }
+    } else if (f.kiwi) {
+      // Kiwi inner cream core + tiny black seeds ring!
+      c.fillStyle = 'rgba(254, 252, 232, 0.45)';
+      c.beginPath(); c.arc(cx, cy, R * 0.42, 0, Math.PI * 2); c.fill();
+      c.fillStyle = 'rgba(20, 40, 10, 0.65)';
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * Math.PI * 2;
+        c.beginPath(); c.ellipse(cx + Math.cos(a) * R * 0.56, cy + Math.sin(a) * R * 0.56, 3.2, 1.8, a, 0, Math.PI * 2); c.fill();
+      }
+    } else if (f.coconut) {
+      c.strokeStyle = 'rgba(255, 250, 240, 0.65)';
+      c.lineWidth = R * 0.12;
+      c.beginPath(); c.arc(cx, cy, R * 0.78, 0, Math.PI * 2); c.stroke();
+    } else if (f.net) {
+      c.strokeStyle = 'rgba(255, 255, 255, 0.34)';
+      c.lineWidth = 2.5;
+      for (let i = -3; i <= 3; i++) {
+        c.beginPath(); c.arc(cx + i * R * 0.42, cy, R * 0.9, -1.2, 1.2); c.stroke();
+      }
+    } else if (f.dimples) {
+      c.fillStyle = 'rgba(202, 138, 4, 0.28)';
+      for (let i = 0; i < 8; i++) {
+        const a = (i / 8) * Math.PI * 2;
+        c.beginPath(); c.arc(cx + Math.cos(a) * R * 0.62, cy + Math.sin(a) * R * 0.62, 2.5, 0, Math.PI * 2); c.fill();
+      }
+    }
+
+    // Bottom bounce-light rim
+    c.strokeStyle = 'rgba(255, 255, 255, 0.32)';
+    c.lineWidth = Math.max(3, R * 0.08);
+    c.beginPath();
+    c.arc(cx, cy, R * 0.88, 0.35, Math.PI - 0.35);
+    c.stroke();
+    c.restore();
+
+    // 3. Outer Crisp Cartoon Ink Outline
+    c.strokeStyle = f.rim;
+    c.lineWidth = Math.max(3.5, R * 0.055);
+    c.beginPath();
+    c.arc(cx, cy, R, 0, Math.PI * 2);
+    c.stroke();
+
+    // 4. Glossy Jelly Top-Left Specular Shine
+    c.fillStyle = 'rgba(255, 255, 255, 0.62)';
+    c.beginPath();
+    c.ellipse(cx - R * 0.34, cy - R * 0.42, R * 0.26, R * 0.13, -0.55, 0, Math.PI * 2);
+    c.fill();
+    c.beginPath();
+    c.arc(cx - R * 0.52, cy - R * 0.20, R * 0.06, 0, Math.PI * 2);
+    c.fill();
+
+    // 5. Cute Little Leaf Crown on top
+    c.save();
+    c.translate(cx, cy - R + 2);
+    c.fillStyle = f.leaf;
+    c.strokeStyle = '#14532d';
+    c.lineWidth = 2.6;
+    c.beginPath();
+    c.ellipse(R * 0.18, -R * 0.08, R * 0.24, R * 0.11, -0.4, 0, Math.PI * 2);
+    c.fill(); c.stroke();
+    c.restore();
+
+    // 6. Cute Kawaii Face (Sparkly Eyes + Rosy Cheeks + Happy Smile)
+    const eyeSp = R * 0.28;
+    const eyeY = cy + R * 0.04;
+    const eyeR = Math.max(4, R * 0.11);
+    c.fillStyle = '#3b1c0a';
+    c.beginPath();
+    c.arc(cx - eyeSp, eyeY, eyeR, 0, Math.PI * 2);
+    c.arc(cx + eyeSp, eyeY, eyeR, 0, Math.PI * 2);
+    c.fill();
+    // Eye sparkle
+    c.fillStyle = '#ffffff';
+    c.beginPath();
+    c.arc(cx - eyeSp - eyeR * 0.28, eyeY - eyeR * 0.28, eyeR * 0.38, 0, Math.PI * 2);
+    c.arc(cx + eyeSp - eyeR * 0.28, eyeY - eyeR * 0.28, eyeR * 0.38, 0, Math.PI * 2);
+    c.fill();
+    // Blushing cheeks
+    c.fillStyle = 'rgba(255, 110, 145, 0.45)';
+    c.beginPath();
+    c.ellipse(cx - eyeSp * 1.45, eyeY + eyeR * 1.05, eyeR * 0.9, eyeR * 0.5, 0, 0, Math.PI * 2);
+    c.ellipse(cx + eyeSp * 1.45, eyeY + eyeR * 1.05, eyeR * 0.9, eyeR * 0.5, 0, 0, Math.PI * 2);
+    c.fill();
+    // Cute smiling mouth
+    c.strokeStyle = '#3b1c0a';
+    c.lineWidth = Math.max(2.5, R * 0.048);
+    c.lineCap = 'round';
+    c.beginPath();
+    c.arc(cx, eyeY + eyeR * 0.7, eyeR * 0.85, 0.2, Math.PI - 0.2);
+    c.stroke();
+
+    return { canvas: sc, r: f.r, pad };
+  });
+
+  // ===== Jar Geometry & Responsive Scale =====
+  let W = 380, H = 560, dpr = 1;
+  let jar = { x: 20, y: 76, w: 340, h: 460, dangerY: 138, scale: 1 };
+
+  function resize() {
+    const wrap = $('stageWrap');
+    W = wrap.clientWidth || 360;
+    H = wrap.clientHeight || 500;
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    canvas.width = Math.round(W * dpr);
+    canvas.height = Math.round(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    // Maintain classic Suika jar aspect ratio and fill both phone & desktop cleanly!
+    const maxJarH = H - 84;
+    const maxJarW = Math.min(W - 14, maxJarH * 0.76);
+    const jarW = Math.max(260, Math.min(480, maxJarW));
+    const jarH = Math.min(maxJarH, jarW / 0.72);
+    jar.w = jarW;
+    jar.h = jarH;
+    jar.x = (W - jarW) / 2;
+    jar.y = Math.max(66, (H - jarH) / 2 + 26);
+    jar.dangerY = jar.y + 52;
+    jar.scale = jarW / 380; // Scale fruit radii proportionally to jar width!
+  }
+  window.addEventListener('resize', resize);
+  resize();
+
+  const fruitRadius = lv => FRUITS[lv].r * jar.scale;
+
+  // ===== Game State =====
+  let balls = [], particles = [], shockwaves = [], popups = [];
+  let score = 0, merges = 0, maxCombo = 0, combo = 0, comboTimer = 0, melonsMade = 0;
+  let maxLvSeen = 0, gameOver = false;
+  let curLv = 0, nextLv = 1, aimX = W / 2, dropCd = 0;
+  let props = { shake: 2, upgrade: 1, pop: 1 };
+  let armedTool = null; // null | 'upgrade' | 'pop'
+  let jarShakeX = 0, jarShakeY = 0, dangerTimer = 0;
+  let nextBallUid = 1;
+
+  let toastTimer = null;
+  function showToast(msg, ms = 1600) {
+    const el = $('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), ms);
+  }
+
+  function pickDropLv() {
+    // Drop tiers 0..5 (Blueberry -> Tangerine) as player progresses
+    const maxDrop = Math.min(5, Math.max(2, maxLvSeen - 1));
+    const weights = [26, 25, 21, 14, 9, 5].slice(0, maxDrop + 1);
+    const total = weights.reduce((a, b) => a + b, 0);
+    let r = Math.random() * total;
+    for (let i = 0; i < weights.length; i++) {
+      r -= weights[i];
+      if (r <= 0) return i;
+    }
+    return 0;
+  }
+
+  function drawNextPreview() {
+    nctx.clearRect(0, 0, 44, 44);
+    const sp = fruitSprites[nextLv];
+    if (sp) nctx.drawImage(sp.canvas, 2, 2, 40, 40);
+  }
+
+  function renderEvoChain() {
+    $('evoChain').innerHTML = FRUITS.map((f, i) => `<span class="evoDot ${i <= maxLvSeen ? 'lit' : ''}">${f.emoji}</span>`).join('');
+  }
+
+  function syncPropUI() {
+    $('shakeCnt').textContent = props.shake;
+    $('upgCnt').textContent = props.upgrade;
+    $('popCnt').textContent = props.pop;
+    $('shakeBtn').classList.toggle('empty', props.shake <= 0);
+    $('upgradeBtn').classList.toggle('empty', props.upgrade <= 0);
+    $('popBtn').classList.toggle('empty', props.pop <= 0);
+    $('upgradeBtn').classList.toggle('armed', armedTool === 'upgrade');
+    $('popBtn').classList.toggle('armed', armedTool === 'pop');
+  }
+
+  function resetGame() {
+    balls = []; particles = []; shockwaves = []; popups = [];
+    score = 0; merges = 0; maxCombo = 0; combo = 0; comboTimer = 0; melonsMade = 0;
+    maxLvSeen = 1; gameOver = false; dangerTimer = 0; armedTool = null;
+    props = { shake: 2, upgrade: 1, pop: 1 };
+    curLv = 0; nextLv = 1; aimX = W / 2; dropCd = 0;
+    $('scoreEl').textContent = '0';
+    $('overMask').classList.remove('show');
+    drawNextPreview();
+    renderEvoChain();
+    syncPropUI();
+  }
+
+  function spawnSplash(x, y, color, count = 14, big = false) {
+    for (let i = 0; i < count; i++) {
+      const a = Math.random() * Math.PI * 2;
+      const sp = (big ? 160 : 95) + Math.random() * (big ? 240 : 140);
+      particles.push({
+        x, y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp - 45,
+        r: (big ? 4.5 : 3) + Math.random() * 4,
+        color: i % 3 === 0 ? '#ffffff' : color,
+        life: 0.45 + Math.random() * 0.25, maxLife: 0.7
+      });
+    }
+  }
+
+  function addPopup(x, y, text, color = '#fffbeb', big = false) {
+    popups.push({ x, y, text, color, big, life: 0.85, maxLife: 0.85 });
+  }
+
+  function dropCurrentFruit() {
+    if (gameOver || dropCd > 0 || armedTool) return;
+    const r = fruitRadius(curLv);
+    const clampedX = Math.max(jar.x + r + 3, Math.min(jar.x + jar.w - r - 3, aimX));
+    balls.push({
+      uid: nextBallUid++,
+      lv: curLv,
+      x: clampedX,
+      y: jar.y - r * 0.15,
+      vx: (Math.random() - 0.5) * 18,
+      vy: 40,
+      rot: 0,
+      vrot: (Math.random() - 0.5) * 1.2,
+      scaleX: 1.12,
+      scaleY: 0.88,
+      age: 0,
+      merged: false
+    });
+    SFX.drop();
+    curLv = nextLv;
+    nextLv = pickDropLv();
+    dropCd = 0.38;
+    drawNextPreview();
+  }
+
+  // ===== Fun Props (Zero Popups!) =====
+  $('shakeBtn').onclick = () => {
+    if (gameOver || props.shake <= 0) return;
+    props.shake--;
+    armedTool = null;
+    syncPropUI();
+    SFX.shake();
+    jarShakeX = 16; jarShakeY = 10;
+    for (const b of balls) {
+      b.vx += (Math.random() - 0.5) * 320;
+      b.vy -= 180 + Math.random() * 140;
+    }
+    showToast('🌪️ 摇晃果罐 · 触发连锁合成！', 1300);
+  };
+
+  $('upgradeBtn').onclick = () => {
+    if (gameOver || props.upgrade <= 0) return;
+    armedTool = armedTool === 'upgrade' ? null : 'upgrade';
+    syncPropUI();
+    if (armedTool) showToast('🪄 点击罐内任意水果，立即进化升级！', 1800);
+  };
+
+  $('popBtn').onclick = () => {
+    if (gameOver || props.pop <= 0) return;
+    armedTool = armedTool === 'pop' ? null : 'pop';
+    syncPropUI();
+    if (armedTool) showToast('🔨 点击罐内任意小水果，立刻精准消除！', 1800);
+  };
+
+  $('resetBtn').onclick = () => { SFX.drop(); resetGame(); };
+  $('rankBtn').onclick = () => BOARD && BOARD.openBoardModal({ game: 'melon', period: 'day' });
+  $('overBoardBtn').onclick = () => BOARD && BOARD.openBoardModal({ game: 'melon', period: 'day' });
+  $('overRetryBtn').onclick = () => { SFX.drop(); resetGame(); };
+
+  // ===== Pointer & Keyboard Controls =====
+  let dragging = false;
+  function updateAimFromEvent(e) {
+    const rect = canvas.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const r = fruitRadius(curLv);
+    aimX = Math.max(jar.x + r + 3, Math.min(jar.x + jar.w - r - 3, x));
+  }
+
+  function tryUseArmedTool(mx, my) {
+    for (let i = balls.length - 1; i >= 0; i--) {
+      const b = balls[i];
+      const r = fruitRadius(b.lv);
+      if (Math.hypot(mx - b.x, my - b.y) <= r + 10) {
+        if (armedTool === 'pop') {
+          props.pop--;
+          spawnSplash(b.x, b.y, FRUITS[b.lv].c1, 16, false);
+          balls.splice(i, 1);
+          SFX.magic();
+          showToast('🔨 精准消除成功！', 1200);
+        } else if (armedTool === 'upgrade') {
+          if (b.lv >= FRUITS.length - 1) {
+            showToast('🍉 已经是终极超级大西瓜啦！', 1300);
+            return true;
+          }
+          props.upgrade--;
+          b.lv++;
+          b.scaleX = 1.32; b.scaleY = 0.74;
+          if (b.lv > maxLvSeen) { maxLvSeen = b.lv; renderEvoChain(); }
+          spawnSplash(b.x, b.y, FRUITS[b.lv].c1, 20, true);
+          shockwaves.push({ x: b.x, y: b.y, r: 10, maxR: fruitRadius(b.lv) * 2.2, color: '#facc15', life: 0.35, maxLife: 0.35 });
+          SFX.magic();
+          showToast(`🪄 进化为 ${FRUITS[b.lv].emoji} ${FRUITS[b.lv].name}！`, 1400);
+        }
+        armedTool = null;
+        syncPropUI();
+        return true;
+      }
+    }
+    return false;
+  }
+
+  canvas.addEventListener('pointerdown', e => {
+    e.preventDefault();
+    if (gameOver) return;
+    ensureAudio();
+    const rect = canvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left, my = e.clientY - rect.top;
+    if (armedTool) {
+      if (tryUseArmedTool(mx, my)) return;
+      armedTool = null;
+      syncPropUI();
+      return;
+    }
+    dragging = true;
+    updateAimFromEvent(e);
+    try { canvas.setPointerCapture(e.pointerId); } catch (_) {}
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (gameOver || armedTool) return;
+    if (dragging || e.pointerType === 'mouse') updateAimFromEvent(e);
+  });
+  canvas.addEventListener('pointerup', e => {
+    if (!dragging) return;
+    dragging = false;
+    updateAimFromEvent(e);
+    dropCurrentFruit();
+  });
+  canvas.addEventListener('pointercancel', () => { dragging = false; });
+
+  window.addEventListener('keydown', e => {
+    if (gameOver) return;
+    if (e.code === 'ArrowLeft' || e.key === 'a') aimX = Math.max(jar.x + fruitRadius(curLv) + 3, aimX - 24);
+    else if (e.code === 'ArrowRight' || e.key === 'd') aimX = Math.min(jar.x + jar.w - fruitRadius(curLv) - 3, aimX + 24);
+    else if (e.code === 'Space' || e.code === 'ArrowDown' || e.code === 'Enter') { e.preventDefault(); dropCurrentFruit(); }
+  });
+
+  // ===== Sub-Stepped 2D Rigid-Body Circle Physics (Zero Tunneling, Jelly Feel!) =====
+  const GRAVITY = 1320;
+  const RESTITUTION = 0.24;
+  const SUBSTEPS = 6;
+
+  function stepPhysics(dt) {
+    if (dropCd > 0) dropCd = Math.max(0, dropCd - dt);
+    if (comboTimer > 0) {
+      comboTimer -= dt;
+      if (comboTimer <= 0) combo = 0;
+    }
+    jarShakeX *= Math.pow(0.01, dt);
+    jarShakeY *= Math.pow(0.01, dt);
+
+    const subDt = dt / SUBSTEPS;
+    const leftWall = jar.x + 4;
+    const rightWall = jar.x + jar.w - 4;
+    const floorY = jar.y + jar.h - 4;
+
+    const pendingMerges = [];
+
+    for (let s = 0; s < SUBSTEPS; s++) {
+      // 1. Integrate velocities & positions
+      for (const b of balls) {
+        if (b.merged) continue;
+        b.vy += GRAVITY * subDt;
+        b.vx *= Math.pow(0.92, subDt);
+        b.x += b.vx * subDt;
+        b.y += b.vy * subDt;
+        b.rot += b.vrot * subDt;
+        b.vrot *= Math.pow(0.85, subDt);
+
+        const r = fruitRadius(b.lv);
+        if (b.x - r < leftWall) {
+          b.x = leftWall + r;
+          b.vx = Math.abs(b.vx) * RESTITUTION;
+        } else if (b.x + r > rightWall) {
+          b.x = rightWall - r;
+          b.vx = -Math.abs(b.vx) * RESTITUTION;
+        }
+        if (b.y + r > floorY) {
+          const impact = Math.abs(b.vy);
+          b.y = floorY - r;
+          b.vy = -impact * RESTITUTION;
+          b.vx *= 0.94;
+          b.vrot = b.vx / Math.max(12, r);
+          if (s === 0 && impact > 220) {
+            b.scaleX = 1.14; b.scaleY = 0.86;
+            SFX.bounce(impact / 280);
+          }
+        }
+      }
+
+      // 2. Circle-Circle Collision + Merge Detection
+      const n = balls.length;
+      for (let i = 0; i < n; i++) {
+        const a = balls[i];
+        if (a.merged) continue;
+        const ra = fruitRadius(a.lv);
+        for (let j = i + 1; j < n; j++) {
+          const b = balls[j];
+          if (b.merged) continue;
+          const rb = fruitRadius(b.lv);
+          const dx = b.x - a.x;
+          const dy = b.y - a.y;
+          const minDist = ra + rb;
+          const d2 = dx * dx + dy * dy;
+          if (d2 >= minDist * minDist) continue;
+
+          // Identical fruits -> MERGE!
+          if (a.lv === b.lv && a.lv < FRUITS.length - 1) {
+            a.merged = true;
+            b.merged = true;
+            pendingMerges.push({
+              x: (a.x + b.x) / 2,
+              y: (a.y + b.y) / 2,
+              lv: a.lv + 1
+            });
+            break;
+          }
+
+          const d = Math.sqrt(d2) || 0.001;
+          const nx = dx / d, ny = dy / d;
+          const overlap = minDist - d;
+
+          // Mass proportional to r^2
+          const ma = ra * ra, mb = rb * rb;
+          const invSum = 1 / (ma + mb);
+          a.x -= nx * overlap * (mb * invSum);
+          a.y -= ny * overlap * (mb * invSum);
+          b.x += nx * overlap * (ma * invSum);
+          b.y += ny * overlap * (ma * invSum);
+
+          const rvx = b.vx - a.vx, rvy = b.vy - a.vy;
+          const vn = rvx * nx + rvy * ny;
+          if (vn < 0) {
+            const jImp = -(1 + RESTITUTION) * vn * invSum;
+            a.vx -= jImp * mb * nx;
+            a.vy -= jImp * mb * ny;
+            b.vx += jImp * ma * nx;
+            b.vy += jImp * ma * ny;
+            // Subtle rolling friction tangent
+            const tx = -ny, ty = nx;
+            const vt = rvx * tx + rvy * ty;
+            a.vrot += (vt * 0.008) / Math.max(12, ra);
+            b.vrot -= (vt * 0.008) / Math.max(12, rb);
+          }
+        }
+      }
+    }
+
+    // Apply elastic spring recovery & age
+    for (const b of balls) {
+      b.age += dt;
+      b.scaleX += (1 - b.scaleX) * Math.min(1, dt * 14);
+      b.scaleY += (1 - b.scaleY) * Math.min(1, dt * 14);
+    }
+
+    // Process Merges!
+    if (pendingMerges.length > 0) {
+      balls = balls.filter(b => !b.merged);
+      for (const m of pendingMerges) {
+        const nr = fruitRadius(m.lv);
+        const mx = Math.max(leftWall + nr, Math.min(rightWall - nr, m.x));
+        const my = Math.min(floorY - nr, m.y);
+        balls.push({
+          uid: nextBallUid++,
+          lv: m.lv,
+          x: mx, y: my, vx: 0, vy: -85,
+          rot: 0, vrot: 0,
+          scaleX: 1.32, scaleY: 0.72,
+          age: 0.6, merged: false
+        });
+
+        combo++;
+        comboTimer = 2.0;
+        if (combo > maxCombo) maxCombo = combo;
+        merges++;
+        const pts = Math.round(FRUITS[m.lv].pts * (1 + (combo - 1) * 0.35));
+        score += pts;
+        $('scoreEl').textContent = score;
+        if (score > stats.bestScore) {
+          stats.bestScore = score;
+          $('bestEl').textContent = stats.bestScore;
+          saveStats();
+        }
+
+        if (m.lv > maxLvSeen) {
+          maxLvSeen = m.lv;
+          renderEvoChain();
+        }
+        // Bonus prop reward every 28 merges!
+        if (merges % 28 === 0) {
+          props.shake = Math.min(5, props.shake + 1);
+          syncPropUI();
+          showToast('🎁 连锁奖励：获得「🌪️ 摇一摇」+1！', 1400);
+        }
+
+        const isBig = m.lv >= 7;
+        SFX.merge(m.lv, combo);
+        spawnSplash(mx, my, FRUITS[m.lv].c1, isBig ? 28 : 14, isBig);
+        shockwaves.push({ x: mx, y: my, r: nr * 0.5, maxR: nr * (isBig ? 2.8 : 2.0), color: FRUITS[m.lv].c1, life: 0.32, maxLife: 0.32 });
+        addPopup(mx, my - nr * 0.5, combo >= 2 ? `+${pts} ×${combo}!` : `+${pts}`, combo >= 2 ? '#fde047' : '#fffbeb', combo >= 2 || isBig);
+
+        if (m.lv === FRUITS.length - 1) {
+          melonsMade++;
+          stats.melons = (stats.melons || 0) + 1;
+          saveStats();
+          jarShakeX = 14; jarShakeY = 12;
+          showToast('🍉 恭喜合成终极超级大西瓜！！+240', 2600);
+        }
+      }
+    }
+
+    // Overflow Check (only settled fruits older than 1.2s above danger line)
+    let overflowing = false;
+    for (const b of balls) {
+      if (b.age > 1.2 && b.y - fruitRadius(b.lv) < jar.dangerY) {
+        overflowing = true;
+        break;
+      }
+    }
+    if (overflowing) {
+      dangerTimer += dt;
+      if (dangerTimer >= 2.2) triggerGameOver();
+    } else {
+      dangerTimer = Math.max(0, dangerTimer - dt * 2.5);
+    }
+
+    // Update VFX
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const pt = particles[i];
+      pt.x += pt.vx * dt; pt.y += pt.vy * dt; pt.vy += 420 * dt;
+      pt.life -= dt;
+      if (pt.life <= 0) particles.splice(i, 1);
+    }
+    for (let i = shockwaves.length - 1; i >= 0; i--) {
+      const sw = shockwaves[i];
+      sw.r += (sw.maxR - sw.r) * Math.min(1, dt * 11);
+      sw.life -= dt;
+      if (sw.life <= 0) shockwaves.splice(i, 1);
+    }
+    for (let i = popups.length - 1; i >= 0; i--) {
+      const pop = popups[i];
+      pop.y -= 42 * dt;
+      pop.life -= dt;
+      if (pop.life <= 0) popups.splice(i, 1);
+    }
+  }
+
+  function triggerGameOver() {
+    gameOver = true;
+    SFX.over();
+    if (score > stats.bestScore) stats.bestScore = score;
+    saveStats();
+
+    $('overIcon').textContent = FRUITS[maxLvSeen].emoji;
+    $('overTitle').textContent = melonsMade > 0 ? '🍉 大西瓜大师！' : '🍍 丰收结算！';
+    $('overStats').innerHTML = `本局得分 <b>${score}</b> · 历史最高 <b>${stats.bestScore}</b><br/>最大合成 <b>${FRUITS[maxLvSeen].emoji} ${FRUITS[maxLvSeen].name}</b> · 最高连击 <b>${maxCombo}</b>`;
+    $('overMask').classList.add('show');
+
+    const rMsg = $('rankMsg');
+    if (BOARD && score > 0) {
+      rMsg.textContent = '☁️ 正在同步战绩到荣耀排行榜...';
+      BOARD.submitScore({
+        game: 'melon',
+        grade: '',
+        score,
+        kills: merges,
+        acc: 100,
+        maxCombo
+      }).then(r => {
+        if (r && r.ok) rMsg.textContent = `🏆 已上榜：日榜第 ${r.rankDay || '-'} 名 · 周榜第 ${r.rankWeek || '-'} 名`;
+        else rMsg.textContent = '';
+      });
+    } else {
+      rMsg.textContent = '';
+    }
+  }
+
+  // ===== 2.5D Crystal Glass Jar & Fruit Rendering =====
+  function draw(ts) {
+    ctx.clearRect(0, 0, W, H);
+
+    ctx.save();
+    ctx.translate(
+      Math.sin(ts * 0.06) * jarShakeX,
+      Math.cos(ts * 0.05) * jarShakeY
+    );
+
+    // 1. Crystal Glass Jar Backplate
+    const jx = jar.x, jy = jar.y, jw = jar.w, jh = jar.h;
+    const jarGrad = ctx.createLinearGradient(jx, jy, jx, jy + jh);
+    jarGrad.addColorStop(0, 'rgba(255, 253, 246, 0.56)');
+    jarGrad.addColorStop(1, 'rgba(255, 241, 214, 0.82)');
+    ctx.fillStyle = jarGrad;
+    ctx.beginPath();
+    ctx.roundRect(jx, jy, jw, jh, [10, 10, 26, 26]);
+    ctx.fill();
+
+    // Subtle wooden coaster shadow under jar
+    ctx.fillStyle = 'rgba(130, 62, 16, 0.22)';
+    ctx.beginPath();
+    ctx.ellipse(jx + jw / 2, jy + jh + 5, jw * 0.46, 7, 0, 0, Math.PI * 2);
+    ctx.fill();
+
+    // 2. Danger Overflow Line (pulses red when stacked high!)
+    const warnAlpha = dangerTimer > 0.05 ? (0.55 + 0.45 * Math.sin(ts * 0.015)) : 0.28;
+    ctx.strokeStyle = dangerTimer > 0.05 ? `rgba(225, 29, 72, ${warnAlpha})` : 'rgba(180, 90, 30, 0.24)';
+    ctx.lineWidth = dangerTimer > 0.05 ? 2.6 : 1.5;
+    ctx.setLineDash([8, 6]);
+    ctx.beginPath();
+    ctx.moveTo(jx + 10, jar.dangerY);
+    ctx.lineTo(jx + jw - 10, jar.dangerY);
+    ctx.stroke();
+    ctx.setLineDash([]);
+
+    // 3. Aim Guide Line & Held Fruit at Top
+    if (!gameOver && !armedTool) {
+      const r = fruitRadius(curLv);
+      const ax = Math.max(jx + r + 4, Math.min(jx + jw - r - 4, aimX));
+      const ay = jy - Math.max(24, r * 0.72);
+
+      // Soft vertical drop guide
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.72)';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([5, 6]);
+      ctx.beginPath();
+      ctx.moveTo(ax, ay + r);
+      ctx.lineTo(ax, jy + jh - 8);
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      // Held Fruit (with cute gentle hover)
+      if (dropCd <= 0.14) {
+        const sp = fruitSprites[curLv];
+        const drawR = (sp.r + sp.pad) * jar.scale;
+        ctx.drawImage(sp.canvas, ax - drawR, ay - drawR, drawR * 2, drawR * 2);
+      }
+    }
+
+    // 4. All Physics Jelly Fruits
+    for (const b of balls) {
+      const sp = fruitSprites[b.lv];
+      const drawR = (sp.r + sp.pad) * jar.scale;
+      ctx.save();
+      ctx.translate(b.x, b.y);
+      ctx.rotate(b.rot);
+      ctx.scale(b.scaleX, b.scaleY);
+      ctx.drawImage(sp.canvas, -drawR, -drawR, drawR * 2, drawR * 2);
+      ctx.restore();
+    }
+
+    // 5. Merge Shockwaves & Juicy Splash Particles
+    for (const sw of shockwaves) {
+      ctx.globalAlpha = Math.max(0, sw.life / sw.maxLife);
+      ctx.strokeStyle = sw.color;
+      ctx.lineWidth = 3.5;
+      ctx.beginPath();
+      ctx.arc(sw.x, sw.y, sw.r, 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.globalAlpha = 1;
+
+    for (const pt of particles) {
+      ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+      ctx.fillStyle = pt.color;
+      ctx.beginPath();
+      ctx.arc(pt.x, pt.y, pt.r, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    // 6. Crystal Glass Rim & Gloss Highlight (drawn over fruits for authentic glass jar look!)
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.85)';
+    ctx.lineWidth = 5;
+    ctx.beginPath();
+    ctx.moveTo(jx, jy);
+    ctx.lineTo(jx, jy + jh - 24);
+    ctx.quadraticCurveTo(jx, jy + jh, jx + 24, jy + jh);
+    ctx.lineTo(jx + jw - 24, jy + jh);
+    ctx.quadraticCurveTo(jx + jw, jy + jh, jx + jw, jy + jh - 24);
+    ctx.lineTo(jx + jw, jy);
+    ctx.stroke();
+
+    ctx.strokeStyle = '#d98a2b';
+    ctx.lineWidth = 2.5;
+    ctx.stroke();
+
+    // 7. Floating Score & Combo Popups
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    for (const pop of popups) {
+      ctx.globalAlpha = Math.min(1, pop.life * 2.2);
+      ctx.font = pop.big ? '900 20px -apple-system, sans-serif' : '900 15px -apple-system, sans-serif';
+      ctx.strokeStyle = '#4a2511';
+      ctx.lineWidth = 4;
+      ctx.strokeText(pop.text, pop.x, pop.y);
+      ctx.fillStyle = pop.color;
+      ctx.fillText(pop.text, pop.x, pop.y);
+    }
+    ctx.globalAlpha = 1;
+
+    ctx.restore();
+  }
+
+  // ===== Main 60/120FPS Loop =====
+  let lastTs = performance.now();
+  function loop(ts) {
+    const dt = Math.min(0.035, Math.max(0.001, (ts - lastTs) / 1000));
+    lastTs = ts;
+    if (!gameOver) stepPhysics(dt);
+    draw(ts);
+    requestAnimationFrame(loop);
+  }
+
+  resetGame();
+  requestAnimationFrame(loop);
+})();
+</script>
+</body>
+</html>

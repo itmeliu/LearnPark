@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>LearnPark · 激活码发码后台</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", sans-serif;
+    background: #050814; color: #f8fafc; min-height: 100dvh;
+    padding: 16px 14px 40px;
+  }
+  .wrap { max-width: 720px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+  .card {
+    background: rgba(15, 23, 42, 0.94); border: 1px solid rgba(148, 163, 184, 0.24);
+    border-radius: 16px; padding: 16px;
+  }
+  h1 {
+    font-size: 20px; font-weight: 900;
+    background: linear-gradient(90deg, #38bdf8, #fde047);
+    -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+  }
+  .sub { font-size: 12px; color: #94a3b8; margin-top: 4px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
+  input, select {
+    background: #0f172a; color: #f8fafc; border: 1.5px solid rgba(56, 189, 248, 0.35);
+    border-radius: 10px; padding: 9px 12px; font-size: 14px; outline: none;
+  }
+  input.grow { flex: 1; min-width: 140px; }
+  button {
+    background: linear-gradient(135deg, #0ea5e9, #6366f1); color: #fff;
+    border: none; border-radius: 10px; padding: 9px 16px; font-size: 14px;
+    font-weight: 800; cursor: pointer; white-space: nowrap;
+  }
+  button.sec {
+    background: #1e293b; border: 1px solid rgba(148, 163, 184, 0.3); color: #e2e8f0;
+  }
+  button.gold { background: linear-gradient(135deg, #f59e0b, #ea580c); }
+  button.danger { background: rgba(239, 68, 68, 0.18); color: #fda4af; border: 1px solid rgba(239, 68, 68, 0.4); padding: 5px 10px; font-size: 12px; }
+  button.copyBtn { background: rgba(34, 197, 94, 0.2); color: #86efac; border: 1px solid rgba(34, 197, 94, 0.45); padding: 5px 10px; font-size: 12px; }
+  .msg { font-size: 13px; margin-top: 8px; min-height: 18px; color: #4ade80; font-weight: 700; }
+  .msg.err { color: #fb7185; }
+  .list { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+  .item {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap;
+    background: rgba(30, 41, 59, 0.72); border: 1px solid rgba(148, 163, 184, 0.18);
+    border-radius: 12px; padding: 11px 12px;
+  }
+  .codeStr { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 16px; font-weight: 900; color: #fde047; letter-spacing: 1px; }
+  .meta { font-size: 12px; color: #94a3b8; margin-top: 3px; }
+  .pill {
+    display: inline-block; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 800;
+    background: rgba(56, 189, 248, 0.16); color: #7dd3fc; margin-left: 6px;
+  }
+  .pill.full { background: rgba(239, 68, 68, 0.2); color: #fda4af; }
+  .actions { display: flex; gap: 6px; }
+  #mainPanel { display: none; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="card">
+    <h1>🔑 LearnPark · 课程激活码发码后台</h1>
+    <div class="sub">用户扫码付款后，在此一键生成一次性激活码发给对方（默认每码最多激活 2 台设备）</div>
+  </div>
+
+  <div class="card" id="loginCard">
+    <div style="font-size:14px;font-weight:700;">请输入管理员密码</div>
+    <div class="row">
+      <input class="grow" id="pwdInput" type="password" placeholder="管理员密码" />
+      <button id="loginBtn">登录后台</button>
+    </div>
+    <div class="msg err" id="loginMsg"></div>
+  </div>
+
+  <div id="mainPanel">
+    <div class="card">
+      <div style="font-size:14px;font-weight:800;">⚡ 快速生成激活码</div>
+      <div class="row">
+        <input class="grow" id="noteInput" type="text" placeholder="备注（如：买家微信名/张三，可选）" />
+        <select id="maxUsesSel" title="最多激活设备数">
+          <option value="1">限 1 台设备</option>
+          <option value="2" selected>限 2 台设备（手机+电脑）</option>
+          <option value="3">限 3 台设备</option>
+        </select>
+        <select id="countSel" title="生成数量">
+          <option value="1" selected>生成 1 个</option>
+          <option value="5">批量 5 个</option>
+          <option value="10">批量 10 个</option>
+        </select>
+      </div>
+      <div class="row">
+        <button class="gold" id="genBtn">✨ 生成并复制最新激活码</button>
+        <button class="sec" id="refreshBtn">🔄 刷新列表</button>
+      </div>
+      <div class="msg" id="opMsg"></div>
+    </div>
+
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;">
+        <span style="font-size:14px;font-weight:800;">📋 激活码记录</span>
+        <span id="totalHint" style="font-size:12px;color:#94a3b8;">共 0 个</span>
+      </div>
+      <div class="list" id="codeList"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+(() => {
+  let adminPwd = sessionStorage.getItem('lp_admin_pwd') || '';
+  const loginCard = document.getElementById('loginCard');
+  const mainPanel = document.getElementById('mainPanel');
+  const pwdInput = document.getElementById('pwdInput');
+  const loginBtn = document.getElementById('loginBtn');
+  const loginMsg = document.getElementById('loginMsg');
+  const noteInput = document.getElementById('noteInput');
+  const maxUsesSel = document.getElementById('maxUsesSel');
+  const countSel = document.getElementById('countSel');
+  const genBtn = document.getElementById('genBtn');
+  const refreshBtn = document.getElementById('refreshBtn');
+  const opMsg = document.getElementById('opMsg');
+  const codeList = document.getElementById('codeList');
+  const totalHint = document.getElementById('totalHint');
+
+  async function api(path, opts = {}) {
+    const res = await fetch(path, {
+      ...opts,
+      headers: {
+        'Content-Type': 'application/json',
+        'X-Admin-Password': adminPwd,
+        ...(opts.headers || {})
+      }
+    });
+    return { status: res.status, data: await res.json().catch(() => ({})) };
+  }
+
+  function copyText(text, tip) {
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(text).then(() => {
+        opMsg.className = 'msg';
+        opMsg.textContent = tip || `✅ 已复制：${text}`;
+      }).catch(() => {});
+    }
+  }
+
+  function fmtTime(ms) {
+    if (!ms) return '-';
+    const d = new Date(ms);
+    return `${d.getMonth() + 1}/${d.getDate()} ${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+  }
+
+  async function loadCodes() {
+    const { status, data } = await api('/api/admin/codes');
+    if (status === 401) {
+      sessionStorage.removeItem('lp_admin_pwd');
+      adminPwd = '';
+      loginCard.style.display = 'block';
+      mainPanel.style.display = 'none';
+      loginMsg.textContent = '管理员密码错误，请重新输入';
+      return false;
+    }
+    loginCard.style.display = 'none';
+    mainPanel.style.display = 'block';
+    const list = data.codes || [];
+    totalHint.textContent = `共 ${list.length} 个`;
+    codeList.innerHTML = '';
+    list.forEach(item => {
+      const full = item.usedCount >= item.maxUses;
+      const div = document.createElement('div');
+      div.className = 'item';
+      div.innerHTML = `
+        <div>
+          <div>
+            <span class="codeStr">${item.display}</span>
+            <span class="pill ${full ? 'full' : ''}">已用 ${item.usedCount}/${item.maxUses}</span>
+          </div>
+          <div class="meta">${item.note ? `备注：${item.note} · ` : ''}创建：${fmtTime(item.createdAt)}${item.lastUsedAt ? ` · 最近核销：${fmtTime(item.lastUsedAt)}` : ''}</div>
+        </div>
+        <div class="actions">
+          <button class="copyBtn" data-copy="${item.display}">复制</button>
+          <button class="danger" data-del="${item.display}">删除</button>
+        </div>
+      `;
+      codeList.appendChild(div);
+    });
+    return true;
+  }
+
+  codeList.addEventListener('click', async (e) => {
+    const cBtn = e.target.closest('[data-copy]');
+    if (cBtn) {
+      const code = cBtn.dataset.copy;
+      copyText(code, `✅ 已复制激活码：${code}（可直接微信发给用户）`);
+      return;
+    }
+    const dBtn = e.target.closest('[data-del]');
+    if (dBtn) {
+      const code = dBtn.dataset.del;
+      if (!confirm(`确定删除激活码 ${code}？`)) return;
+      await api('/api/admin/delete', { method: 'POST', body: JSON.stringify({ code }) });
+      opMsg.className = 'msg';
+      opMsg.textContent = `已删除 ${code}`;
+      loadCodes();
+    }
+  });
+
+  genBtn.addEventListener('click', async () => {
+    opMsg.textContent = '生成中...';
+    const { data } = await api('/api/admin/generate', {
+      method: 'POST',
+      body: JSON.stringify({
+        count: Number(countSel.value),
+        maxUses: Number(maxUsesSel.value),
+        note: noteInput.value.trim()
+      })
+    });
+    if (data.ok && data.created && data.created.length) {
+      const codesStr = data.created.map(x => x.display).join('\n');
+      noteInput.value = '';
+      copyText(codesStr, `🎉 已生成并复制：${data.created[0].display}${data.created.length > 1 ? ` 等 ${data.created.length} 个` : ''}`);
+      loadCodes();
+    } else {
+      opMsg.className = 'msg err';
+      opMsg.textContent = data.error || '生成失败';
+    }
+  });
+
+  refreshBtn.addEventListener('click', loadCodes);
+
+  async function doLogin() {
+    adminPwd = pwdInput.value.trim();
+    if (!adminPwd) return;
+    loginMsg.textContent = '验证中...';
+    const ok = await loadCodes();
+    if (ok) sessionStorage.setItem('lp_admin_pwd', adminPwd);
+  }
+  loginBtn.addEventListener('click', doLogin);
+  pwdInput.addEventListener('keydown', (e) => { if (e.key === 'Enter') doLogin(); });
+
+  if (adminPwd) loadCodes();
+})();
+</script>
+</body>
+</html>
