@@ -1,0 +1,2205 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<title>超级大满贯 · 怀旧街机水果机</title>
+<script src="../shared/leaderboard.js"></script>
+<script src="../shared/analytics.js"></script>
+<script src="../shared/referral.js"></script>
+<style>
+  :root {
+    --ink: #173e33;
+    --quiet-ink: #46675f;
+    --mint-ink: #125c48;
+    --mint-line: #afd1c4;
+    --mint-light: #e6f5eb;
+    --sky-light: #e6f3fa;
+    --paper: #fffdf6;
+    --gold-ink: #614716;
+  }
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+    -webkit-user-select: none;
+    -webkit-tap-highlight-color: transparent;
+  }
+  html, body {
+    width: 100%;
+    height: 100%;
+    height: 100dvh;
+    overflow-x: hidden;
+    background: 
+      radial-gradient(ellipse at 13% 88%, #d0ecdc, transparent 54%),
+      radial-gradient(ellipse at 93% 8%, #cce8f6, transparent 55%),
+      linear-gradient(155deg, #f5fbf2, #e6f5ef);
+    color: var(--ink);
+    font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", -apple-system, BlinkMacSystemFont, sans-serif;
+    touch-action: manipulation;
+  }
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    background-image: 
+      radial-gradient(circle at 10% 20%, #ffffffa8 0 3px, transparent 4px),
+      radial-gradient(circle at 23% 68%, #ffffffb0 0 5px, transparent 6px),
+      radial-gradient(circle at 78% 17%, #ffffff95 0 3px, transparent 4px),
+      radial-gradient(circle at 88% 62%, #ffffffb0 0 5px, transparent 6px),
+      radial-gradient(circle at 72% 85%, #fff1cba6 0 4px, transparent 5px);
+    opacity: 0.85;
+  }
+  button { font: inherit; color: inherit; border: none; background: none; cursor: pointer; }
+  button:disabled { cursor: default; }
+  button:focus-visible { outline: 2px solid #1f7961; outline-offset: 3px; }
+  [hidden] { display: none !important; }
+
+  #fxCanvas {
+    position: fixed;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+    z-index: 40;
+  }
+  #flashOverlay {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 39;
+    opacity: 0;
+    background: radial-gradient(circle at 50% 42%, rgba(255, 236, 160, 0.55), rgba(255, 180, 40, 0.08) 46%, transparent 70%);
+    transition: opacity 0.18s ease-out;
+  }
+  #flashOverlay.show { opacity: 1; }
+
+  .cabinet-wrap {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    min-height: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: calc(4px + env(safe-area-inset-top)) calc(6px + env(safe-area-inset-right))
+      calc(6px + env(safe-area-inset-bottom)) calc(6px + env(safe-area-inset-left));
+  }
+  .cabinet {
+    width: 100%;
+    max-width: 506px;
+    height: clamp(600px, calc(100dvh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom)), 860px);
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+    padding: 8px 10px 10px;
+    border-radius: 22px;
+    background: 
+      radial-gradient(ellipse at 90% 7%, #e6f5fa 0%, transparent 50%),
+      linear-gradient(160deg, #fffdf7 12%, #f3faf4 72%, #e9f5ee);
+    border: 3px solid #a6cdbc;
+    box-shadow: 
+      0 0 0 1px #fffef9,
+      0 12px 36px #2a5a4930,
+      inset 0 1px 0 #fff;
+    position: relative;
+    overflow: hidden;
+    transform: translateZ(0);
+  }
+  .cabinet::before {
+    content: "";
+    position: absolute;
+    inset: 8px;
+    border-radius: 16px;
+    border: 1px solid #87b9a431;
+    pointer-events: none;
+    z-index: 2;
+  }
+  .cab-rivet {
+    position: absolute;
+    width: 9px;
+    height: 9px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 30%, #fff8dc, #dfbd7a);
+    box-shadow: 0 1px 1px #6a54233b;
+    z-index: 3;
+    pointer-events: none;
+  }
+  .cab-rivet.tl { top: 9px; left: 9px; }
+  .cab-rivet.tr { top: 9px; right: 9px; }
+  .cab-rivet.bl { bottom: 9px; left: 9px; }
+  .cab-rivet.br { bottom: 9px; right: 9px; }
+
+  .cabinet.is-spinning { filter: saturate(1.06) brightness(1.03); }
+  .cabinet.is-settling .tile:not(.lit-head):not(.lit-tail1):not(.lit-win) {
+    filter: brightness(0.94) saturate(0.82);
+  }
+  .cabinet.is-win-big .cabinet-goldwash { opacity: 1; }
+  .cabinet-goldwash {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 1;
+    opacity: 0;
+    transition: opacity 0.25s;
+    background: radial-gradient(circle at 50% 36%, rgba(255, 220, 100, 0.22), transparent 62%);
+  }
+  .cabinet.is-win-big { animation: cabPunch 0.46s cubic-bezier(0.2, 1.4, 0.28, 1); }
+  .cabinet.is-miss { animation: cabMiss 0.38s ease-out; }
+  @keyframes cabPunch {
+    0% { transform: scale(1); }
+    28% { transform: scale(1.018); }
+    58% { transform: scale(0.992); }
+    100% { transform: scale(1); }
+  }
+  @keyframes cabMiss {
+    0% { filter: brightness(1); }
+    35% { filter: brightness(0.86) saturate(0.85); }
+    100% { filter: brightness(1); }
+  }
+
+  /* ===== Utility + Marquee wordmark ===== */
+  .util-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 6px;
+    flex-shrink: 0;
+    position: relative;
+    z-index: 4;
+  }
+  .util-group {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+  .u-btn {
+    min-height: 36px;
+    min-width: 34px;
+    padding: 4px 8px;
+    border-radius: 9px;
+    background: #f8fcf8;
+    border: 1px solid var(--mint-line);
+    color: var(--mint-ink);
+    font-size: 11.5px;
+    font-weight: 800;
+    box-shadow: 0 1px 0 #9bc0b14d;
+    white-space: nowrap;
+  }
+  .u-btn:disabled { opacity: 0.58; }
+  .u-btn:active { transform: translateY(1px); box-shadow: 0 1px 0 #9bc0b14d; }
+
+  .marquee-word {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 0;
+    flex: 1;
+  }
+  .bulb-row {
+    display: flex;
+    justify-content: center;
+    gap: 4px;
+    height: 7px;
+    margin-bottom: 1px;
+  }
+  .m-bulb {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #bad9ca;
+    box-shadow: inset 0 1px 0 #fff7;
+  }
+  .m-bulb.on {
+    background: #ffe29e;
+    box-shadow: 0 0 7px #ecb74db3;
+  }
+  .cab-title {
+    font-size: 15px;
+    font-weight: 900;
+    letter-spacing: 1.4px;
+    line-height: 1.1;
+    color: var(--mint-ink);
+    white-space: nowrap;
+  }
+  .cabinet.is-win-big .cab-title {
+    animation: titleShimmer 0.7s ease-in-out 2;
+  }
+  @keyframes titleShimmer {
+    0%, 100% { filter: drop-shadow(0 0 5px #e5ad585e); }
+    50% { filter: drop-shadow(0 0 10px #e5ad5894); }
+  }
+
+  /* ===== LED Scoreboard ===== */
+  .led-header {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 6px;
+    border-radius: 14px;
+    background: linear-gradient(#eff8fc, #deedf5);
+    border: 1px solid #bdd8e0;
+    box-shadow: inset 0 1px 0 #fff;
+    flex-shrink: 0;
+    position: relative;
+    z-index: 4;
+  }
+  .led-col { display: flex; flex-direction: column; gap: 2px; }
+  .led-lbl {
+    text-align: center;
+    font-size: 10px;
+    font-weight: 900;
+    letter-spacing: 1.6px;
+    color: #385c66;
+  }
+  .led-box {
+    position: relative;
+    height: 30px;
+    border-radius: 7px;
+    background: repeating-linear-gradient(0deg, #f7fcf9 0 2px, #edf6f2 2px 3px);
+    border: 1px solid #c5dfd7;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding: 0 8px;
+    overflow: hidden;
+  }
+  .led-box::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(180deg, rgba(255,255,255,0.09), transparent 45%);
+    pointer-events: none;
+  }
+  .led-ghost {
+    position: absolute;
+    right: 8px;
+    font-family: "Courier New", Consolas, "Menlo", monospace;
+    font-size: 24px;
+    font-weight: 900;
+    letter-spacing: 2px;
+    color: #17634d14;
+    pointer-events: none;
+  }
+  .led-val {
+    position: relative;
+    z-index: 1;
+    font-family: "Courier New", Consolas, "Menlo", monospace;
+    font-size: 24px;
+    font-weight: 900;
+    letter-spacing: 2px;
+    color: var(--mint-ink);
+    font-variant-numeric: tabular-nums;
+  }
+  .led-val.led-pop { animation: ledPop 0.28s cubic-bezier(0.2, 1.5, 0.3, 1); }
+  @keyframes ledPop {
+    0% { transform: scale(1.16); filter: brightness(1.5); }
+    100% { transform: scale(1); filter: brightness(1); }
+  }
+
+  .jp-badge {
+    width: 46px;
+    height: 46px;
+    border-radius: 50%;
+    background: radial-gradient(circle at 35% 28%, #fff8db, #f7d68f);
+    border: 1px solid #ceab61;
+    box-shadow: inset 0 1px 0 #fff8de, 0 1px 2px #765d1930;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    color: var(--gold-ink);
+    font-weight: 900;
+    line-height: 1;
+    cursor: pointer;
+    position: relative;
+  }
+  .jp-badge b { font-size: 13px; letter-spacing: 0.5px; }
+  .jp-badge span { font-size: 9px; color: var(--gold-ink); margin-top: 1px; }
+  /* ===== Board bezel + 7x7 marquee ===== */
+  .board-wrap {
+    flex: 1;
+    min-height: 0;
+    container-type: size;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    position: relative;
+    z-index: 4;
+  }
+  .board-bezel {
+    width: 100%;
+    max-width: min(440px, 100cqh);
+    aspect-ratio: 1 / 1;
+    max-height: 100%;
+    position: relative;
+    padding: 8px;
+    border-radius: 13px;
+    background: linear-gradient(140deg, #fff7d9, #f3d38e);
+    box-shadow: inset 0 0 0 1px #d8b671, 0 3px 9px #5a764f2b;
+  }
+  .beads { position: absolute; inset: 0; pointer-events: none; z-index: 2; }
+  .bead {
+    position: absolute;
+    width: 5px;
+    height: 5px;
+    margin: -2.5px 0 0 -2.5px;
+    border-radius: 50%;
+    background: #d3b578;
+    box-shadow: inset 0 1px 0 #fff4;
+  }
+  .bead.on {
+    background: #fffaf0;
+    box-shadow: 0 0 7px #f9ad34;
+  }
+
+  .board {
+    container-type: inline-size;
+    width: 100%;
+    height: 100%;
+    display: grid;
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+    grid-template-rows: repeat(7, minmax(0, 1fr));
+    gap: 3px;
+    padding: 4px;
+    border-radius: 10px;
+    background: linear-gradient(145deg, #c2e7e1, #b0dce5);
+    border: 1px solid #95c3c4;
+    box-shadow: inset 0 1px 0 #eafdf8;
+    position: relative;
+  }
+
+  .tile {
+    position: relative;
+    border-radius: 6px;
+    background: linear-gradient(#fffef8, #f7f3e7);
+    border: 1px solid #9abcd0;
+    box-shadow: 0 1px 0 #658f9f35;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    padding: 2px 1px 1px;
+    overflow: hidden;
+    transition: box-shadow 0.08s linear;
+  }
+  .tile.luck-tile {
+    background: linear-gradient(#fff5d6, #f5d188);
+    border-color: #b4873e;
+  }
+  .tile.bar-tile {
+    background: linear-gradient(#f8fdff, #e7f2fa);
+  }
+  .tile-art {
+    width: 78%;
+    height: 66%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .tile-art svg {
+    width: 100%;
+    height: 100%;
+    display: block;
+    filter: drop-shadow(0 1px 1px rgba(0, 0, 0, 0.28));
+  }
+  .tile-odd {
+    font-size: clamp(8px, 3cqw, 12px);
+    font-weight: 900;
+    line-height: 1;
+    color: var(--ink);
+    letter-spacing: -0.3px;
+    white-space: nowrap;
+  }
+  .tile.bar-tile .tile-odd { color: #264e75; }
+  .tile.luck-tile .tile-odd { color: var(--gold-ink); }
+
+  .tile.lit-head {
+    background: linear-gradient(#edfff5, #86ddb3) !important;
+    border-color: #18856a !important;
+    box-shadow: 0 0 0 1px #18856a, 0 2px 8px #24997563;
+    z-index: 6;
+    transform: scale(1.06);
+  }
+  .tile.lit-tail1 {
+    background: #c9f1dc !important;
+    box-shadow: 0 0 5px #52bd8c8a;
+    z-index: 4;
+    filter: blur(0.15px) brightness(1.05);
+  }
+  .tile.lit-tail2 {
+    background: #dbf5e9 !important;
+    z-index: 3;
+    opacity: 0.92;
+  }
+  .tile.lit-tail3 {
+    background: #eaf7ec !important;
+    z-index: 2;
+    opacity: 0.75;
+  }
+  .tile.lit-win {
+    background: linear-gradient(#fff3c5, #f8d785) !important;
+    border-color: #a07025 !important;
+    box-shadow: 0 0 0 1px #b28037, 0 0 10px #f1ba5899;
+    z-index: 7;
+    animation: winBlink 0.28s ease-in-out 2 alternate;
+  }
+  .tile.lit-miss {
+    background: #e5edf0 !important;
+    border-color: #638896 !important;
+    box-shadow: 0 0 0 1px #789ba9;
+    z-index: 5;
+    animation: missPulse 0.55s ease-out;
+  }
+  @keyframes winBlink {
+    from { filter: brightness(1); transform: scale(1.03); }
+    to { filter: brightness(1.28); transform: scale(1.09); }
+  }
+  @keyframes missPulse {
+    0% { transform: scale(1.08); filter: brightness(1.1); }
+    100% { transform: scale(1); filter: brightness(1); }
+  }
+  .tile.just-locked {
+    animation: lockSettle 0.3s cubic-bezier(0.2, 1.5, 0.28, 1);
+    z-index: 8;
+  }
+  @keyframes lockSettle {
+    0% { transform: scale(1.2); }
+    58% { transform: scale(0.95); }
+    100% { transform: scale(1.06); }
+  }
+
+  /* ===== Center lotus bonus wheel ===== */
+  .center-hub {
+    grid-column: 2 / 7;
+    grid-row: 2 / 7;
+    border-radius: 10px;
+    background: radial-gradient(circle at 57% 38%, #eafaf1, #d4eee5 68%, #c5e7df);
+    border: 1px solid #98c5b8;
+    box-shadow: inset 0 1px 5px #0b554913;
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .lotus-ring {
+    position: absolute;
+    width: 78%;
+    height: 78%;
+    border-radius: 50%;
+    border: 1px dashed #48977e69;
+    pointer-events: none;
+  }
+  .cabinet.is-bonus .lotus-ring {
+    animation: lotusSpin 2.6s linear infinite;
+    border-style: solid;
+    box-shadow: 0 0 12px #b1dfb9, inset 0 0 8px #f5fbeb;
+    border-color: #7ac9ac;
+  }
+  @keyframes lotusSpin { to { transform: rotate(360deg); } }
+
+  .bonus-node {
+    position: absolute;
+    width: 24%;
+    height: 24%;
+    border-radius: 50%;
+    transform: translate(-50%, -50%);
+    background: var(--sky-light);
+    border: 1px solid #accbd8;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    font-size: clamp(8px, 2.7cqw, 12px);
+    font-weight: 900;
+    line-height: 1.05;
+    color: #315964;
+    padding: 2px;
+    opacity: 0.7;
+    transition: opacity 0.15s, box-shadow 0.1s;
+  }
+  .cabinet.is-bonus .bonus-node { opacity: 1; }
+  .bonus-node.gold-node {
+    background: #fbf2d6;
+    border-color: #d7c68d;
+    color: var(--gold-ink);
+  }
+  .bonus-node.active {
+    background: #9fe3c2 !important;
+    border-color: #368b71 !important;
+    color: #164c3d !important;
+    text-shadow: none;
+    opacity: 1;
+    box-shadow: 0 0 0 1px #368b71, 0 0 9px #60b99b99;
+    transform: translate(-50%, -50%) scale(1.18);
+    z-index: 5;
+  }
+
+  .center-led-panel {
+    position: relative;
+    z-index: 4;
+    width: 48%;
+    padding: 3px 4px;
+    border-radius: 9px;
+    background: #f6fefa;
+    border: 1px solid #9acdb9;
+    box-shadow: 0 1px 3px #38756226;
+    text-align: center;
+  }
+  .center-led-sub {
+    font-size: 8.5px;
+    font-weight: 800;
+    color: var(--quiet-ink);
+    letter-spacing: 0.5px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .center-led-num {
+    font-family: "Courier New", Consolas, "Menlo", monospace;
+    font-size: clamp(13px, 7cqw, 30px);
+    font-weight: 900;
+    color: var(--mint-ink);
+    line-height: 1.05;
+    font-variant-numeric: tabular-nums;
+  }
+  .center-led-num.led-pop { animation: ledPop 0.28s cubic-bezier(0.2, 1.5, 0.3, 1); }
+
+  #bannerToast {
+    position: absolute;
+    left: 50%;
+    top: 10%;
+    transform: translate(-50%, -12px) scale(0.92);
+    z-index: 25;
+    padding: 6px 16px;
+    border-radius: 999px;
+    background: #fff9e7;
+    border: 1px solid #d4b573;
+    color: var(--gold-ink);
+    font-size: 13px;
+    font-weight: 900;
+    width: max-content;
+    max-width: 95%;
+    text-align: center;
+    box-shadow: 0 3px 10px #2e4c3a3d;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.18s, transform 0.18s cubic-bezier(0.2, 1.3, 0.3, 1);
+  }
+  #bannerToast.show {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+  #bannerToast.miss-toast {
+    border-color: #9db7c4;
+    color: #355763;
+    background: #f0f8fb;
+  }
+
+  .round-status {
+    flex: none;
+    position: relative;
+    z-index: 4;
+    min-width: 0;
+    padding: 5px 8px;
+    border: 1px solid var(--mint-line);
+    border-radius: 8px;
+    background: #fcfffa;
+  }
+  #statusSub { color: var(--mint-ink); font-size: 12px; font-weight: 700; }
+  .round-ledger {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin-top: 4px;
+  }
+  .round-ledger dt { color: var(--quiet-ink); font-size: 10px; }
+  .round-ledger dd {
+    color: var(--ink);
+    font-size: 13px;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
+  .round-ledger .net-loss { color: #9d3d51; }
+  .round-ledger .net-gain { color: #14694f; }
+
+  .bet-console, .round-controls {
+    display: grid;
+    gap: 6px;
+    flex: none;
+    position: relative;
+    z-index: 4;
+    min-width: 0;
+  }
+  .bet-grid {
+    display: grid;
+    grid-template-columns: repeat(8, minmax(0, 1fr));
+    gap: 4px;
+    padding: 5px;
+    border: 1px solid var(--mint-line);
+    border-radius: 9px;
+    background: var(--mint-light);
+  }
+  .bet-btn {
+    display: grid;
+    grid-template-columns: 1fr;
+    align-items: center;
+    justify-items: center;
+    gap: 1px;
+    min-width: 0;
+    padding: 3px;
+    border: 1px solid #c5d8cc;
+    border-radius: 6px;
+    background: linear-gradient(#fffefb, #f7fbf4);
+    color: var(--ink);
+    box-shadow: 0 1px 0 #93b7a637;
+  }
+  .bet-btn:active { transform: translateY(1px); }
+  .bet-btn:disabled { opacity: 0.65; }
+  .bet-btn.has-bet {
+    border-color: #37856b;
+    background: #dbf2e4;
+    box-shadow: inset 0 0 0 1px #57a4874d;
+  }
+  .bet-icon { width: 24px; height: 24px; }
+  .bet-icon svg { width: 100%; height: 100%; display: block; }
+  .bet-name { font-size: 10px; font-weight: 800; line-height: 1.1; }
+  .bet-led {
+    width: 100%;
+    border-radius: 3px;
+    background: #e5f0eb;
+    color: var(--mint-ink);
+    font-size: 14px;
+    font-weight: 800;
+    line-height: 1.2;
+    font-variant-numeric: tabular-nums;
+  }
+  .bet-mult { font-size: 9px; font-weight: 700; line-height: 1.1; white-space: nowrap;
+    color: var(--quiet-ink);
+  }
+
+  .bet-tools, .gamble-tools {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: 1fr;
+    gap: 5px;
+  }
+  .secondary-btn {
+    min-height: 36px;
+    padding: 4px;
+    border: 1px solid var(--mint-line);
+    border-radius: 8px;
+    background: #f6fbf7;
+    color: var(--mint-ink);
+    font-size: 12px;
+    font-weight: 700;
+  }
+  .secondary-btn:disabled { opacity: 0.53; }
+  .secondary-btn:not(:disabled):active { background: #daefe3; }
+  .primary-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-wrap: wrap;
+    gap: 3px 10px;
+    min-height: 44px;
+    padding: 5px 10px;
+    border: 1px solid #1a6a55;
+    border-radius: 9px;
+    background: linear-gradient(#258268, #176b54);
+    color: #fffefa;
+    box-shadow: 0 2px 0 #124e3d;
+    font-size: 16px;
+    font-weight: 900;
+  }
+  .primary-btn:not(:disabled):active { transform: translateY(1px); }
+  .primary-btn:disabled {
+    background: #e8f1eb;
+    color: #46675f;
+    border-color: #bcd2c5;
+    box-shadow: none;
+  }
+  #collectBtn:not(:disabled) {
+    border-color: #d6a65b;
+    background: linear-gradient(#fff0be, #f9d78f);
+    color: var(--gold-ink);
+    box-shadow: 0 2px 0 #c68f46;
+  }
+  #startSub { font-size: 12px; font-weight: 700; }
+  .gamble-hint { color: var(--quiet-ink); font-size: 11px; text-align: center; }
+
+  .help-dialog {
+    position: fixed;
+    inset: 0;
+    width: min(calc(100% - 28px), 440px);
+    max-height: calc(100dvh - 28px);
+    margin: auto;
+    overflow: auto;
+    border: 0;
+    border-radius: 15px;
+    background: transparent;
+    color: var(--ink);
+  }
+  .help-dialog::backdrop { background: #153c34a8; }
+  .modal {
+    padding: 16px;
+    border: 1px solid var(--mint-line);
+    border-radius: 15px;
+    background: var(--paper);
+    font-size: 14px;
+    line-height: 1.55;
+  }
+  .modal h3 { color: var(--mint-ink); font-size: 17px; margin-bottom: 9px; }
+  .modal ul { padding-left: 18px; margin-bottom: 12px; }
+  .modal li + li { margin-top: 5px; }
+  .modal-close {
+    width: 100%;
+    min-height: 42px;
+    padding: 6px 10px;
+    border-radius: 8px;
+    background: #197459;
+    color: #fffefa;
+    font-weight: 800;
+  }
+
+  @media (max-width: 520px) {
+    .bet-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+    .bet-btn {
+      grid-template: auto auto / 22px 1fr;
+      justify-items: start;
+      min-height: 43px;
+      column-gap: 3px;
+    }
+    .bet-icon { grid-row: 1; grid-column: 1; width: 21px; height: 20px; }
+    .bet-name { grid-row: 1; grid-column: 2; font-size: 11px; }
+    .bet-led { grid-row: 2; grid-column: 1; text-align: center; }
+    .bet-mult { grid-row: 2; grid-column: 2; }
+  }
+  @media (max-width: 360px) {
+    .cabinet { padding-inline: 7px; }
+    .util-group { gap: 4px; }
+    .u-btn { padding-inline: 5px; min-width: 30px; }
+    .cab-title { font-size: 12px; letter-spacing: 0.7px; }
+  }
+  @media (orientation: landscape) and (max-height: 560px) {
+    .cabinet {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+      grid-template-rows: auto auto auto minmax(0, 1fr);
+      grid-template-areas: "utility utility" "board meters" "board status" "board console";
+      height: max(350px, calc(100dvh - 20px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));
+      max-width: 840px;
+      gap: 6px 10px;
+    }
+    .util-bar { grid-area: utility; }
+    .led-header { grid-area: meters; }
+    .board-wrap { grid-area: board; }
+    .round-status { grid-area: status; padding-block: 3px; }
+    .round-ledger { margin-top: 1px; }
+    .bet-console { grid-area: console; align-self: end; gap: 5px; }
+    .bet-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px; padding: 3px; }
+    .bet-btn {
+      grid-template: auto auto / 19px 1fr;
+      justify-items: start;
+      min-height: 33px;
+      padding-block: 1px;
+      column-gap: 3px;
+    }
+    .bet-icon { grid-area: 1 / 1; width: 18px; height: 15px; }
+    .bet-name { grid-area: 1 / 2; }
+    .bet-led { grid-area: 2 / 1; text-align: center; font-size: 13px; line-height: 1.05; }
+    .bet-mult { grid-area: 2 / 2; }
+    .secondary-btn { min-height: 32px; }
+    .primary-btn { min-height: 38px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<canvas id="fxCanvas"></canvas>
+<div id="flashOverlay"></div>
+
+<div class="cabinet-wrap">
+  <div class="cabinet is-idle" id="cabinet">
+    <span class="cab-rivet tl"></span>
+    <span class="cab-rivet tr"></span>
+    <span class="cab-rivet bl"></span>
+    <span class="cab-rivet br"></span>
+    <div class="cabinet-goldwash"></div>
+
+    <div class="util-bar">
+      <div class="util-group">
+        <button class="u-btn" id="backBtn" type="button">← 乐园</button>
+        <button class="u-btn" id="refillBtn" type="button" title="免费补币">🪙 补币</button>
+      </div>
+      <div class="marquee-word">
+        <div class="bulb-row" id="marqueeBulbs"></div>
+        <div class="cab-title">超级大满贯</div>
+      </div>
+      <div class="util-group">
+        <button class="u-btn" id="muteBtn" type="button" aria-label="音效开关" aria-pressed="false">🔊</button>
+        <button class="u-btn" id="giftBtn" type="button" aria-label="邀请有礼">🎁</button>
+        <button class="u-btn" id="helpBtn" type="button" aria-label="玩法说明">?</button>
+      </div>
+    </div>
+
+    <div class="led-header">
+      <div class="led-col">
+        <div class="led-lbl">WIN · 待收奖励</div>
+        <div class="led-box">
+          <span class="led-ghost" aria-hidden="true">88888</span>
+          <span class="led-val" id="winLed">0</span>
+        </div>
+      </div>
+
+      <button class="jp-badge" id="jpBadge" type="button" title="当前累积彩金池">
+        <b>JP</b>
+        <span id="jpMini">500</span>
+      </button>
+
+      <div class="led-col">
+        <div class="led-lbl">CREDIT · 余额</div>
+        <div class="led-box">
+          <span class="led-ghost" aria-hidden="true">88888</span>
+          <span class="led-val" id="creditLed">200</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="board-wrap">
+      <div class="board-bezel" id="boardBezel">
+        <div class="beads" id="beads"></div>
+        <div class="board" id="board" aria-hidden="true">
+          <div class="center-hub">
+            <div class="lotus-ring"></div>
+            <div class="bonus-node gold-node" data-bonus="grand" style="left:50%;top:14%;">大满贯</div>
+            <div class="bonus-node" data-bonus="double" style="left:78%;top:25%;">双响炮</div>
+            <div class="bonus-node gold-node" data-bonus="jp" style="left:87%;top:50%;">彩金</div>
+            <div class="bonus-node" data-bonus="four" style="left:78%;top:75%;">大四喜</div>
+            <div class="bonus-node" data-bonus="small3" style="left:33%;top:82%;">小三元</div>
+            <div class="bonus-node" data-bonus="big3" style="left:13%;top:50%;">大三元</div>
+            <div class="bonus-node" data-bonus="train" style="left:22%;top:25%;">开火车</div>
+
+            <div class="center-led-panel">
+              <div class="center-led-sub" id="centerSub">彩金池 JP</div>
+              <div class="center-led-num" id="centerLed">500</div>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div id="bannerToast" role="status"></div>
+    </div>
+
+    <section class="round-status" role="status">
+      <p id="statusSub">选一个图案下注</p>
+      <dl class="round-ledger" id="roundLedger" hidden>
+        <div><dt>本局投入</dt><dd id="roundStake"></dd></div>
+        <div><dt>返还</dt><dd id="roundPayout"></dd></div>
+        <div><dt>净变化</dt><dd id="roundNet"></dd></div>
+      </dl>
+    </section>
+
+    <div class="bet-console">
+      <div class="bet-grid" id="betGrid" role="group" aria-label="押注图案"></div>
+      <div class="bet-tools" id="betTools" role="group" aria-label="押注设置">
+        <button class="secondary-btn" id="betStepBtn" type="button">单次 1 币</button>
+        <button class="secondary-btn" id="betAllBtn" type="button">每门 +1</button>
+        <button class="secondary-btn" id="clearBetBtn" type="button" disabled>清空押注</button>
+      </div>
+      <div class="round-controls">
+        <button class="primary-btn" id="startBtn" type="button" disabled>
+          <span id="startLabel">开始</span><span id="startSub">尚未押注</span>
+        </button>
+        <button class="primary-btn" id="collectBtn" type="button" hidden>收下 0 币</button>
+        <div class="gamble-tools" id="gambleTools" hidden>
+          <button class="secondary-btn" id="smallBtn" type="button">押小 1–7</button>
+          <button class="secondary-btn" id="bigBtn" type="button">押大 8–14</button>
+        </div>
+        <p class="gamble-hint" id="gambleHint" hidden>猜中待收奖励翻倍，猜错归零</p>
+      </div>
+    </div>
+  </div>
+</div>
+
+<dialog class="help-dialog" id="helpMask" aria-labelledby="helpTitle">
+  <form method="dialog" class="modal">
+    <h3 id="helpTitle">超级大满贯 · 玩法说明</h3>
+    <ul>
+      <li><strong>先选图案，再开始。</strong>每次可押 1、5 或 10 币。「每门」按当前档位给八种图案各加一次，余额不足时不会只加一部分。</li>
+      <li><strong>看停灯格。</strong>停在已押的图案上，按该图案的押注额乘停灯格倍率返还。每格有独立的随机权重。</li>
+      <li><strong>LUCK 送灯。</strong>左右金猪格会触发奖励，包括开火车、双响炮、三元、四喜、彩金和大满贯。</li>
+      <li><strong>领取奖励。</strong>点「收下」存入余额。也可猜大小，猜中则待收奖励翻倍，猜错归零。两边机会各半。</li>
+      <li><strong>欢乐币仅供游戏使用。</strong>余额、未开局押注与待收奖励合计低于 100 币时，可免费补 200 币。</li>
+    </ul>
+    <button class="modal-close" id="helpCloseBtn" type="submit" autofocus>返回游戏</button>
+  </form>
+</dialog>
+
+<script>
+(() => {
+  'use strict';
+
+  const ANALYTICS = window.LEARNPARK_ANALYTICS;
+  const REF = window.LEARNPARK_REFERRAL;
+  const $ = id => document.getElementById(id);
+  const wait = ms => new Promise(res => setTimeout(res, ms));
+  const motionPreference = window.matchMedia('(prefers-reduced-motion: reduce)');
+  const prefersReducedMotion = () => motionPreference.matches;
+
+  // ===== Glossy arcade fruit vectors (unique gradient IDs per instance) =====
+  function iconFor(sym, uid, tile) {
+    const id = String(uid || sym);
+    if (sym === 'bar') {
+      const bars = tile && tile.odd === 120 ? 3 : tile && tile.odd === 30 ? 1 : (tile && tile.odd === 60 ? 2 : 3);
+      return barIcon(bars, id);
+    }
+    const raw = ICONS[sym];
+    if (!raw) return '';
+    return raw.replace(/id="([^"]+)"/g, 'id="$1_' + id + '"').replace(/url\(#([^)]+)\)/g, 'url(#$1_' + id + ')');
+  }
+
+  function barIcon(n, uid) {
+    const h = n === 1 ? 22 : n === 2 ? 18 : 14;
+    const gap = n === 1 ? 0 : n === 2 ? 6 : 4;
+    const total = n * h + (n - 1) * gap;
+    const y0 = (64 - total) / 2;
+    const fills = ['#1d4ed8', '#2563eb', '#1e40af'];
+    let body = '<defs><linearGradient id="gbar_' + uid + '" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#93c5fd"/><stop offset="0.45" stop-color="#2563eb"/><stop offset="1" stop-color="#1e3a8a"/></linearGradient></defs>';
+    for (let i = 0; i < n; i++) {
+      const y = y0 + i * (h + gap);
+      body += '<rect x="5" y="' + y + '" width="54" height="' + h + '" rx="3.5" fill="url(#gbar_' + uid + ')" stroke="#0f172a" stroke-width="2"/>';
+      body += '<rect x="8" y="' + (y + 2) + '" width="48" height="' + Math.max(3, h * 0.28) + '" rx="1.5" fill="rgba(255,255,255,0.28)"/>';
+      body += '<text x="32" y="' + (y + h * 0.72) + '" text-anchor="middle" fill="#fffef0" font-size="' + (n === 1 ? 13 : 10) + '" font-weight="900" font-family="Arial Black, sans-serif">BAR</text>';
+    }
+    return '<svg viewBox="0 0 64 64">' + body + '</svg>';
+  }
+
+  const ICONS = {
+    seven: `<svg viewBox="0 0 64 64"><defs><linearGradient id="g7" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fecaca"/><stop offset="0.45" stop-color="#ef4444"/><stop offset="1" stop-color="#7f1d1d"/></linearGradient></defs><path d="M8 10h22l-12 42h-11L19 20H8z" fill="url(#g7)" stroke="#450a0a" stroke-width="2.2" stroke-linejoin="round"/><path d="M32 10h22L42 52h-11L43 20H32z" fill="url(#g7)" stroke="#fef08a" stroke-width="2.4" stroke-linejoin="round"/><path d="M12 12h14" stroke="rgba(255,255,255,0.45)" stroke-width="2" stroke-linecap="round"/><path d="M36 12h14" stroke="rgba(255,255,255,0.45)" stroke-width="2" stroke-linecap="round"/></svg>`,
+    star: `<svg viewBox="0 0 64 64"><defs><linearGradient id="gst" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff7c2"/><stop offset="0.5" stop-color="#f5c542"/><stop offset="1" stop-color="#b45309"/></linearGradient></defs><polygon points="24,6 29,20 44,20 32,29 36.5,44 24,35 11.5,44 16,29 4,20 19,20" fill="url(#gst)" stroke="#78350f" stroke-width="2" stroke-linejoin="round"/><polygon points="44,22 48,33.5 60,33.5 50.5,41 54,53 44,45.5 34,53 37.5,41 28,33.5 40,33.5" fill="url(#gst)" stroke="#78350f" stroke-width="2" stroke-linejoin="round"/><polygon points="24,11 27,19 24,17 21,19" fill="rgba(255,255,255,0.55)"/></svg>`,
+    melon: `<svg viewBox="0 0 64 64"><defs><radialGradient id="gmd" cx="45%" cy="35%" r="65%"><stop offset="0" stop-color="#4ade80"/><stop offset="0.55" stop-color="#16a34a"/><stop offset="1" stop-color="#14532d"/></radialGradient></defs><ellipse cx="34" cy="30" rx="21" ry="20" fill="url(#gmd)" stroke="#14532d" stroke-width="2.4"/><path d="M24 13q5 17 0 34M34 10q6 20 0 40M44 14q5 16 0 32" stroke="#052e16" stroke-width="2.2" fill="none" opacity="0.7"/><path d="M10 40a23 16 0 0 0 40 8" fill="#15803d" stroke="#14532d" stroke-width="1.6"/><path d="M14 41a19 13 0 0 0 32 6" fill="#ef4444"/><path d="M16 42a16 10 0 0 0 26 4" fill="#fca5a5" opacity="0.35"/><circle cx="22" cy="47" r="1.5" fill="#1c1917"/><circle cx="30" cy="50" r="1.5" fill="#1c1917"/><circle cx="37" cy="46" r="1.5" fill="#1c1917"/><ellipse cx="26" cy="22" rx="6" ry="3.2" fill="rgba(255,255,255,0.35)" transform="rotate(-28 26 22)"/></svg>`,
+    bell: `<svg viewBox="0 0 64 64"><defs><linearGradient id="gbl" x1="0" y1="0" x2="0.3" y2="1"><stop offset="0" stop-color="#fff7c2"/><stop offset="0.5" stop-color="#f5c542"/><stop offset="1" stop-color="#ca8a04"/></linearGradient></defs><path d="M21 16c-7 4-9 13-10 21l-4 6h26l-3-7c0-8-2-16-9-20z" fill="url(#gbl)" stroke="#78350f" stroke-width="2"/><path d="M41 16c7 4 9 13 10 21l4 6H29l3-7c0-8 2-16 9-20z" fill="url(#gbl)" stroke="#78350f" stroke-width="2"/><path d="M16 20c-2 6-3 12-3 16" stroke="rgba(255,255,255,0.45)" stroke-width="2" fill="none" stroke-linecap="round"/><path d="M37 20c2 6 3 12 3 16" stroke="rgba(255,255,255,0.4)" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="20" cy="46" r="4.2" fill="#d97706" stroke="#78350f" stroke-width="1.5"/><circle cx="42" cy="46" r="4.2" fill="#d97706" stroke="#78350f" stroke-width="1.5"/><path d="M25 13l7 5 7-5-3 8-4-2.2-4 2.2z" fill="#ef4444" stroke="#7f1d1d" stroke-width="1.4"/></svg>`,
+    plum: `<svg viewBox="0 0 64 64"><defs><radialGradient id="gpl" cx="35%" cy="30%" r="65%"><stop offset="0" stop-color="#e9d5ff"/><stop offset="0.35" stop-color="#c084fc"/><stop offset="0.75" stop-color="#6b21a8"/><stop offset="1" stop-color="#3b0764"/></radialGradient></defs><ellipse cx="32" cy="36" rx="23" ry="19" fill="url(#gpl)" stroke="#2e1065" stroke-width="2.4"/><ellipse cx="23" cy="29" rx="8" ry="4" fill="rgba(255,255,255,0.42)" transform="rotate(-24 23 29)"/><path d="M34 17q9-11 18-5-5 9-16 7z" fill="#4ade80" stroke="#14532d" stroke-width="1.5"/><path d="M32 18q1-8 4-12" stroke="#78350f" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>`,
+    orange: `<svg viewBox="0 0 64 64"><defs><radialGradient id="gor" cx="35%" cy="30%" r="65%"><stop offset="0" stop-color="#fff7c2"/><stop offset="0.4" stop-color="#fb923c"/><stop offset="1" stop-color="#c2410c"/></radialGradient></defs><circle cx="32" cy="36" r="21" fill="url(#gor)" stroke="#7c2d12" stroke-width="2.4"/><ellipse cx="24" cy="28" rx="7" ry="3.8" fill="rgba(255,255,255,0.48)" transform="rotate(-28 24 28)"/><circle cx="38" cy="40" r="1.1" fill="rgba(255,255,255,0.25)"/><circle cx="28" cy="44" r="1" fill="rgba(255,255,255,0.2)"/><circle cx="42" cy="34" r="0.9" fill="rgba(255,255,255,0.2)"/><path d="M32 15q9-11 18-5-5 9-16 7z" fill="#4ade80" stroke="#14532d" stroke-width="1.5"/><path d="M32 16q0-6 3-10" stroke="#78350f" stroke-width="2.2" fill="none" stroke-linecap="round"/></svg>`,
+    apple: `<svg viewBox="0 0 64 64"><defs><radialGradient id="gap" cx="35%" cy="30%" r="65%"><stop offset="0" stop-color="#fecaca"/><stop offset="0.4" stop-color="#ef4444"/><stop offset="1" stop-color="#7f1d1d"/></radialGradient></defs><path d="M32 18c-8-5-21 0-21 16 0 13 9 24 17 24 3 0 4-2 4-2s1 2 4 2c8 0 17-11 17-24 0-16-13-21-21-16z" fill="url(#gap)" stroke="#450a0a" stroke-width="2.4"/><ellipse cx="23" cy="30" rx="7" ry="4" fill="rgba(255,255,255,0.32)" transform="rotate(-30 23 30)"/><path d="M32 18q2-10 8-12" stroke="#78350f" stroke-width="3" fill="none" stroke-linecap="round"/><path d="M34 15q11-8 17 0-8 7-16 4z" fill="#4ade80" stroke="#14532d" stroke-width="1.5"/></svg>`,
+    luck: `<svg viewBox="0 0 64 64"><defs><radialGradient id="glk" cx="35%" cy="30%" r="70%"><stop offset="0" stop-color="#fff7c2"/><stop offset="0.45" stop-color="#f5c542"/><stop offset="1" stop-color="#b45309"/></radialGradient></defs><circle cx="32" cy="32" r="26" fill="url(#glk)" stroke="#78350f" stroke-width="2.6"/><circle cx="32" cy="32" r="21.5" fill="none" stroke="#fef9c3" stroke-width="1.4"/><ellipse cx="22" cy="20" rx="7" ry="6" fill="#fbcfe8" stroke="#9d174d" stroke-width="1.3"/><ellipse cx="42" cy="20" rx="7" ry="6" fill="#fbcfe8" stroke="#9d174d" stroke-width="1.3"/><circle cx="32" cy="34" r="16" fill="#fde68a"/><ellipse cx="32" cy="36" rx="7.5" ry="5.5" fill="#f9a8d4" stroke="#9d174d" stroke-width="1.3"/><circle cx="29.2" cy="35.2" r="1.15" fill="#3f1d12"/><circle cx="34.8" cy="35.2" r="1.15" fill="#3f1d12"/><circle cx="24" cy="31" r="2.1" fill="#3f1d12"/><circle cx="40" cy="31" r="2.1" fill="#3f1d12"/><circle cx="24.6" cy="30.3" r="0.7" fill="#fff"/><circle cx="40.6" cy="30.3" r="0.7" fill="#fff"/><path d="M27 42q5 4 10 0" stroke="#9d174d" stroke-width="1.6" fill="none" stroke-linecap="round"/><ellipse cx="22" cy="38" rx="3" ry="1.6" fill="#fb7185" opacity="0.55"/><ellipse cx="42" cy="38" rx="3" ry="1.6" fill="#fb7185" opacity="0.55"/></svg>`
+  };
+
+  const BET_KEYS = [
+    { id: 'bar', name: 'BAR' },
+    { id: 'seven', name: '双77' },
+    { id: 'star', name: '双星' },
+    { id: 'melon', name: '西瓜' },
+    { id: 'bell', name: '铃铛' },
+    { id: 'plum', name: '紫李' },
+    { id: 'orange', name: '橘子' },
+    { id: 'apple', name: '苹果' }
+  ];
+
+  // 24 格的顺时针顺序、返还倍率与单格权重
+  const TILES = [
+    { idx: 0,  r: 1, c: 1, sym: 'orange', odd: 10,  w: 5.2 },
+    { idx: 1,  r: 1, c: 2, sym: 'bell',   odd: 15,  label: '10-20', w: 3.8 },
+    { idx: 2,  r: 1, c: 3, sym: 'bar',    odd: 60,  label: 'X60',   w: 1.0, cls: 'bar-tile' },
+    { idx: 3,  r: 1, c: 4, sym: 'bar',    odd: 120, label: 'X120',  w: 0.55, cls: 'bar-tile' },
+    { idx: 4,  r: 1, c: 5, sym: 'bar',    odd: 30,  label: 'X30',   w: 1.6, cls: 'bar-tile' },
+    { idx: 5,  r: 1, c: 6, sym: 'apple',  odd: 5,   label: '5-6',   w: 9.2 },
+    { idx: 6,  r: 1, c: 7, sym: 'plum',   odd: 12,  label: '10-20', w: 4.4 },
+    { idx: 7,  r: 2, c: 7, sym: 'melon',  odd: 20,  label: '20-40', w: 2.8 },
+    { idx: 8,  r: 3, c: 7, sym: 'melon',  odd: 3,   label: 'X3',    w: 4.5, mini: true },
+    { idx: 9,  r: 4, c: 7, sym: 'luck',   odd: 0,   label: '送灯',  w: 3.5, cls: 'luck-tile' },
+    { idx: 10, r: 5, c: 7, sym: 'apple',  odd: 5,   label: '5-6',   w: 9.2 },
+    { idx: 11, r: 6, c: 7, sym: 'orange', odd: 3,      w: 5.5, mini: true },
+    { idx: 12, r: 7, c: 7, sym: 'orange', odd: 10,  w: 5.2 },
+    { idx: 13, r: 7, c: 6, sym: 'bell',   odd: 15,  label: '10-20', w: 3.8 },
+    { idx: 14, r: 7, c: 5, sym: 'seven',  odd: 3,   label: 'X3',    w: 4.5, mini: true },
+    { idx: 15, r: 7, c: 4, sym: 'seven',  odd: 30,  label: '20-40', w: 2.1 },
+    { idx: 16, r: 7, c: 3, sym: 'apple',  odd: 5,   label: '5-6',   w: 9.2 },
+    { idx: 17, r: 7, c: 2, sym: 'plum',   odd: 3,   label: 'X3',    w: 5.0, mini: true },
+    { idx: 18, r: 7, c: 1, sym: 'plum',   odd: 12,  label: '10-20', w: 4.4 },
+    { idx: 19, r: 6, c: 1, sym: 'star',   odd: 25,  label: '20-40', w: 2.4 },
+    { idx: 20, r: 5, c: 1, sym: 'star',   odd: 3,   label: 'X3',    w: 4.5, mini: true },
+    { idx: 21, r: 4, c: 1, sym: 'luck',   odd: 0,   label: '送灯',  w: 3.5, cls: 'luck-tile' },
+    { idx: 22, r: 3, c: 1, sym: 'apple',  odd: 5,   label: '5-6',   w: 9.2 },
+    { idx: 23, r: 2, c: 1, sym: 'bell',   odd: 3,   label: 'X3',    w: 5.0, mini: true }
+  ];
+
+  const SAVE_KEY = 'lp_fruit_slot_v1';
+  function readSave() {
+    try {
+      return localStorage.getItem(SAVE_KEY);
+    } catch (_) {
+      return null;
+    }
+  }
+
+  let storedSave = readSave();
+  const saved = (() => {
+    try {
+      return JSON.parse(storedSave) || {};
+    } catch (_) {
+      return {};
+    }
+  })();
+  const coinCount = (value, fallback = 0) =>
+    Number.isSafeInteger(value) && value >= 0 ? value : fallback;
+  const BET_STEPS = [1, 5, 10];
+  const MAX_BET_PER_SYM = 99;
+
+  let credit = coinCount(saved.credit, 200);
+  let winScore = coinCount(saved.winScore);
+  let jpPool = coinCount(saved.jpPool, 500);
+  let bestWin = coinCount(saved.bestWin);
+  let totalSpins = coinCount(saved.totalSpins);
+  let muted = !!saved.muted;
+  let betStep = BET_STEPS.includes(saved.betStep) ? saved.betStep : 1;
+  const bets = Object.fromEntries(BET_KEYS.map(({id}) =>
+    [id, Math.min(MAX_BET_PER_SYM, coinCount(saved.bets?.[id]))]
+  ));
+
+  let pendingRound = saved.pendingRound ?? null;
+  let lastResult = saved.lastResult ?? null;
+  let phase = 'idle';
+  let curPos = lastResult?.targetIdx ?? 19;
+  const litWins = new Set();
+  let displayedGambleWin = 0;
+
+  function persist() {
+    const snapshot = JSON.stringify({
+      credit, winScore, jpPool, bestWin, totalSpins, muted, betStep, bets, pendingRound, lastResult
+    });
+    try {
+      localStorage.setItem(SAVE_KEY, snapshot);
+      storedSave = snapshot;
+    } catch (_) {}
+  }
+
+  function isCurrentSave() {
+    if (storedSave === readSave()) return true;
+    window.location.reload();
+    return false;
+  }
+  window.addEventListener('storage', event => {
+    if (event.key === SAVE_KEY || event.key === null) isCurrentSave();
+  });
+
+  // ===== Director-mixed Web Audio: musical, fruity arcade palette =====
+  let ac = null, master = null, sfxGain = null, musicGain = null, comp = null;
+  let noiseBuf = null;
+  let spinNodes = null;
+  let musicTimer = null, musicStep = 0, musicWanted = false;
+  const MASTER_VOL = 0.52;
+  const MUSIC_VOL = 0.028;
+  const MUSIC_DUCK = 0.007;
+  const MUSIC_PATTERN = [261.63, 329.63, 392.00, 329.63, 220.00, 329.63, 392.00, 329.63];
+
+  function ensureAudio() {
+    if (!ac) {
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      ac = new AC();
+      comp = ac.createDynamicsCompressor();
+      comp.threshold.value = -18;
+      comp.knee.value = 18;
+      comp.ratio.value = 3.2;
+      comp.attack.value = 0.004;
+      comp.release.value = 0.16;
+      master = ac.createGain();
+      sfxGain = ac.createGain();
+      musicGain = ac.createGain();
+      master.gain.value = muted ? 0 : MASTER_VOL;
+      sfxGain.gain.value = 1;
+      musicGain.gain.value = muted ? 0 : MUSIC_VOL;
+      sfxGain.connect(master);
+      musicGain.connect(master);
+      master.connect(comp);
+      comp.connect(ac.destination);
+      const n = Math.floor(ac.sampleRate * 1.2);
+      noiseBuf = ac.createBuffer(1, n, ac.sampleRate);
+      const d = noiseBuf.getChannelData(0);
+      for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    }
+    if (ac.state === 'suspended') ac.resume().catch(() => {});
+    if (!muted) startMusicBed();
+    return ac;
+  }
+
+  ['pointerdown', 'touchstart', 'keydown', 'click'].forEach(ev => {
+    window.addEventListener(ev, ensureAudio, { passive: true });
+  });
+
+  function setMuted(next) {
+    muted = next;
+    if (muted) {
+      stopSpinLoop();
+      stopMusicBed();
+    }
+    if (master && ac) {
+      master.gain.cancelScheduledValues(ac.currentTime);
+      master.gain.setTargetAtTime(muted ? 0 : MASTER_VOL, ac.currentTime, 0.03);
+    }
+    if (!muted) {
+      ensureAudio();
+      startMusicBed();
+    }
+  }
+
+  function duckMusic(on) {
+    if (!musicGain || !ac || muted) return;
+    musicGain.gain.cancelScheduledValues(ac.currentTime);
+    musicGain.gain.setTargetAtTime(on ? MUSIC_DUCK : MUSIC_VOL, ac.currentTime, 0.08);
+  }
+
+  function playTone({ freq, freqEnd = null, dur = 0.1, type = 'sine', vol = 0.08, delay = 0, filterFreq = 0, filterType = 'lowpass', q = 0.9, dest = null }) {
+    const a = ensureAudio();
+    if (!a || !sfxGain || muted) return;
+    const t = a.currentTime + delay;
+    const o = a.createOscillator();
+    const g = a.createGain();
+    o.type = type;
+    o.frequency.setValueAtTime(Math.max(40, freq), t);
+    if (freqEnd) o.frequency.exponentialRampToValueAtTime(Math.max(40, freqEnd), t + Math.max(0.02, dur));
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), t + 0.008);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    let node = o;
+    if (filterFreq) {
+      const f = a.createBiquadFilter();
+      f.type = filterType;
+      f.frequency.setValueAtTime(filterFreq, t);
+      f.Q.value = q;
+      o.connect(f);
+      node = f;
+    }
+    node.connect(g);
+    g.connect(dest || sfxGain);
+    o.start(t);
+    o.stop(t + dur + 0.02);
+  }
+
+  function playNoise({ dur = 0.12, vol = 0.05, delay = 0, filterFreq = 1200, filterEnd = 0, filterType = 'lowpass', q = 0.8 }) {
+    const a = ensureAudio();
+    if (!a || !sfxGain || muted || !noiseBuf) return;
+    const t = a.currentTime + delay;
+    const src = a.createBufferSource();
+    src.buffer = noiseBuf;
+    const f = a.createBiquadFilter();
+    f.type = filterType;
+    f.frequency.setValueAtTime(filterFreq, t);
+    if (filterEnd) f.frequency.exponentialRampToValueAtTime(Math.max(60, filterEnd), t + dur);
+    f.Q.value = q;
+    const g = a.createGain();
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(Math.max(0.0002, vol), t + 0.01);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    src.connect(f); f.connect(g); g.connect(sfxGain);
+    src.start(t);
+    src.stop(t + dur + 0.02);
+  }
+
+  function startSpinLoop() {
+    const a = ensureAudio();
+    if (!a || muted || spinNodes) return;
+    const noise = a.createBufferSource();
+    noise.buffer = noiseBuf;
+    noise.loop = true;
+    const bp = a.createBiquadFilter();
+    bp.type = 'bandpass';
+    bp.frequency.value = 1400;
+    bp.Q.value = 2.2;
+    const ng = a.createGain();
+    ng.gain.value = 0.0001;
+    const lfo = a.createOscillator();
+    lfo.type = 'square';
+    lfo.frequency.value = 18;
+    const lfoG = a.createGain();
+    lfoG.gain.value = 0.018;
+    noise.connect(bp); bp.connect(ng); ng.connect(sfxGain);
+    lfo.type = 'sine';
+    lfo.connect(lfoG); lfoG.connect(ng.gain);
+    const whir = a.createOscillator();
+    whir.type = 'triangle';
+    whir.frequency.value = 90;
+    const wf = a.createBiquadFilter();
+    wf.type = 'lowpass';
+    wf.frequency.value = 700;
+    const wg = a.createGain();
+    wg.gain.value = 0.0001;
+    whir.connect(wf); wf.connect(wg); wg.connect(sfxGain);
+    const t = a.currentTime;
+    ng.gain.value = 0.022;
+    wg.gain.setTargetAtTime(0.03, t, 0.06);
+    noise.start();
+    lfo.start();
+    whir.start();
+    spinNodes = { noise, bp, ng, lfo, lfoG, whir, wf, wg };
+  }
+
+  function setSpinSpeed(norm) {
+    if (!spinNodes || !ac) return;
+    const n = Math.max(0, Math.min(1, norm));
+    const t = ac.currentTime;
+    spinNodes.lfo.frequency.setTargetAtTime(7 + n * 22, t, 0.04);
+    spinNodes.bp.frequency.setTargetAtTime(420 + n * 1500, t, 0.05);
+    spinNodes.lfoG.gain.setTargetAtTime(0.01 + n * 0.018, t, 0.05);
+    spinNodes.whir.frequency.setTargetAtTime(70 + n * 80, t, 0.05);
+    spinNodes.wg.gain.setTargetAtTime(0.016 + n * 0.028, t, 0.05);
+    spinNodes.wf.frequency.setTargetAtTime(420 + n * 500, t, 0.05);
+  }
+
+  function stopSpinLoop() {
+    if (!spinNodes || !ac) { spinNodes = null; return; }
+    const t = ac.currentTime;
+    try {
+      spinNodes.ng.gain.setTargetAtTime(0.0001, t, 0.04);
+      spinNodes.wg.gain.setTargetAtTime(0.0001, t, 0.04);
+      const nodes = spinNodes;
+      setTimeout(() => {
+        try { nodes.noise.stop(); nodes.lfo.stop(); nodes.whir.stop(); } catch (_) {}
+      }, 120);
+    } catch (_) {}
+    spinNodes = null;
+  }
+
+  function startMusicBed() {
+    if (muted || musicTimer || !ac) return;
+    musicWanted = true;
+    const tick = () => {
+      if (!musicWanted || muted || !ac) return;
+      const f = MUSIC_PATTERN[musicStep++ % MUSIC_PATTERN.length];
+      const dest = musicGain;
+      const t = ac.currentTime;
+      const o = ac.createOscillator();
+      const o2 = ac.createOscillator();
+      const g = ac.createGain();
+      const flt = ac.createBiquadFilter();
+      o.type = 'sine';
+      o2.type = 'triangle';
+      o.frequency.setValueAtTime(f, t);
+      o2.frequency.setValueAtTime(f * 2, t);
+      flt.type = 'lowpass';
+      flt.frequency.value = 1400;
+      g.gain.setValueAtTime(0.0001, t);
+      g.gain.exponentialRampToValueAtTime(0.9, t + 0.02);
+      g.gain.exponentialRampToValueAtTime(0.0001, t + 0.36);
+      o.connect(flt); o2.connect(flt); flt.connect(g); g.connect(dest);
+      o.start(t); o2.start(t);
+      o.stop(t + 0.4); o2.stop(t + 0.4);
+      musicTimer = setTimeout(tick, 340);
+    };
+    tick();
+  }
+
+  function stopMusicBed() {
+    musicWanted = false;
+    if (musicTimer) { clearTimeout(musicTimer); musicTimer = null; }
+  }
+
+  const BET_SCALE = [523.25, 587.33, 659.25, 698.46, 783.99, 880.00, 987.77, 1046.50];
+  const SFX = {
+    press: () => {
+      playNoise({ dur: 0.04, vol: 0.03, filterFreq: 1800, filterType: 'bandpass', q: 1.2 });
+      playTone({ freq: 880, dur: 0.04, type: 'triangle', vol: 0.05, filterFreq: 2200 });
+    },
+    bet: (idx) => {
+      const f = BET_SCALE[idx % BET_SCALE.length];
+      playTone({ freq: f, dur: 0.07, type: 'triangle', vol: 0.07, freqEnd: f * 1.06, filterFreq: 3200 });
+      playTone({ freq: f * 2, dur: 0.05, type: 'sine', vol: 0.035, delay: 0.012, filterFreq: 4000 });
+    },
+    coin: () => {
+      playTone({ freq: 1318.5, dur: 0.07, type: 'sine', vol: 0.09, filterFreq: 5000 });
+      playTone({ freq: 1760.0, dur: 0.16, type: 'sine', vol: 0.08, delay: 0.06, filterFreq: 5000 });
+      playTone({ freq: 2093, dur: 0.12, type: 'triangle', vol: 0.04, delay: 0.1, filterFreq: 4000 });
+    },
+    tick: (speedNorm) => {
+      const f = 420 + speedNorm * 520;
+      playTone({ freq: f, dur: 0.028, type: 'triangle', vol: 0.034 + speedNorm * 0.012, freqEnd: f * 0.82, filterFreq: 2400 });
+    },
+    spinStart: () => {
+      duckMusic(true);
+      playNoise({ dur: 0.22, vol: 0.05, filterFreq: 400, filterEnd: 2200, filterType: 'lowpass' });
+      playTone({ freq: 180, freqEnd: 420, dur: 0.2, type: 'triangle', vol: 0.05, filterFreq: 900 });
+      startSpinLoop();
+    },
+    setSpin: (norm) => setSpinSpeed(norm),
+    stop: () => {
+      playTone({ freq: 240, freqEnd: 140, dur: 0.08, type: 'sine', vol: 0.07, filterFreq: 600 });
+    },
+    lock: () => {
+      stopSpinLoop();
+      playNoise({ dur: 0.06, vol: 0.045, filterFreq: 300, filterType: 'lowpass' });
+      playTone({ freq: 180, freqEnd: 90, dur: 0.11, type: 'sine', vol: 0.11, filterFreq: 500 });
+      playTone({ freq: 1046.5, dur: 0.09, type: 'triangle', vol: 0.07, delay: 0.02, filterFreq: 3000 });
+      playTone({ freq: 1568, dur: 0.08, type: 'sine', vol: 0.04, delay: 0.04, filterFreq: 4000 });
+    },
+    smallWin: () => {
+      duckMusic(true);
+      [523.25, 659.25, 783.99, 1046.5].forEach((f, i) => {
+        playTone({ freq: f, dur: 0.16, type: 'sine', vol: 0.08, delay: i * 0.07, filterFreq: 4200 });
+        playTone({ freq: f * 2, dur: 0.1, type: 'triangle', vol: 0.03, delay: i * 0.07 + 0.01, filterFreq: 5000 });
+      });
+      setTimeout(() => duckMusic(false), 700);
+    },
+    bigWin: () => {
+      duckMusic(true);
+      const notes = [523.25, 659.25, 783.99, 1046.5, 783.99, 1046.5, 1318.5, 1567.98];
+      notes.forEach((f, i) => {
+        playTone({ freq: f, dur: 0.18, type: 'sine', vol: 0.09, delay: i * 0.075, filterFreq: 4500 });
+        playTone({ freq: f * 0.5, dur: 0.16, type: 'triangle', vol: 0.035, delay: i * 0.075, filterFreq: 1800 });
+      });
+      setTimeout(() => duckMusic(false), 1100);
+    },
+    luckSiren: () => {
+      duckMusic(true);
+      const notes = [523.25, 659.25, 783.99, 987.77, 1174.66, 1567.98];
+      notes.forEach((f, i) => {
+        playTone({ freq: f, dur: 0.12, type: 'sine', vol: 0.08, delay: i * 0.07, filterFreq: 5000 });
+        playTone({ freq: f * 2, dur: 0.08, type: 'triangle', vol: 0.03, delay: i * 0.07 + 0.02, filterFreq: 6000 });
+      });
+    },
+    trainChug: () => {
+      playNoise({ dur: 0.05, vol: 0.04, filterFreq: 220, filterType: 'lowpass' });
+      playTone({ freq: 196, freqEnd: 140, dur: 0.07, type: 'triangle', vol: 0.07, filterFreq: 500 });
+      playTone({ freq: 659.25, dur: 0.04, type: 'sine', vol: 0.035, delay: 0.03, filterFreq: 2500 });
+    },
+    lose: () => {
+      duckMusic(true);
+      [392.00, 329.63, 261.63].forEach((f, i) => {
+        playTone({ freq: f, dur: 0.16, type: 'triangle', vol: 0.06, delay: i * 0.09, filterFreq: 1600 });
+      });
+      setTimeout(() => duckMusic(false), 650);
+    },
+    gambleTick: () => playTone({ freq: 880, dur: 0.03, type: 'triangle', vol: 0.05, filterFreq: 2600 }),
+    collectTick: () => {
+      playTone({ freq: 1174, dur: 0.035, type: 'sine', vol: 0.07, freqEnd: 1568, filterFreq: 5000 });
+    }
+  };
+
+  // ===== Particle system: coins, sparks, petals =====
+  const fxCanvas = $('fxCanvas');
+  const fxCtx = fxCanvas.getContext('2d');
+  let particles = [];
+  let fxRunning = false;
+  let fxLast = performance.now();
+
+  function resizeFx() {
+    const dpr = Math.min(window.devicePixelRatio || 1, 2);
+    const w = window.innerWidth;
+    const h = window.innerHeight;
+    fxCanvas.width = Math.round(w * dpr);
+    fxCanvas.height = Math.round(h * dpr);
+    fxCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  }
+  window.addEventListener('resize', resizeFx);
+  resizeFx();
+
+  function ensureFxLoop() {
+    if (fxRunning) return;
+    fxRunning = true;
+    fxLast = performance.now();
+    requestAnimationFrame(tickFx);
+  }
+
+  function spawnCoinBurst(count = 36, kind = 'small') {
+    if (prefersReducedMotion()) return;
+    const cx = window.innerWidth / 2;
+    const cy = window.innerHeight * 0.42;
+    const n = Math.min(count, 90);
+    for (let i = 0; i < n; i++) {
+      const ang = -Math.PI / 2 + (Math.random() - 0.5) * (kind === 'jackpot' ? 2.4 : 1.9);
+      const spd = 220 + Math.random() * (kind === 'jackpot' ? 520 : 420);
+      particles.push({
+        type: 'coin',
+        x: cx + (Math.random() - 0.5) * 80,
+        y: cy + (Math.random() - 0.5) * 40,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 80,
+        r: 6 + Math.random() * 5,
+        rot: Math.random() * Math.PI * 2,
+        vrot: (Math.random() - 0.5) * 14,
+        life: 1.3 + Math.random() * 0.7,
+        max: 1.8
+      });
+    }
+    const sparks = kind === 'jackpot' ? 28 : kind === 'big' ? 18 : 8;
+    for (let i = 0; i < sparks; i++) {
+      const ang = Math.random() * Math.PI * 2;
+      const spd = 80 + Math.random() * 280;
+      particles.push({
+        type: 'spark',
+        x: cx, y: cy,
+        vx: Math.cos(ang) * spd,
+        vy: Math.sin(ang) * spd - 40,
+        r: 1.2 + Math.random() * 2,
+        rot: 0, vrot: 0,
+        life: 0.45 + Math.random() * 0.4,
+        max: 0.85,
+        color: Math.random() > 0.5 ? '#fff4b0' : '#ffd24a'
+      });
+    }
+    if (kind !== 'small') {
+      const palette = ['#ef4444', '#22c55e', '#f97316', '#a855f7', '#facc15'];
+      for (let i = 0; i < 14; i++) {
+        const ang = -Math.PI / 2 + (Math.random() - 0.5) * 2.2;
+        const spd = 160 + Math.random() * 300;
+        particles.push({
+          type: 'petal',
+          x: cx, y: cy,
+          vx: Math.cos(ang) * spd,
+          vy: Math.sin(ang) * spd - 60,
+          r: 3 + Math.random() * 3,
+          rot: Math.random() * Math.PI,
+          vrot: (Math.random() - 0.5) * 8,
+          life: 0.9 + Math.random() * 0.5,
+          max: 1.4,
+          color: palette[i % palette.length]
+        });
+      }
+    }
+    ensureFxLoop();
+  }
+
+  function tickFx(ts) {
+    const dt = Math.min(0.04, (ts - fxLast) / 1000);
+    fxLast = ts;
+    fxCtx.clearRect(0, 0, window.innerWidth, window.innerHeight);
+    const floorY = window.innerHeight * 0.92;
+    for (let i = particles.length - 1; i >= 0; i--) {
+      const c = particles[i];
+      c.vy += (c.type === 'spark' ? 420 : 980) * dt;
+      c.x += c.vx * dt;
+      c.y += c.vy * dt;
+      c.rot += c.vrot * dt;
+      c.life -= dt;
+      if (c.type === 'coin' && c.y > floorY && c.vy > 0) {
+        c.y = floorY;
+        c.vy *= -0.38;
+        c.vx *= 0.72;
+        if (Math.abs(c.vy) < 60) c.vy = 0;
+      }
+      if (c.life <= 0 || c.y > window.innerHeight + 40) { particles.splice(i, 1); continue; }
+      const a = Math.max(0, Math.min(1, c.life / Math.max(0.2, c.max * 0.4)));
+      fxCtx.save();
+      fxCtx.translate(c.x, c.y);
+      fxCtx.globalAlpha = a;
+      if (c.type === 'coin') {
+        fxCtx.scale(Math.cos(c.rot), 1);
+        fxCtx.fillStyle = '#f5c542';
+        fxCtx.strokeStyle = '#92400e';
+        fxCtx.lineWidth = 1.8;
+        fxCtx.beginPath();
+        fxCtx.arc(0, 0, c.r, 0, Math.PI * 2);
+        fxCtx.fill(); fxCtx.stroke();
+        fxCtx.fillStyle = '#fff3a8';
+        fxCtx.beginPath();
+        fxCtx.arc(-c.r * 0.25, -c.r * 0.28, c.r * 0.32, 0, Math.PI * 2);
+        fxCtx.fill();
+        fxCtx.strokeStyle = '#b45309';
+        fxCtx.lineWidth = 1.2;
+        fxCtx.beginPath();
+        fxCtx.arc(0, 0, c.r * 0.55, 0, Math.PI * 2);
+        fxCtx.stroke();
+      } else if (c.type === 'spark') {
+        fxCtx.fillStyle = c.color || '#fff4b0';
+        fxCtx.rotate(c.rot);
+        fxCtx.fillRect(-c.r, -c.r * 0.3, c.r * 2, c.r * 0.6);
+      } else {
+        fxCtx.fillStyle = c.color;
+        fxCtx.rotate(c.rot);
+        fxCtx.beginPath();
+        fxCtx.ellipse(0, 0, c.r, c.r * 0.55, 0, 0, Math.PI * 2);
+        fxCtx.fill();
+      }
+      fxCtx.restore();
+    }
+    if (particles.length) requestAnimationFrame(tickFx);
+    else { fxRunning = false; fxCtx.clearRect(0, 0, window.innerWidth, window.innerHeight); }
+  }
+
+  function flashScreen(ms = 180) {
+    if (prefersReducedMotion()) return;
+    const el = $('flashOverlay');
+    el.classList.add('show');
+    setTimeout(() => el.classList.remove('show'), ms);
+  }
+
+  function popLed(el) {
+    el.classList.remove('led-pop');
+    void el.offsetWidth;
+    el.classList.add('led-pop');
+  }
+
+  // ===== Marquee bulbs + bezel beads =====
+  const marqueeBulbs = [];
+  (function buildMarqueeBulbs() {
+    const row = $('marqueeBulbs');
+    for (let i = 0; i < 9; i++) {
+      const b = document.createElement('span');
+      b.className = 'm-bulb';
+      row.appendChild(b);
+      marqueeBulbs.push(b);
+    }
+  })();
+
+  const beads = [];
+  (function buildBeads() {
+    const host = $('beads');
+    const n = 32;
+    const inset = 5.5; // percent
+    const side = Math.floor(n / 4);
+    const pts = [];
+    for (let i = 0; i < side; i++) {
+      const t = (i + 0.5) / side;
+      pts.push([inset + t * (100 - inset * 2), inset]);
+    }
+    for (let i = 0; i < side; i++) {
+      const t = (i + 0.5) / side;
+      pts.push([100 - inset, inset + t * (100 - inset * 2)]);
+    }
+    for (let i = 0; i < side; i++) {
+      const t = (i + 0.5) / side;
+      pts.push([100 - inset - t * (100 - inset * 2), 100 - inset]);
+    }
+    for (let i = 0; i < side; i++) {
+      const t = (i + 0.5) / side;
+      pts.push([inset, 100 - inset - t * (100 - inset * 2)]);
+    }
+    pts.forEach(([x, y]) => {
+      const b = document.createElement('span');
+      b.className = 'bead';
+      b.style.left = x + '%';
+      b.style.top = y + '%';
+      host.appendChild(b);
+      beads.push(b);
+    });
+  })();
+
+  let lampClock = 0;
+  let lampTimer = null;
+  function setLamps(mode) {
+    clearInterval(lampTimer);
+    lampTimer = null;
+    if (mode !== 'spin' || prefersReducedMotion()) {
+      beads.forEach(b => b.classList.remove('on', 'win'));
+      marqueeBulbs.forEach((b, i) => b.classList.toggle('on', mode === 'win' && i % 2 === 0));
+      return;
+    }
+    lampTimer = setInterval(() => {
+      lampClock++;
+      beads.forEach((b, i) => b.classList.toggle('on', (i + lampClock) % 6 < 2));
+      marqueeBulbs.forEach((b, i) => b.classList.toggle('on', (i + lampClock) % 4 === 0));
+    }, 100);
+  }
+
+  // ===== Build 24 tiles & 8 bet buttons =====
+  const boardEl = $('board');
+  const tileEls = [];
+  TILES.forEach((t, i) => {
+    const div = document.createElement('div');
+    div.className = 'tile' + (t.cls ? ' ' + t.cls : '') + (t.mini ? ' mini' : '');
+    div.style.gridRow = t.r;
+    div.style.gridColumn = t.c;
+    div.innerHTML = '<div class="tile-art">' + iconFor(t.sym, 't' + i, t) + '</div><div class="tile-odd">' + (t.sym === 'luck' ? '送灯' : '×' + t.odd) + '</div>';
+    boardEl.appendChild(div);
+    tileEls[i] = div;
+  });
+
+  const betGridEl = $('betGrid');
+  const betLedEls = {};
+  const betBtnEls = {};
+  BET_KEYS.forEach((bk, idx) => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'bet-btn';
+    const odds = TILES.filter(tile => tile.sym === bk.id).map(tile => tile.odd);
+    const low = Math.min(...odds);
+    const high = Math.max(...odds);
+    const multiplier = low === high ? '×' + high : '×' + low + '–' + high;
+    btn.innerHTML = '<span class="bet-icon" aria-hidden="true">' + iconFor(bk.id, 'b' + bk.id, bk.id === 'bar' ? { odd: 120 } : null)
+      + '</span><span class="bet-name">' + bk.name + '</span><span class="bet-led">0</span><span class="bet-mult">' + multiplier + '</span>';
+    btn.dataset.multiplier = multiplier;
+    btn.onclick = () => placeBet(bk.id, betStep, idx);
+    betGridEl.appendChild(btn);
+    betLedEls[bk.id] = btn.querySelector('.bet-led');
+    betBtnEls[bk.id] = btn;
+  });
+
+  function setCabinetMode(...modes) {
+    const cab = $('cabinet');
+    cab.classList.remove('is-idle', 'is-spinning', 'is-settling', 'is-win-big', 'is-miss', 'is-bonus');
+    modes.forEach(m => cab.classList.add(m));
+  }
+
+  // ===== UI Sync =====
+  let bannerTimer = null;
+  function showBanner(msg, ms = 2000, kind = 'win') {
+    const el = $('bannerToast');
+    el.textContent = msg;
+    el.classList.toggle('miss-toast', kind === 'miss');
+    el.classList.add('show');
+    clearTimeout(bannerTimer);
+    bannerTimer = setTimeout(() => el.classList.remove('show'), ms);
+  }
+
+  function totalBet() {
+    return BET_KEYS.reduce((s, k) => s + (bets[k.id] || 0), 0);
+  }
+
+  function syncUI() {
+    $('winLed').textContent = phase === 'gamble' ? displayedGambleWin : winScore;
+    $('creditLed').textContent = credit;
+    $('jpMini').textContent = jpPool;
+    $('muteBtn').textContent = muted ? '🔇' : '🔊';
+    $('muteBtn').setAttribute('aria-pressed', String(muted));
+    $('betStepBtn').textContent = '单次 ' + betStep + ' 币';
+    $('betAllBtn').textContent = '每门 +' + betStep;
+
+    const stake = totalBet();
+    const locked = phase !== 'idle';
+    const hasWin = winScore > 0;
+    const choosingWin = hasWin || phase === 'gamble';
+    const canGamble = hasWin && winScore <= Math.floor((Number.MAX_SAFE_INTEGER - credit) / 2);
+    const canBet = !locked && !hasWin && credit > 0;
+
+    BET_KEYS.forEach(({id, name}) => {
+      const value = bets[id];
+      const button = betBtnEls[id];
+      betLedEls[id].textContent = value;
+      button.classList.toggle('has-bet', value > 0);
+      button.disabled = !canBet || value >= MAX_BET_PER_SYM;
+      button.setAttribute('aria-label', name + ' ' + button.dataset.multiplier + '，已押 ' + value + ' 币');
+    });
+
+    $('betGrid').hidden = choosingWin;
+    $('betTools').hidden = choosingWin;
+    $('startBtn').hidden = choosingWin;
+    $('startBtn').disabled = locked || stake === 0;
+    $('startLabel').textContent = locked ? '跑马灯进行中' : '▶ 开始';
+    $('startSub').textContent = stake > 0 ? '本局已押 ' + stake + ' 币' : '尚未押注';
+    $('betStepBtn').disabled = locked || hasWin;
+    $('betAllBtn').disabled = !canBet || batchCost() === 0;
+    $('clearBetBtn').disabled = locked || hasWin || stake === 0;
+    $('refillBtn').disabled = locked;
+    $('collectBtn').hidden = !choosingWin;
+    $('collectBtn').disabled = locked || !hasWin;
+    $('collectBtn').textContent = phase === 'gamble' ? '比倍开奖中' : '收下 ' + winScore + ' 币';
+    $('gambleTools').hidden = !choosingWin || (!canGamble && !locked);
+    $('gambleHint').hidden = $('gambleTools').hidden;
+    $('smallBtn').disabled = locked || !canGamble;
+    $('bigBtn').disabled = locked || !canGamble;
+
+    const result = !locked && stake === 0 ? lastResult : null;
+    $('roundLedger').hidden = !result;
+    if (result) {
+      const net = result.payout - result.stake;
+      $('roundStake').textContent = result.stake + ' 币';
+      $('roundPayout').textContent = result.payout + ' 币';
+      $('roundNet').textContent = (net > 0 ? '+' : '') + net + ' 币';
+      $('roundNet').classList.toggle('net-loss', net < 0);
+      $('roundNet').classList.toggle('net-gain', net > 0);
+    }
+
+    if (phase === 'bonus') {
+      $('statusSub').textContent = 'LUCK 送灯 · 奖励揭晓中';
+    } else if (phase === 'spinning') {
+      $('statusSub').textContent = '本局押注已锁定';
+    } else if (phase === 'gamble') {
+      $('statusSub').textContent = '比倍开奖中';
+    } else if (result) {
+      $('statusSub').textContent = result.title;
+    } else if (hasWin) {
+      $('statusSub').textContent = '还有 ' + winScore + ' 币待收';
+    } else if (stake > 0) {
+      $('statusSub').textContent = '核对押注后，点击「开始」';
+    } else {
+      $('statusSub').textContent = credit > 0 ? '选一个图案下注' : '余额不足，可免费补币';
+    }
+  }
+
+  function renderLights(headIdx, tailLen = 0) {
+    for (let i = 0; i < 24; i++) {
+      const el = tileEls[i];
+      el.classList.remove('lit-head', 'lit-tail1', 'lit-tail2', 'lit-tail3', 'lit-win', 'lit-miss');
+      if (litWins.has(i)) el.classList.add('lit-win');
+    }
+    if (headIdx >= 0) {
+      tileEls[headIdx % 24].classList.add('lit-head');
+      if (tailLen >= 1) tileEls[(headIdx + 23) % 24].classList.add('lit-tail1');
+      if (tailLen >= 2) tileEls[(headIdx + 22) % 24].classList.add('lit-tail2');
+      if (tailLen >= 3) tileEls[(headIdx + 21) % 24].classList.add('lit-tail3');
+    }
+  }
+
+  function clearBonusNodes() {
+    document.querySelectorAll('.bonus-node').forEach(n => n.classList.remove('active'));
+  }
+
+  function batchCost() {
+    return BET_KEYS.reduce((sum, {id}) => sum + Math.min(betStep, MAX_BET_PER_SYM - bets[id]), 0);
+  }
+
+  function modalIsOpen() {
+    return $('helpMask').open || !!document.querySelector('#lpRefMask.show, #lpWxShareGuide');
+  }
+
+  function canUseControls() {
+    return phase === 'idle' && !modalIsOpen() && isCurrentSave();
+  }
+
+  function canEditBets() {
+    return winScore === 0 && canUseControls();
+  }
+
+  function placeBet(symId, amount, sfxIdx = 0) {
+    if (!canEditBets()) return;
+    const add = Math.min(amount, credit, MAX_BET_PER_SYM - bets[symId]);
+    if (add <= 0) return;
+    credit -= add;
+    bets[symId] += add;
+    clearPreviousLights();
+    SFX.bet(sfxIdx);
+    syncUI();
+    persist();
+  }
+
+  function clearPreviousLights() {
+    litWins.clear();
+    clearBonusNodes();
+    renderLights(-1, 0);
+    $('centerSub').textContent = '彩金池 JP';
+    $('centerLed').textContent = jpPool;
+    setCabinetMode('is-idle');
+    setLamps('idle');
+  }
+
+  $('clearBetBtn').onclick = () => {
+    if (!canEditBets() || totalBet() === 0) return;
+    credit += totalBet();
+    BET_KEYS.forEach(({id}) => { bets[id] = 0; });
+    SFX.press();
+    syncUI();
+    persist();
+  };
+
+  $('betAllBtn').onclick = () => {
+    if (!canEditBets()) return;
+    const cost = batchCost();
+    if (cost > credit) {
+      showBanner('这次需要 ' + cost + ' 币，余额 ' + credit + ' 币。可降低单次押注。', 2400, 'miss');
+      return;
+    }
+    if (cost === 0) return;
+    BET_KEYS.forEach(({id}) => { bets[id] += Math.min(betStep, MAX_BET_PER_SYM - bets[id]); });
+    credit -= cost;
+    clearPreviousLights();
+    SFX.coin();
+    syncUI();
+    persist();
+  };
+
+  $('betStepBtn').onclick = () => {
+    if (!canEditBets()) return;
+    const nextIdx = (BET_STEPS.indexOf(betStep) + 1) % BET_STEPS.length;
+    betStep = BET_STEPS[nextIdx];
+    SFX.bet(nextIdx);
+    syncUI();
+    persist();
+  };
+
+  $('refillBtn').onclick = () => {
+    if (!canUseControls()) return;
+    if (credit + winScore + totalBet() >= 100) {
+      showBanner('余额、押注与待收奖励合计低于 100 币时可补币。', 2400);
+      return;
+    }
+    credit += 200;
+    SFX.coin();
+    spawnCoinBurst(18, 'small');
+    showBanner('已补充 200 欢乐币', 1800);
+    popLed($('creditLed'));
+    syncUI();
+    persist();
+  };
+
+  // ===== Weighted picker — odds unchanged =====
+  function pickWeightedTile() {
+    const totalW = TILES.reduce((s, t) => s + t.w, 0);
+    let r = Math.random() * totalW;
+    for (let i = 0; i < TILES.length; i++) {
+      r -= TILES[i].w;
+      if (r <= 0) return i;
+    }
+    return 5;
+  }
+
+  // ===== Marquee with anticipation, longer comet, overshoot + settle =====
+  function stepDurationMs(step, total) {
+    const accelSteps = 8;
+    const decelSteps = 16;
+    const minMs = 28;
+    const startMs = 118;
+    const endMs = 230;
+    if (step < accelSteps) {
+      const u = step / accelSteps;
+      return startMs - (startMs - minMs) * (1 - Math.pow(1 - u, 2.2));
+    }
+    const rem = total - step;
+    if (rem <= decelSteps) {
+      const u = 1 - rem / decelSteps;
+      return minMs + (endMs - minMs) * Math.pow(u, 2.6);
+    }
+    return minMs;
+  }
+
+  async function runMarqueeTo(targetIdx) {
+    if (prefersReducedMotion()) {
+      curPos = targetIdx;
+      renderLights(curPos);
+      return;
+    }
+    setCabinetMode('is-spinning');
+    setLamps('spin');
+    SFX.spinStart();
+    await wait(75);
+
+    const overshootIdx = (targetIdx + 1) % 24;
+    const distToOvershoot = (overshootIdx - curPos + 24) % 24;
+    const totalSteps = 2 * 24 + (distToOvershoot === 0 ? 24 : distToOvershoot);
+
+    await new Promise(resolve => {
+      let stepDone = 0;
+      let accum = 0;
+      let lastTs = performance.now();
+      function frame(ts) {
+        const dt = Math.min(60, ts - lastTs);
+        lastTs = ts;
+        accum += dt;
+        const curInterval = stepDurationMs(stepDone, totalSteps);
+        if (accum >= curInterval) {
+          accum -= curInterval;
+          curPos = (curPos + 1) % 24;
+          stepDone++;
+          const rem = totalSteps - stepDone;
+          const speedNorm = Math.max(0, Math.min(1, (230 - curInterval) / 200));
+          const tailLen = curInterval < 45 ? 3 : curInterval < 70 ? 2 : (curInterval < 130 ? 1 : 0);
+          if (rem <= 8) setCabinetMode('is-spinning', 'is-settling');
+          renderLights(curPos, tailLen);
+          SFX.setSpin(speedNorm);
+          if (curInterval >= 72 || stepDone % 2 === 0) SFX.tick(speedNorm);
+          if (stepDone >= totalSteps) {
+            resolve();
+            return;
+          }
+        }
+        requestAnimationFrame(frame);
+      }
+      requestAnimationFrame(frame);
+    });
+
+    // Overshoot hold, then bounce back onto the real target and lock
+    await wait(60);
+    curPos = targetIdx;
+    renderLights(curPos, 0);
+    tileEls[curPos].classList.add('just-locked');
+    SFX.lock();
+    await wait(115);
+    tileEls[curPos].classList.remove('just-locked');
+    setCabinetMode('is-idle');
+    return curPos;
+  }
+
+  const BONUS_MODES = [
+    { id: 'train',  name: '🚂 开火车',   w: 22 },
+    { id: 'double', name: '🧨 双响炮',   w: 24 },
+    { id: 'four',   name: '🍎 大四喜',   w: 20 },
+    { id: 'small3', name: '🍀 小三元',   w: 16 },
+    { id: 'big3',   name: '👑 大三元',   w: 10 },
+    { id: 'jp',     name: '💰 彩金爆发', w: 6 },
+    { id: 'grand',  name: '🌟 大满贯',   w: 2 }
+  ];
+
+  // Pick and save the full result before starting the presentation.
+  function drawRound() {
+    const stake = totalBet();
+    const targetIdx = pickWeightedTile();
+    const landed = TILES[targetIdx];
+    const pool = Math.min(9999, jpPool + Math.max(2, Math.round(stake * 0.15)));
+    const name = BET_KEYS.find(k => k.id === landed.sym)?.name;
+    const round = {
+      targetIdx, stake, pool, nextPool: pool, payout: 0, hitList: [],
+      bonusId: null, title: name ? name + ' ×' + landed.odd : ''
+    };
+    if (name) {
+      round.payout = (bets[landed.sym] || 0) * landed.odd;
+      if (round.payout > 0) round.hitList = [targetIdx];
+      else round.title += ' · 未押中';
+      return round;
+    }
+
+    let weight = Math.random() * BONUS_MODES.reduce((sum, item) => sum + item.w, 0);
+    const chosen = BONUS_MODES.find(item => (weight -= item.w) <= 0) || BONUS_MODES.at(-1);
+    round.bonusId = chosen.id;
+    round.title = chosen.name;
+    switch (chosen.id) {
+      case 'train': {
+        const length = 4 + Math.floor(Math.random() * 3);
+        round.trainSteps = 28 + Math.floor(Math.random() * 18);
+        const head = (targetIdx + round.trainSteps) % TILES.length;
+        round.hitList = Array.from({length}, (_, i) => (head - i + TILES.length) % TILES.length);
+        break;
+      }
+      case 'double': {
+        const tiles = TILES.filter(tile => tile.sym !== 'luck').map(tile => tile.idx);
+        round.hitList = Array.from({length: 2}, () => tiles.splice(Math.floor(Math.random() * tiles.length), 1)[0]);
+        break;
+      }
+      case 'four':
+        round.hitList = [5, 10, 16, 22];
+        break;
+      case 'small3':
+        round.hitList = [0, 1, 6];
+        break;
+      case 'big3':
+        round.hitList = [7, 15, 19];
+        break;
+      case 'jp':
+        round.payout = pool;
+        round.nextPool = 500;
+        break;
+      case 'grand':
+        round.hitList = [0, 1, 3, 5, 6, 7, 15, 19];
+        round.payout = Math.round(pool * 0.5);
+        break;
+    }
+    for (const idx of round.hitList) {
+      const tile = TILES[idx];
+      if (tile.sym === 'luck') continue;
+      const bet = bets[tile.sym];
+      round.payout += bet > 0 ? bet * tile.odd : Math.max(5, Math.floor(tile.odd * 0.5));
+    }
+    return round;
+  }
+
+  async function runLuckBonus(round) {
+    phase = 'bonus';
+    setCabinetMode('is-bonus');
+    setLamps('spin');
+    syncUI();
+    $('centerSub').textContent = '送灯开奖';
+    if (prefersReducedMotion()) return;
+    SFX.luckSiren();
+
+    const nodes = Array.from(document.querySelectorAll('.bonus-node'));
+    const target = nodes.findIndex(node => node.dataset.bonus === round.bonusId);
+    const steps = nodes.length * 2 + target;
+    for (let step = 0; step <= steps; step++) {
+      clearBonusNodes();
+      nodes[step % nodes.length].classList.add('active');
+      SFX.tick(1 - step / steps);
+      await wait(42 + Math.pow(step / steps, 2.6) * 145);
+    }
+
+    if (round.trainSteps) {
+      for (let step = 1; step <= round.trainSteps; step++) {
+        const head = (round.targetIdx + step) % TILES.length;
+        litWins.clear();
+        for (let i = 0; i < round.hitList.length; i++) {
+          litWins.add((head - i + TILES.length) % TILES.length);
+        }
+        renderLights(-1, 0);
+        SFX.trainChug();
+        await wait(36 + Math.pow(step / round.trainSteps, 2.5) * 130);
+      }
+    } else if (round.bonusId === 'double') {
+      for (const idx of round.hitList) {
+        litWins.add(idx);
+        renderLights(-1, 0);
+        SFX.bigWin();
+        await wait(270);
+      }
+    }
+  }
+
+  function paintResult(round, animate = false) {
+    curPos = round.targetIdx;
+    litWins.clear();
+    const isGamble = Number.isInteger(round.roll);
+    if (!isGamble) round.hitList.forEach(idx => litWins.add(idx));
+    if (!isGamble && round.bonusId && litWins.size === 0) litWins.add(curPos);
+    clearBonusNodes();
+    if (!isGamble && round.bonusId) {
+      document.querySelector('.bonus-node[data-bonus="' + round.bonusId + '"]')?.classList.add('active');
+    }
+    renderLights(-1, 0);
+    if (!isGamble && round.payout === 0) tileEls[curPos].classList.add('lit-miss');
+    $('centerSub').textContent = isGamble ? '比倍开奖' : round.title;
+    $('centerLed').textContent = isGamble ? String(round.roll).padStart(2, '0') : round.payout;
+    const positive = round.payout > round.stake;
+    const big = positive && (isGamble || Boolean(round.bonusId) || TILES[curPos].odd >= 20);
+    setCabinetMode(big && animate ? 'is-win-big' : 'is-idle');
+    setLamps(positive ? 'win' : 'idle');
+    if (!animate) return;
+
+    if (big) {
+      SFX.bigWin();
+      spawnCoinBurst(32, 'big');
+      flashScreen(150);
+    } else if (positive) {
+      SFX.smallWin();
+      spawnCoinBurst(12, 'small');
+    } else if (round.payout === 0) {
+      SFX.lose();
+    }
+    popLed($('centerLed'));
+  }
+
+  function finishRound() {
+    const round = pendingRound;
+    pendingRound = null;
+    jpPool = round.nextPool;
+    winScore = round.payout;
+    bestWin = Math.max(bestWin, winScore);
+    lastResult = {
+      title: round.title, targetIdx: round.targetIdx, hitList: round.hitList, bonusId: round.bonusId,
+      stake: round.stake, payout: round.payout
+    };
+    BET_KEYS.forEach(({id}) => { bets[id] = 0; });
+    phase = 'idle';
+    persist();
+  }
+
+  async function startSpin() {
+    if (!canEditBets() || totalBet() === 0) return;
+    ensureAudio();
+    SFX.press();
+    clearPreviousLights();
+    const round = drawRound();
+    pendingRound = round;
+    totalSpins++;
+    phase = 'spinning';
+    persist();
+    if (totalSpins === 5 && REF) REF.reportActivity('fruit-slot', totalSpins);
+
+    $('centerLed').textContent = round.pool;
+    setLamps('spin');
+    syncUI();
+    await runMarqueeTo(round.targetIdx);
+    if (round.bonusId) await runLuckBonus(round);
+    if (!isCurrentSave()) return;
+    finishRound();
+    paintResult(lastResult, true);
+    syncUI();
+  }
+
+  async function playGamble(guess) {
+    if (!canUseControls() || winScore <= 0 || winScore > Math.floor((Number.MAX_SAFE_INTEGER - credit) / 2)) return;
+    const roll = 1 + Math.floor(Math.random() * 14);
+    const side = roll <= 7 ? 'small' : 'big';
+    const won = guess === side;
+    displayedGambleWin = winScore;
+    winScore = won ? winScore * 2 : 0;
+    bestWin = Math.max(bestWin, winScore);
+    const label = '比倍 ' + roll + (side === 'small' ? '（小）' : '（大）');
+    lastResult = {...lastResult, roll, payout: winScore, title: label + (won ? ' · 翻倍' : ' · 未猜中')};
+    phase = 'gamble';
+    persist();
+
+    SFX.press();
+    syncUI();
+    clearPreviousLights();
+    $('centerSub').textContent = guess === 'small' ? '比倍：押小' : '比倍：押大';
+    if (!prefersReducedMotion()) {
+      for (let i = 0; i < 10; i++) {
+        $('centerLed').textContent = String(1 + Math.floor(Math.random() * 14)).padStart(2, '0');
+        SFX.gambleTick();
+        await wait(45 + i * 6);
+      }
+    }
+    phase = 'idle';
+    paintResult(lastResult, true);
+    syncUI();
+  }
+
+  function collectWin() {
+    if (!canUseControls() || winScore <= 0) return;
+    const payout = winScore;
+    credit += payout;
+    winScore = 0;
+    persist();
+    SFX.collectTick();
+    popLed($('creditLed'));
+    syncUI();
+    showBanner('已收到 ' + payout + ' 币', 1500);
+    $('betGrid').querySelector('button:not(:disabled)')?.focus();
+  }
+
+  $('startBtn').onclick = startSpin;
+  $('smallBtn').onclick = () => playGamble('small');
+  $('bigBtn').onclick = () => playGamble('big');
+  $('collectBtn').onclick = collectWin;
+  $('jpBadge').onclick = () => {
+    if (!modalIsOpen()) showBanner('当前累计彩金 ' + jpPool + ' 币，命中 LUCK 后有机会获得。', 2400);
+  };
+
+  $('muteBtn').onclick = () => {
+    if (modalIsOpen() || !isCurrentSave()) return;
+    setMuted(!muted);
+    if (!muted) SFX.press();
+    syncUI();
+    persist();
+  };
+
+  $('backBtn').onclick = () => {
+    if (modalIsOpen()) return;
+    if (window.self !== window.top) window.parent.postMessage({ type: 'learnpark:back' }, '*');
+    else window.location.href = '/';
+  };
+  $('giftBtn').onclick = () => {
+    if (!modalIsOpen()) REF?.openModal({ game: 'fruit-slot', score: bestWin });
+  };
+  const help = $('helpMask');
+  $('helpBtn').onclick = () => {
+    if (modalIsOpen()) return;
+    SFX.press();
+    help.showModal();
+  };
+  help.onclick = event => { if (event.target === help) help.close(); };
+
+  window.addEventListener('keydown', e => {
+    if (e.defaultPrevented || modalIsOpen()) return;
+    if (e.repeat && (e.code === 'Space' || e.code === 'Enter')) {
+      e.preventDefault();
+      return;
+    }
+    if (e.target?.closest?.('button, input, a, select, textarea, [contenteditable]')) return;
+    if (e.code === 'Space' || e.code === 'Enter') {
+      e.preventDefault();
+      if (!$('startBtn').disabled && !$('startBtn').hidden) startSpin();
+    }
+  });
+
+  if (REF && REF.claimNewcomerGift('fruit-slot')) {
+    credit += 100;
+    showBanner('🎁 好友助力见面礼：赠送 100 欢乐币！', 2600);
+    persist();
+  }
+
+  ANALYTICS && ANALYTICS.track('game_start', { game: 'fruit-slot' });
+  if (pendingRound) finishRound();
+  if (lastResult && totalBet() === 0) paintResult(lastResult);
+  else clearPreviousLights();
+  syncUI();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>轻动实况 · 运营与卡密管理后台</title>
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --card: #fff;
+      --text: #161a24;
+      --sub: #656e7d;
+      --border: #e5e9f0;
+      --primary: #5b4df6;
+      --danger: #dc2626;
+      --ok: #16a34a;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      padding: 20px 16px 48px;
+    }
+    .wrap { max-width: 980px; margin: 0 auto; }
+    .hidden { display: none !important; }
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 18px;
+      margin-bottom: 16px;
+    }
+    h1 { margin: 0 0 6px; font-size: 20px; }
+    h2 { margin: 0 0 12px; font-size: 16px; }
+    .sub { color: var(--sub); font-size: 13px; margin: 0 0 16px; }
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+      gap: 10px;
+    }
+    .stat-box {
+      background: #f8f9fc;
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 12px;
+    }
+    .stat-label { font-size: 12px; color: var(--sub); }
+    .stat-val { font-size: 24px; font-weight: 800; margin-top: 4px; }
+    .row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    input, select, textarea {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 9px 12px;
+      font-size: 14px;
+      background: #fff;
+    }
+    textarea { width: 100%; min-height: 76px; font-family: inherit; resize: vertical; }
+    button {
+      border: none;
+      border-radius: 10px;
+      padding: 9px 16px;
+      font-size: 14px;
+      font-weight: 600;
+      cursor: pointer;
+      background: var(--primary);
+      color: #fff;
+    }
+    button.ghost { background: #eef0f6; color: var(--text); }
+    button.danger { background: rgba(220,38,38,.12); color: var(--danger); padding: 5px 10px; font-size: 12px; }
+    .code-output {
+      margin-top: 12px;
+      background: #14171f;
+      color: #e5e9f5;
+      padding: 12px;
+      border-radius: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 13px;
+      white-space: pre-wrap;
+    }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { text-align: left; padding: 9px 8px; border-bottom: 1px solid var(--border); }
+    th { color: var(--sub); font-weight: 600; }
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+    }
+    .b-unused { background: rgba(91,77,246,.12); color: var(--primary); }
+    .b-used, .b-succeeded { background: rgba(22,163,74,.12); color: var(--ok); }
+    .b-disabled, .b-failed { background: rgba(220,38,38,.12); color: var(--danger); }
+    .prompt-item { margin-bottom: 12px; }
+    .prompt-item label { display: block; font-size: 13px; font-weight: 700; margin-bottom: 6px; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <!-- Login Box -->
+    <div class="card" id="loginCard" style="max-width:400px;margin:80px auto;">
+      <h1>轻动实况 · 管理后台</h1>
+      <p class="sub">输入管理员密码以管理卡密、模型与提示词</p>
+      <div class="row">
+        <input type="password" id="pwdInput" placeholder="管理员密码" style="flex:1;" />
+        <button id="loginBtn">登录</button>
+      </div>
+      <p id="loginErr" style="color:var(--danger);font-size:13px;margin:10px 0 0;"></p>
+    </div>
+
+    <!-- Dashboard -->
+    <div id="dashWrap" class="hidden">
+      <div class="row" style="justify-content:space-between;margin-bottom:14px;">
+        <div>
+          <h1>轻动实况 · 运营后台</h1>
+          <p class="sub" style="margin:0;">批量发卡密 · 实时数据 · 模型与 5 款提示词热配置</p>
+        </div>
+        <div class="row">
+          <button class="ghost" id="refreshAllBtn">刷新数据</button>
+          <button class="ghost" id="logoutBtn">退出</button>
+        </div>
+      </div>
+
+      <!-- Stats -->
+      <div class="card">
+        <div class="stats-grid" id="statsGrid"></div>
+      </div>
+
+      <!-- Generate Codes -->
+      <div class="card">
+        <h2>批量生成兑换码（卡密）</h2>
+        <div class="row">
+          <label>数量 <input type="number" id="genCount" value="10" min="1" max="200" style="width:82px;" /></label>
+          <label>含次数
+            <select id="genCredits">
+              <option value="1">1 次（尝鲜）</option>
+              <option value="5" selected>5 次（常用包）</option>
+              <option value="20">20 次（达人包）</option>
+              <option value="50">50 次（大客户）</option>
+            </select>
+          </label>
+          <input type="text" id="genNote" placeholder="备注（如 小红书发卡 / 微信收款）" style="flex:1;min-width:180px;" />
+          <button id="genBtn">一键生成</button>
+        </div>
+        <div id="newCodesWrap" class="hidden">
+          <div class="code-output" id="newCodesBox"></div>
+          <div class="row" style="margin-top:8px;">
+            <button class="ghost" id="copyNewCodesBtn">复制全部新卡密</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Code List -->
+      <div class="card">
+        <div class="row" style="justify-content:space-between;margin-bottom:10px;">
+          <h2 style="margin:0;">兑换码列表</h2>
+          <select id="codeFilter">
+            <option value="all">全部状态</option>
+            <option value="unused">未使用</option>
+            <option value="used">已使用</option>
+            <option value="disabled">已作废</option>
+          </select>
+        </div>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr><th>兑换码</th><th>次数</th><th>状态</th><th>备注</th><th>创建时间</th><th>操作</th></tr>
+            </thead>
+            <tbody id="codesTbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Runtime Settings & Prompts -->
+      <div class="card">
+        <h2>模型参数 & 5 款提示词热配置</h2>
+        <div class="row" style="margin-bottom:14px;">
+          <label>模型
+            <select id="setModel"></select>
+          </label>
+          <label>时长
+            <select id="setDuration">
+              <option value="3">3 秒（推荐 · 省钱）</option>
+              <option value="4">4 秒</option>
+              <option value="5">5 秒</option>
+            </select>
+          </label>
+          <label>分辨率
+            <select id="setResolution">
+              <option value="720p">720p（推荐）</option>
+              <option value="480p">480p（极速）</option>
+              <option value="1080p">1080p（高清）</option>
+            </select>
+          </label>
+          <label>客服微信 <input type="text" id="setWechat" style="width:160px;" /></label>
+        </div>
+        <div id="promptsWrap"></div>
+        <button id="saveSettingsBtn">保存配置（立即生效）</button>
+        <span id="saveSettingsMsg" style="margin-left:10px;font-size:13px;color:var(--ok);"></span>
+      </div>
+
+      <!-- Recent Tasks -->
+      <div class="card">
+        <h2>最近生成任务</h2>
+        <div style="overflow-x:auto;">
+          <table>
+            <thead>
+              <tr><th>任务ID</th><th>风格</th><th>模型</th><th>状态</th><th>耗时/时长</th><th>时间</th></tr>
+            </thead>
+            <tbody id="tasksTbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const PWD_KEY = "livephoto_admin_pwd";
+    const $ = (id) => document.getElementById(id);
+    let adminPwd = localStorage.getItem(PWD_KEY) || "";
+    let lastGeneratedCodes = [];
+    let stylesMeta = [];
+
+    async function adminApi(path, opts = {}) {
+      const headers = Object.assign({ "X-Admin-Password": adminPwd }, opts.headers || {});
+      const res = await fetch(path, { ...opts, headers });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.detail || `HTTP ${res.status}`);
+      return data;
+    }
+
+    function fmtTime(ts) {
+      if (!ts) return "-";
+      const d = new Date(ts * 1000);
+      const p = (n) => String(n).padStart(2, "0");
+      return `${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+    }
+
+    async function loadDashboard() {
+      const [stats, codesRes, cfgRes] = await Promise.all([
+        adminApi("api/admin/stats"),
+        adminApi(`api/admin/codes?status=${encodeURIComponent($("codeFilter").value)}`),
+        adminApi("api/admin/settings"),
+      ]);
+
+      $("statsGrid").innerHTML = [
+        ["今日生成", stats.today_tasks],
+        ["今日成功", stats.today_succeeded],
+        ["累计成功", stats.succeeded_tasks],
+        ["累计失败(已退次)", stats.failed_tasks],
+        ["库存未用卡密", stats.unused_codes],
+        ["累计兑换次数", stats.used_credits_sum],
+      ].map(([k, v]) => `<div class="stat-box"><div class="stat-label">${k}</div><div class="stat-val">${v}</div></div>`).join("");
+
+      $("codesTbody").innerHTML = (codesRes.codes || []).map((c) => `
+        <tr>
+          <td><code>${c.code}</code></td>
+          <td>${c.credits} 次</td>
+          <td><span class="badge b-${c.status}">${c.status === "unused" ? "未使用" : c.status === "used" ? "已使用" : "已作废"}</span></td>
+          <td>${c.note || "-"}</td>
+          <td>${fmtTime(c.created_at)}</td>
+          <td>${c.status === "unused" ? `<button class="danger" onclick="disableCode('${c.code}')">作废</button>` : "-"}</td>
+        </tr>
+      `).join("") || `<tr><td colspan="6" style="text-align:center;color:var(--sub);">暂无数据</td></tr>`;
+
+      $("tasksTbody").innerHTML = (stats.recent_tasks || []).map((t) => `
+        <tr>
+          <td><code>${t.task_id}</code></td>
+          <td>${t.style_name}</td>
+          <td style="font-size:12px;">${t.model}</td>
+          <td><span class="badge b-${t.status}">${t.status}${t.refunded ? " (已退次)" : ""}</span></td>
+          <td>${t.duration_sec ? t.duration_sec + "s" : (t.error_msg || "-").slice(0, 30)}</td>
+          <td>${fmtTime(t.created_at)}</td>
+        </tr>
+      `).join("") || `<tr><td colspan="6" style="text-align:center;color:var(--sub);">暂无任务</td></tr>`;
+
+      const s = cfgRes.settings;
+      $("setModel").innerHTML = (cfgRes.models || []).map((m) =>
+        `<option value="${m.id}" ${s.ark_model === m.id ? "selected" : ""}>${m.label}</option>`
+      ).join("");
+      $("setDuration").value = s.ark_duration || "3";
+      $("setResolution").value = s.ark_resolution || "720p";
+      $("setWechat").value = s.contact_wechat || "";
+
+      stylesMeta = cfgRes.styles || [];
+      $("promptsWrap").innerHTML = stylesMeta.map((st) => `
+        <div class="prompt-item">
+          <label>${st.name}（${st.tagline}）</label>
+          <textarea id="prompt_${st.id}">${s["prompt_" + st.id] || ""}</textarea>
+        </div>
+      `).join("");
+    }
+
+    window.disableCode = async (code) => {
+      if (!confirm(`确定作废 ${code}？`)) return;
+      await adminApi(`api/admin/codes/${encodeURIComponent(code)}/disable`, { method: "POST" });
+      await loadDashboard();
+    };
+
+    async function tryLogin(pwd) {
+      adminPwd = pwd.trim();
+      try {
+        await loadDashboard();
+        localStorage.setItem(PWD_KEY, adminPwd);
+        $("loginCard").classList.add("hidden");
+        $("dashWrap").classList.remove("hidden");
+        $("loginErr").textContent = "";
+      } catch (err) {
+        $("loginErr").textContent = err.message;
+      }
+    }
+
+    $("loginBtn").addEventListener("click", () => tryLogin($("pwdInput").value));
+    $("pwdInput").addEventListener("keydown", (e) => { if (e.key === "Enter") tryLogin($("pwdInput").value); });
+    $("logoutBtn").addEventListener("click", () => {
+      localStorage.removeItem(PWD_KEY);
+      location.reload();
+    });
+    $("refreshAllBtn").addEventListener("click", loadDashboard);
+    $("codeFilter").addEventListener("change", loadDashboard);
+
+    $("genBtn").addEventListener("click", async () => {
+      const res = await adminApi("api/admin/codes/generate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          count: Number($("genCount").value),
+          credits: Number($("genCredits").value),
+          note: $("genNote").value,
+        }),
+      });
+      lastGeneratedCodes = (res.codes || []).map((c) => c.code);
+      $("newCodesBox").textContent = lastGeneratedCodes.join("\n");
+      $("newCodesWrap").classList.remove("hidden");
+      await loadDashboard();
+    });
+
+    $("copyNewCodesBtn").addEventListener("click", async () => {
+      await navigator.clipboard.writeText(lastGeneratedCodes.join("\n"));
+      alert(`已复制 ${lastGeneratedCodes.length} 个兑换码`);
+    });
+
+    $("saveSettingsBtn").addEventListener("click", async () => {
+      const payload = {
+        ark_model: $("setModel").value,
+        ark_duration: $("setDuration").value,
+        ark_resolution: $("setResolution").value,
+        contact_wechat: $("setWechat").value,
+      };
+      stylesMeta.forEach((st) => {
+        payload[`prompt_${st.id}`] = $(`prompt_${st.id}`).value;
+      });
+      await adminApi("api/admin/settings", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      $("saveSettingsMsg").textContent = "已保存并立即生效！";
+      setTimeout(() => { $("saveSettingsMsg").textContent = ""; }, 2500);
+    });
+
+    if (adminPwd) {
+      tryLogin(adminPwd);
+    }
+  </script>
+</body>
+</html>

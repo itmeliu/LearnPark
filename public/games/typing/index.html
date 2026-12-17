@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-<title>⚡ 雷电太空打字 · 指法与词库训练</title>
+<title>⚡ 雷电太空打字 · 星际闯关与指法训练</title>
 <script src="../shared/vocab.js"></script>
 <script src="../shared/unlock.js"></script>
 <script src="../shared/leaderboard.js"></script>
@@ -16,6 +16,7 @@
     --accent: #38bdf8;
     --gold: #facc15;
     --danger: #fb7185;
+    --success: #4ade80;
     --text: #f8fafc;
     --muted: #94a3b8;
   }
@@ -27,17 +28,17 @@
   }
   body { display: flex; flex-direction: column; padding: 8px 12px 10px; gap: 8px; }
 
-  /* Minimal Top Bar */
+  /* Top Bar */
   #topBar {
     width: 100%; max-width: 1200px; margin: 0 auto;
-    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
     background: var(--panel); border: 1px solid var(--border);
-    border-radius: 14px; padding: 7px 14px;
+    border-radius: 14px; padding: 7px 12px;
     backdrop-filter: blur(10px); flex-shrink: 0;
   }
   .hudLeft {
-    display: flex; align-items: center; gap: clamp(9px, 1.3vw, 16px);
-    font-size: clamp(12px, 1.05vw, 14px); font-weight: 700; flex-wrap: wrap;
+    display: flex; align-items: center; gap: clamp(8px, 1.15vw, 14px);
+    font-size: clamp(12px, 1.02vw, 14px); font-weight: 700; flex-wrap: wrap;
   }
   .homeBack {
     display: none; text-decoration: none; color: #cbd5e1;
@@ -50,23 +51,24 @@
   .waveTag {
     font-size: 11px; padding: 2px 8px; border-radius: 999px;
     background: rgba(56, 189, 248, 0.16); color: #7dd3fc;
-    border: 1px solid rgba(56, 189, 248, 0.3);
+    border: 1px solid rgba(56, 189, 248, 0.32);
   }
   .weaponTag {
     font-size: 11px; padding: 2px 8px; border-radius: 999px;
     background: rgba(168, 85, 247, 0.18); color: #e9d5ff;
     border: 1px solid rgba(192, 132, 252, 0.35);
   }
-  .hudRight { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+  .hudRight { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
   .iconBtn {
     background: rgba(30, 41, 59, 0.92); color: var(--text);
     border: 1px solid rgba(148, 163, 184, 0.28);
-    border-radius: 10px; padding: 6px 10px; font-size: 12px; font-weight: 700;
+    border-radius: 10px; padding: 6px 9px; font-size: 12px; font-weight: 700;
     cursor: pointer; transition: transform 0.1s, border-color 0.15s; white-space: nowrap;
   }
   .iconBtn:hover { border-color: var(--accent); }
   .iconBtn:active { transform: scale(0.95); }
   .iconBtn.bankBtn { border-color: rgba(56, 189, 248, 0.45); color: #e0f2fe; }
+  .iconBtn.mapBtn { border-color: rgba(250, 204, 21, 0.42); color: #fef08a; }
   .iconBtn.ready {
     background: linear-gradient(135deg, #f59e0b, #ef4444);
     border-color: #fde047; color: #fff;
@@ -82,11 +84,70 @@
   }
   #canvas { width: 100%; height: 100%; display: block; }
 
+  /* In-Stage Campaign Progress & Boss Bar */
+  #campaignHud {
+    position: absolute; top: 10px; left: 50%; transform: translateX(-50%);
+    z-index: 11; display: none; align-items: center; gap: 10px;
+    background: rgba(10, 17, 36, 0.88); border: 1px solid rgba(56, 189, 248, 0.38);
+    border-radius: 999px; padding: 5px 13px; backdrop-filter: blur(8px);
+    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.45); pointer-events: none;
+    max-width: calc(100% - 24px); white-space: nowrap;
+  }
+  #campaignHud.show { display: inline-flex; }
+  #campaignHud.bossHud {
+    border-color: rgba(251, 113, 133, 0.65);
+    background: rgba(34, 10, 24, 0.9);
+    box-shadow: 0 0 22px rgba(244, 63, 94, 0.32);
+  }
+  .chStageTitle { font-size: 12px; font-weight: 800; color: #e0f2fe; }
+  #campaignHud.bossHud .chStageTitle { color: #fecdd3; }
+  .progTrack {
+    width: clamp(110px, 18vw, 200px); height: 9px; border-radius: 999px;
+    background: rgba(30, 41, 59, 0.95); border: 1px solid rgba(148, 163, 184, 0.25);
+    overflow: hidden; position: relative;
+  }
+  .progFill {
+    height: 100%; width: 0%; border-radius: 999px;
+    background: linear-gradient(90deg, #38bdf8, #818cf8, #facc15);
+    transition: width 0.22s ease;
+  }
+  .progCount { font-size: 12px; font-weight: 800; color: #fde047; font-variant-numeric: tabular-nums; }
+  .bossSegs { display: none; align-items: center; gap: 4px; }
+  .bossSeg {
+    width: 26px; height: 10px; border-radius: 4px;
+    background: rgba(51, 65, 85, 0.8); border: 1px solid rgba(251, 113, 133, 0.35);
+    transition: all 0.2s;
+  }
+  .bossSeg.on {
+    background: linear-gradient(90deg, #f43f5e, #fb923c);
+    border-color: #fde047; box-shadow: 0 0 8px rgba(244, 63, 94, 0.6);
+  }
+  .bossPhasePill {
+    display: none; font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 999px;
+    background: rgba(244, 63, 94, 0.22); color: #fde047; border: 1px solid rgba(250, 204, 21, 0.45);
+  }
+  .freezePill {
+    display: none; font-size: 11px; font-weight: 800; padding: 2px 8px; border-radius: 999px;
+    background: rgba(34, 211, 238, 0.22); color: #67e8f9; border: 1px solid rgba(34, 211, 238, 0.55);
+  }
+  .freezePill.show { display: inline-flex; }
+
+  #bossAlert {
+    position: absolute; top: 38%; left: 50%; transform: translate(-50%, -50%) scale(0.92);
+    z-index: 14; pointer-events: none; opacity: 0; transition: opacity 0.22s, transform 0.22s;
+    background: linear-gradient(90deg, rgba(127, 29, 29, 0.05), rgba(153, 27, 27, 0.92), rgba(127, 29, 29, 0.05));
+    border-top: 2px solid #fde047; border-bottom: 2px solid #fde047;
+    padding: 12px 42px; text-align: center;
+  }
+  #bossAlert.show { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  #bossAlert .baMain { font-size: clamp(18px, 2.4vw, 26px); font-weight: 900; color: #fde047; letter-spacing: 2px; }
+  #bossAlert .baSub { font-size: 12px; font-weight: 700; color: #fecdd3; margin-top: 3px; }
+
   #stageToast {
-    position: absolute; top: 12px; left: 50%;
-    transform: translateX(-50%) translateY(-10px);
+    position: absolute; top: 46px; left: 50%;
+    transform: translateX(-50%) translateY(-8px);
     background: rgba(15, 23, 42, 0.92); border: 1px solid rgba(56, 189, 248, 0.45);
-    color: #e0f2fe; padding: 6px 14px; border-radius: 999px;
+    color: #e0f2fe; padding: 5px 14px; border-radius: 999px;
     font-size: 12px; font-weight: 700; pointer-events: none;
     opacity: 0; transition: opacity 0.2s, transform 0.2s; z-index: 12; white-space: nowrap;
   }
@@ -100,27 +161,85 @@
   }
   #capsWarn.show { display: block; }
 
-  /* Clean Modal Overlay */
+  /* Modal Overlay */
   #overlay {
     position: absolute; inset: 0; z-index: 20;
-    background: rgba(5, 8, 20, 0.85); backdrop-filter: blur(8px);
+    background: rgba(5, 8, 20, 0.86); backdrop-filter: blur(8px);
     display: flex; align-items: center; justify-content: center;
-    padding: 14px; overflow-y: auto;
+    padding: 10px 14px; overflow-y: auto;
   }
   .modalCard {
-    width: 100%; max-width: 490px; max-height: 100%; overflow-y: auto;
-    background: rgba(15, 23, 42, 0.96); border: 1px solid rgba(56, 189, 248, 0.35);
-    border-radius: 20px; padding: 18px 20px;
-    display: flex; flex-direction: column; gap: 11px;
-    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.55);
+    width: 100%; max-width: 600px; max-height: 100%; overflow-y: auto;
+    background: rgba(13, 21, 40, 0.97); border: 1px solid rgba(56, 189, 248, 0.35);
+    border-radius: 20px; padding: 14px 18px;
+    display: flex; flex-direction: column; gap: 9px;
+    box-shadow: 0 20px 50px rgba(0, 0, 0, 0.6);
   }
-  .modalHead { text-align: center; }
-  .modalHead h1 {
-    font-size: clamp(20px, 2.5vw, 25px); font-weight: 900;
+  .modalHead { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }
+  .modalTitleWrap h1 {
+    font-size: clamp(18px, 2.1vw, 22px); font-weight: 900;
     background: linear-gradient(90deg, #38bdf8, #c084fc, #fde047);
     -webkit-background-clip: text; -webkit-text-fill-color: transparent;
   }
-  .modalHead p { margin-top: 4px; font-size: 12.5px; color: var(--muted); }
+  .modalTitleWrap p { margin-top: 2px; font-size: 11.5px; color: var(--muted); }
+  .starWallet {
+    background: rgba(250, 204, 21, 0.14); border: 1px solid rgba(250, 204, 21, 0.42);
+    color: #fde047; border-radius: 999px; padding: 4px 11px; font-size: 12px; font-weight: 800;
+  }
+
+  /* Primary Mode Tabs */
+  .navTabs {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px;
+    background: rgba(15, 23, 42, 0.85); padding: 4px; border-radius: 12px;
+    border: 1px solid rgba(148, 163, 184, 0.2);
+  }
+  .navTab {
+    background: transparent; color: #94a3b8; border: none; border-radius: 9px;
+    padding: 7px 6px; font-size: 12.5px; font-weight: 800; cursor: pointer;
+    transition: all 0.15s;
+  }
+  .navTab:hover { color: #f8fafc; }
+  .navTab.active {
+    background: linear-gradient(135deg, rgba(14, 165, 233, 0.32), rgba(99, 102, 241, 0.32));
+    color: #fff; box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.5);
+  }
+
+  /* Chapter 1 Star Map */
+  .chapterBox {
+    background: rgba(24, 34, 60, 0.55); border: 1px solid rgba(56, 189, 248, 0.24);
+    border-radius: 14px; padding: 10px 11px; display: flex; flex-direction: column; gap: 8px;
+  }
+  .chapterHeader {
+    display: flex; justify-content: space-between; align-items: center;
+    font-size: 12px; font-weight: 800; color: #bae6fd;
+  }
+  .chapterHeader span.sub { font-weight: 600; color: #94a3b8; font-size: 11px; }
+  .stageGrid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 7px; }
+  .stageCard {
+    position: relative; background: rgba(15, 23, 42, 0.9);
+    border: 1.5px solid rgba(148, 163, 184, 0.25); border-radius: 12px;
+    padding: 8px 7px; cursor: pointer; text-align: center;
+    display: flex; flex-direction: column; align-items: center; gap: 3px;
+    transition: transform 0.12s, border-color 0.15s, box-shadow 0.15s;
+  }
+  .stageCard:hover:not(.locked) { border-color: rgba(56, 189, 248, 0.65); transform: translateY(-1px); }
+  .stageCard.active {
+    background: linear-gradient(180deg, rgba(14, 165, 233, 0.24), rgba(30, 41, 59, 0.92));
+    border-color: #38bdf8; box-shadow: 0 0 14px rgba(56, 189, 248, 0.28);
+  }
+  .stageCard.locked {
+    opacity: 0.55; cursor: not-allowed; border-style: dashed;
+  }
+  .stNum { font-size: 10.5px; font-weight: 800; color: #7dd3fc; }
+  .stName { font-size: 13px; font-weight: 900; color: #f8fafc; }
+  .stTag {
+    font-size: 10px; font-weight: 700; color: #cbd5e1;
+    background: rgba(51, 65, 85, 0.65); padding: 1px 6px; border-radius: 999px;
+  }
+  .stStars { font-size: 13px; letter-spacing: 2px; margin-top: 2px; color: #facc15; }
+  .stStars .dim { color: #475569; }
+
+  /* Endless Best Strip */
   .bestStrip {
     display: flex; justify-content: center; gap: 14px; flex-wrap: wrap;
     font-size: 12px; font-weight: 700; color: #cbd5e1;
@@ -128,71 +247,130 @@
   }
   .bestStrip b { color: var(--gold); }
 
+  /* Fighter Hangar */
+  .hangarGrid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+  .fighterCard {
+    background: rgba(18, 28, 50, 0.88); border: 1.5px solid rgba(148, 163, 184, 0.24);
+    border-radius: 13px; padding: 8px 10px; display: flex; align-items: center; gap: 10px;
+    cursor: pointer; transition: all 0.14s;
+  }
+  .fighterCard:hover:not(.locked) { border-color: rgba(56, 189, 248, 0.6); }
+  .fighterCard.active {
+    border-color: #facc15; background: rgba(30, 41, 59, 0.95);
+    box-shadow: 0 0 14px rgba(250, 204, 21, 0.22);
+  }
+  .fighterCard.locked { opacity: 0.68; cursor: not-allowed; }
+  .fighterPreview {
+    width: 68px; height: 58px; border-radius: 10px; flex-shrink: 0;
+    background: radial-gradient(circle at 50% 50%, rgba(56, 189, 248, 0.16), rgba(4, 7, 20, 0.95));
+    border: 1px solid rgba(148, 163, 184, 0.2);
+  }
+  .fighterMeta { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+  .fighterName { font-size: 13px; font-weight: 900; color: #f8fafc; display: flex; align-items: center; gap: 5px; }
+  .fighterDesc { font-size: 11px; color: #94a3b8; line-height: 1.3; }
+  .fighterBadge {
+    align-self: flex-start; font-size: 10.5px; font-weight: 800;
+    padding: 2px 7px; border-radius: 999px;
+  }
+  .fighterBadge.equipped { background: rgba(250, 204, 21, 0.2); color: #fde047; border: 1px solid rgba(250, 204, 21, 0.5); }
+  .fighterBadge.ready { background: rgba(56, 189, 248, 0.18); color: #7dd3fc; border: 1px solid rgba(56, 189, 248, 0.4); }
+  .fighterBadge.lock { background: rgba(51, 65, 85, 0.7); color: #cbd5e1; }
+
+  /* Result Report View */
   .reportBox {
     display: none;
-    background: rgba(30, 41, 59, 0.72); border: 1px solid rgba(56, 189, 248, 0.32);
-    border-radius: 14px; padding: 12px; text-align: center;
+    background: rgba(22, 32, 58, 0.85); border: 1px solid rgba(56, 189, 248, 0.35);
+    border-radius: 15px; padding: 13px 14px; text-align: center;
   }
-  .reportStars { font-size: 24px; letter-spacing: 4px; margin-bottom: 4px; }
-  .reportStats { font-size: 13px; color: #e0f2fe; line-height: 1.65; }
+  .reportStars { font-size: 28px; letter-spacing: 6px; margin-bottom: 4px; }
+  .reportStars .dim { color: #475569; }
+  .reportStats { font-size: 13px; color: #e0f2fe; line-height: 1.6; }
   .reportStats b { color: var(--gold); }
-  .diagWrap {
-    margin-top: 9px; padding-top: 9px; border-top: 1px solid rgba(148, 163, 184, 0.2);
-    text-align: left; display: flex; flex-direction: column; gap: 7px;
+  .goalCoach {
+    margin-top: 8px; padding: 7px 10px; border-radius: 10px;
+    background: rgba(14, 165, 233, 0.14); border: 1px solid rgba(56, 189, 248, 0.35);
+    font-size: 12px; font-weight: 700; color: #bae6fd; text-align: left; line-height: 1.5;
   }
-  .diagTitle { font-size: 12px; font-weight: 700; color: #fda4af; }
-  .diagChips { display: flex; flex-wrap: wrap; gap: 6px; }
+  .goalCoach.perfect {
+    background: rgba(250, 204, 21, 0.14); border-color: rgba(250, 204, 21, 0.45);
+    color: #fef08a; text-align: center;
+  }
+  .unlockNotice {
+    margin-top: 8px; padding: 7px 10px; border-radius: 10px;
+    background: linear-gradient(90deg, rgba(245, 158, 11, 0.22), rgba(168, 85, 247, 0.22));
+    border: 1px solid rgba(250, 204, 21, 0.55); color: #fde047;
+    font-size: 12px; font-weight: 800; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .unlockNotice button {
+    background: #facc15; color: #0f172a; border: none; border-radius: 7px;
+    padding: 3px 9px; font-size: 11px; font-weight: 900; cursor: pointer; flex-shrink: 0;
+  }
+  .diagWrap {
+    margin-top: 9px; padding-top: 8px; border-top: 1px solid rgba(148, 163, 184, 0.2);
+    text-align: left; display: flex; flex-direction: column; gap: 6px;
+  }
+  .diagTitle { font-size: 11.5px; font-weight: 700; color: #fda4af; }
+  .diagChips { display: flex; flex-wrap: wrap; gap: 5px; }
   .keyBadge {
     background: rgba(244, 63, 94, 0.2); border: 1px solid rgba(251, 113, 133, 0.5);
-    color: #fecdd3; border-radius: 7px; padding: 3px 8px; font-size: 12px; font-weight: 800;
+    color: #fecdd3; border-radius: 7px; padding: 2px 7px; font-size: 11.5px; font-weight: 800;
     font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   }
   .reviewChip {
     background: rgba(15, 23, 42, 0.9); border: 1px solid rgba(56, 189, 248, 0.4);
-    color: #f8fafc; border-radius: 8px; padding: 4px 8px; font-size: 12px; font-weight: 700;
+    color: #f8fafc; border-radius: 8px; padding: 3px 8px; font-size: 11.5px; font-weight: 700;
     cursor: pointer; display: inline-flex; align-items: center; gap: 4px;
   }
   .reviewChip span { color: #94a3b8; font-weight: 500; }
 
-  .optGroup { display: flex; flex-direction: column; gap: 6px; }
+  /* Settings Section */
+  .settingsPanel { display: flex; flex-direction: column; gap: 7px; }
+  .optGroup { display: flex; flex-direction: column; gap: 4px; }
   .optLabel {
-    font-size: 12px; font-weight: 700; color: var(--muted);
+    font-size: 11.5px; font-weight: 700; color: var(--muted);
     display: flex; justify-content: space-between; align-items: center;
   }
-  .pillGrid { display: grid; gap: 6px; }
+  .pillGrid { display: grid; gap: 5px; }
   .pillGrid.cols-5 { grid-template-columns: repeat(5, 1fr); }
   .pillGrid.cols-6 { grid-template-columns: repeat(6, 1fr); }
   .pillGrid.cols-4 { grid-template-columns: repeat(4, 1fr); }
-  .pillGrid.cols-2 { grid-template-columns: repeat(2, 1fr); }
   .pill {
     background: rgba(30, 41, 59, 0.85); color: #cbd5e1;
     border: 1.5px solid rgba(148, 163, 184, 0.22);
-    border-radius: 9px; padding: 7px 4px; font-size: 12px; font-weight: 700;
+    border-radius: 8px; padding: 5px 4px; font-size: 11.5px; font-weight: 700;
     cursor: pointer; text-align: center; transition: all 0.12s;
   }
   .pill:hover { border-color: rgba(56, 189, 248, 0.5); color: #fff; }
   .pill.active {
     background: rgba(14, 165, 233, 0.22); border-color: #38bdf8; color: #fff;
-    box-shadow: 0 0 12px rgba(56, 189, 248, 0.25);
+    box-shadow: 0 0 10px rgba(56, 189, 248, 0.22);
   }
   .pill.locked {
     color: #94a3b8; border-style: dashed;
     border-color: rgba(250, 204, 21, 0.35); background: rgba(30, 41, 59, 0.55);
   }
-  .toggleRow { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
-  .modalActions { display: flex; gap: 8px; margin-top: 2px; }
-  #startBtn {
-    flex: 1; background: linear-gradient(135deg, #0ea5e9, #6366f1); color: #fff;
-    border: none; border-radius: 12px; padding: 11px 16px;
-    font-size: 16px; font-weight: 800; cursor: pointer;
-    box-shadow: 0 8px 22px rgba(14, 165, 233, 0.35);
+  .toggleRow { display: grid; grid-template-columns: 1fr 1fr; gap: 5px; }
+
+  .modalActions { display: flex; gap: 8px; margin-top: 2px; flex-wrap: wrap; }
+  .primaryBtn {
+    flex: 1.4; min-width: 140px;
+    background: linear-gradient(135deg, #0ea5e9, #6366f1); color: #fff;
+    border: none; border-radius: 11px; padding: 10px 15px;
+    font-size: 15px; font-weight: 800; cursor: pointer;
+    box-shadow: 0 8px 20px rgba(14, 165, 233, 0.32);
   }
-  #resumeBtn {
-    display: none; background: rgba(30, 41, 59, 0.95); color: #e2e8f0;
-    border: 1px solid rgba(148, 163, 184, 0.35); border-radius: 12px;
-    padding: 11px 16px; font-size: 14px; font-weight: 700; cursor: pointer;
+  .primaryBtn.goldBtn {
+    background: linear-gradient(135deg, #f59e0b, #ea580c);
+    box-shadow: 0 8px 20px rgba(245, 158, 11, 0.35);
   }
-  .miniHint { font-size: 11px; color: #64748b; text-align: center; }
+  .secondaryBtn {
+    display: none; flex: 1; min-width: 105px;
+    background: rgba(30, 41, 59, 0.95); color: #e2e8f0;
+    border: 1px solid rgba(148, 163, 184, 0.35); border-radius: 11px;
+    padding: 10px 13px; font-size: 13.5px; font-weight: 700; cursor: pointer;
+  }
+  .secondaryBtn:hover { border-color: var(--accent); color: #fff; }
+  .miniHint { font-size: 10.5px; color: #64748b; text-align: center; }
 
   /* Virtual Keyboard & Finger Guide */
   #kbWrap {
@@ -212,14 +390,14 @@
 
   .kbRow { display: flex; gap: clamp(3px, 0.45vw, 6px); justify-content: center; }
   .key {
-    width: clamp(26px, 4.2vw, 56px); height: clamp(26px, 3.8vh, 40px); border-radius: 7px;
+    width: clamp(26px, 4.2vw, 56px); height: clamp(25px, 3.6vh, 39px); border-radius: 7px;
     display: flex; align-items: center; justify-content: center;
     font-weight: 800; font-size: clamp(11px, 1.2vw, 16px); color: #f8fafc;
     border: 1.5px solid rgba(255, 255, 255, 0.14);
     background: #1e293b; transition: transform 0.08s, background 0.08s; position: relative;
   }
   .key.shiftKey { width: clamp(50px, 7vw, 88px); font-size: clamp(10px, 0.95vw, 12px); border-bottom: 3px solid #fbbf24; }
-  .key.spaceKey { width: clamp(130px, 22vw, 280px); height: clamp(24px, 3.2vh, 34px); font-size: 11px; letter-spacing: 2px; border-bottom: 3px solid #94a3b8; }
+  .key.spaceKey { width: clamp(130px, 22vw, 280px); height: clamp(23px, 3.1vh, 33px); font-size: 11px; letter-spacing: 2px; border-bottom: 3px solid #94a3b8; }
   .key.home::after {
     content: ""; position: absolute; bottom: 3px; width: 10px; height: 2px;
     background: rgba(255, 255, 255, 0.8); border-radius: 2px;
@@ -238,6 +416,8 @@
 
   @media (max-width: 720px) {
     .handBox, .weaponTag { display: none; }
+    .stageGrid { grid-template-columns: repeat(2, 1fr); }
+    .hangarGrid { grid-template-columns: 1fr; }
     .pillGrid.cols-6 { grid-template-columns: repeat(3, 1fr); }
     .pillGrid.cols-5 { grid-template-columns: repeat(3, 1fr); }
   }
@@ -251,14 +431,16 @@
     <span>分 <b id="scoreEl">0</b></span>
     <span>🔥 <b id="comboEl">0</b></span>
     <span class="lifePill">❤️ <span id="lifeEl">5</span></span>
-    <span class="waveTag" id="waveEl">W1</span>
+    <span class="waveTag" id="waveEl">第1关</span>
     <span class="weaponTag" id="weaponBadge">Lv.1 火神炮</span>
     <span>准 <b id="accEl">100%</b></span>
     <span><b id="wpmEl">0</b> 字/分</span>
   </div>
   <div class="hudRight">
+    <button class="iconBtn mapBtn" id="mapQuickBtn" title="星际闯关地图">🗺️ 选关</button>
+    <button class="iconBtn" id="hangarQuickBtn" title="战机机库">✈️ 机库</button>
     <button class="iconBtn bankBtn" id="bankBtn">1年级·短语 ▾</button>
-    <button class="iconBtn" id="rankBtn" title="日/周/月排行榜">🏆</button>
+    <button class="iconBtn" id="rankBtn" title="无尽挑战排行榜">🏆</button>
     <button class="iconBtn" id="nukeBtn" title="能量满后按 Enter 或点击释放">⚡ 0%</button>
     <button class="iconBtn" id="kbToggleBtn" title="显示/隐藏虚拟键盘">⌨️</button>
     <button class="iconBtn" id="bgmBtn" title="开关背景音乐">🔊</button>
@@ -268,63 +450,108 @@
 
 <div id="stageWrap">
   <canvas id="canvas"></canvas>
+
+  <div id="campaignHud">
+    <span class="chStageTitle" id="chStageTitle">第1关 · 新兵起航</span>
+    <div class="progTrack" id="progTrack"><div class="progFill" id="progFill"></div></div>
+    <span class="progCount" id="progCount">0 / 10</span>
+    <div class="bossSegs" id="bossSegs"></div>
+    <span class="bossPhasePill" id="bossPhasePill">🎯 击破核心</span>
+    <span class="freezePill" id="freezePill">❄️ 减速 6s</span>
+  </div>
+
+  <div id="bossAlert">
+    <div class="baMain">⚠️ WARNING · 轨道巨兽来袭</div>
+    <div class="baSub">击破核心词条扣减 BOSS 装甲 · 交替拦截来袭导弹！</div>
+  </div>
+
   <div id="stageToast"></div>
   <div id="capsWarn">⚠️ CapsLock 大写锁定已开启</div>
 
   <div id="overlay">
     <div class="modalCard">
       <div class="modalHead">
-        <h1 id="ovTitle">⚡ 雷电太空打字</h1>
-        <p id="ovDesc">跟着发光按键与高亮手指练习盲打 · 英语模式拼完自动播报标准发音</p>
+        <div class="modalTitleWrap">
+          <h1 id="ovTitle">⚡ 雷电太空打字</h1>
+          <p id="ovDesc">跟着发光按键与高亮手指练盲打 · 闯关攒星解锁酷炫战机</p>
+        </div>
+        <div class="starWallet" id="starWalletEl">⭐ 0 / 12 星</div>
       </div>
 
-      <div class="bestStrip">
-        <span>🏆 最高分 <b id="bestScoreEl">0</b></span>
+      <div class="navTabs" id="navTabs">
+        <button class="navTab active" data-tab="campaign" type="button">🚀 星际闯关</button>
+        <button class="navTab" data-tab="endless" type="button">♾️ 无尽挑战</button>
+        <button class="navTab" data-tab="hangar" type="button" id="hangarTabBtn">✈️ 战机机库</button>
+      </div>
+
+      <!-- Result View (Victory / Defeat / Endless Over) -->
+      <div class="reportBox" id="reportBox"></div>
+
+      <!-- Campaign Chapter 1 Map -->
+      <div class="chapterBox" id="campaignPanel">
+        <div class="chapterHeader">
+          <span>🪐 第一章 · 近地轨道（共用进度 · 历史最高星）</span>
+          <span class="sub">三星条件：准确率 ≥ 92% 且漏怪 ≤ 1</span>
+        </div>
+        <div class="stageGrid" id="stageGrid"></div>
+      </div>
+
+      <!-- Endless Stats -->
+      <div class="bestStrip" id="endlessPanel" style="display:none;">
+        <span>🏆 无尽最高分 <b id="bestScoreEl">0</b></span>
         <span>⚡ 极速纪录 <b id="bestWpmEl">0</b> 字/分</span>
         <span>📚 累计击毁 <b id="totalKillsEl">0</b> 词</span>
       </div>
 
-      <div class="reportBox" id="reportBox"></div>
-
-      <div class="optGroup">
-        <div class="optLabel"><span>练习模式</span><span id="modeCountHint"></span></div>
-        <div class="pillGrid cols-5" id="modeGrid">
-          <button class="pill" data-mode="home">基准键</button>
-          <button class="pill" data-mode="alpha">字母</button>
-          <button class="pill" data-mode="words">单词</button>
-          <button class="pill" data-mode="phrases">短语</button>
-          <button class="pill" data-mode="pinyin">拼音</button>
+      <!-- Fighter Hangar -->
+      <div id="hangarPanel" style="display:none;flex-direction:column;gap:8px;">
+        <div class="chapterHeader" style="padding:0 2px;">
+          <span>✈️ 星际战机机库（纯外观涂装，0 / 4 / 8 / 12 星解锁）</span>
+          <span class="sub" id="hangarStarHint">已集齐 0 / 12 ⭐</span>
         </div>
+        <div class="hangarGrid" id="hangarGrid"></div>
       </div>
 
-      <div class="optGroup" id="gradeGroup">
-        <div class="optLabel"><span>英语词库年级（1~6年级畅玩）</span></div>
-        <div class="pillGrid cols-6" id="gradeGrid"></div>
-      </div>
-
-      <div class="optGroup">
-        <div class="optLabel"><span>难度速度</span></div>
-        <div class="pillGrid cols-4" id="speedGrid">
-          <button class="pill" data-speed="slow">🐢 慢速</button>
-          <button class="pill" data-speed="mid">🚀 中速</button>
-          <button class="pill" data-speed="fast">⚡ 快速</button>
-          <button class="pill" data-speed="hell">🔥 地狱</button>
+      <!-- Word Bank & Difficulty Settings -->
+      <div class="settingsPanel" id="settingsPanel">
+        <div class="optGroup">
+          <div class="optLabel"><span>练习内容（闯关与无尽通用）</span><span id="modeCountHint"></span></div>
+          <div class="pillGrid cols-5" id="modeGrid">
+            <button class="pill" data-mode="home" type="button">基准键</button>
+            <button class="pill" data-mode="alpha" type="button">字母</button>
+            <button class="pill" data-mode="words" type="button">单词</button>
+            <button class="pill" data-mode="phrases" type="button">短语</button>
+            <button class="pill" data-mode="pinyin" type="button">拼音</button>
+          </div>
         </div>
-      </div>
 
-      <div class="optGroup">
-        <div class="optLabel"><span>辅助体验</span></div>
-        <div class="toggleRow">
-          <button class="pill" id="caseTogglePill" type="button">大小写：不区分</button>
-          <button class="pill" id="speakTogglePill" type="button">拼完读英语：开</button>
+        <div class="optGroup" id="gradeGroup">
+          <div class="optLabel"><span>英语词库年级（1~6年级畅玩）</span></div>
+          <div class="pillGrid cols-6" id="gradeGrid"></div>
+        </div>
+
+        <div class="optGroup">
+          <div class="optLabel"><span>基础速度 & 辅助设置</span></div>
+          <div class="pillGrid cols-4" id="speedGrid">
+            <button class="pill" data-speed="slow" type="button">🐢 慢速</button>
+            <button class="pill" data-speed="mid" type="button">🚀 中速</button>
+            <button class="pill" data-speed="fast" type="button">⚡ 快速</button>
+            <button class="pill" data-speed="hell" type="button">🔥 地狱</button>
+          </div>
+          <div class="toggleRow" style="margin-top:3px;">
+            <button class="pill" id="caseTogglePill" type="button">大小写：不区分</button>
+            <button class="pill" id="speakTogglePill" type="button">拼完读英语：开</button>
+          </div>
         </div>
       </div>
 
       <div class="modalActions">
-        <button id="resumeBtn">继续战斗</button>
-        <button id="startBtn">🚀 战机起飞</button>
+        <button class="secondaryBtn" id="resumeBtn" type="button">继续战斗</button>
+        <button class="secondaryBtn" id="backMapBtn" type="button">🗺️ 返回星图</button>
+        <button class="secondaryBtn" id="retryBtn" type="button">🔄 再挑战</button>
+        <button class="primaryBtn" id="startBtn" type="button">🚀 开始第 1 关</button>
       </div>
-      <div class="miniHint">快捷键：Enter 核爆 · Tab 切换目标 · Esc 暂停 · 升级波次自动回血</div>
+      <div class="miniHint" id="footerHint">快捷键：Enter 核爆（BOSS战可清导弹） · Tab 切换目标 · Esc 暂停 · 补给箱漏掉不影响三星</div>
     </div>
   </div>
 </div>
@@ -378,7 +605,62 @@
     });
   }
 
-  // ===== Settings & Persistent Stats =====
+  // ===== Chapter 1 Stages & Hangar Definitions =====
+  const CHAPTER_STAGES = [
+    {
+      id: 1, name: '新兵起航', badge: '🛸 巡逻 + 补给',
+      singleCount: 36, charBudget: 88, minShips: 8, maxShips: 22,
+      shieldRatio: 0, fastRatio: 0, hasBoss: false,
+      spdMul: 0.86, intMul: 1.08, maxSingle: 4, maxMulti: 3,
+      nebulaA: 'rgba(56, 189, 248, 0.13)', nebulaB: 'rgba(99, 102, 241, 0.12)'
+    },
+    {
+      id: 2, name: '护盾突围', badge: '🛡️ 双段护盾机',
+      singleCount: 34, charBudget: 102, minShips: 8, maxShips: 22,
+      shieldRatio: 0.32, fastRatio: 0, hasBoss: false,
+      spdMul: 0.94, intMul: 1.0, maxSingle: 4, maxMulti: 3,
+      nebulaA: 'rgba(34, 211, 238, 0.14)', nebulaB: 'rgba(168, 85, 247, 0.13)'
+    },
+    {
+      id: 3, name: '极速星带', badge: '⚡ 极速突击机',
+      singleCount: 38, charBudget: 112, minShips: 9, maxShips: 24,
+      shieldRatio: 0.24, fastRatio: 0.3, hasBoss: false,
+      spdMul: 1.02, intMul: 0.93, maxSingle: 5, maxMulti: 4,
+      nebulaA: 'rgba(251, 146, 60, 0.12)', nebulaB: 'rgba(139, 92, 246, 0.14)'
+    },
+    {
+      id: 4, name: '轨道首领', badge: '👾 多血条 BOSS',
+      singleCount: 20, charBudget: 56, minShips: 5, maxShips: 14,
+      shieldRatio: 0.25, fastRatio: 0.25, hasBoss: true, bossHp: 4,
+      spdMul: 0.98, intMul: 0.96, maxSingle: 4, maxMulti: 3,
+      nebulaA: 'rgba(244, 63, 94, 0.14)', nebulaB: 'rgba(168, 85, 247, 0.15)'
+    }
+  ];
+
+  const FIGHTERS = [
+    {
+      id: 'sky', name: '苍穹一号', reqStars: 0,
+      desc: '星际联邦标准战机，经典银白赤翼涂装',
+      hull: '#e2e8f0', wing: '#ef4444', trim: '#38bdf8', flame: '#38bdf8', core: '#fef08a'
+    },
+    {
+      id: 'frost', name: '极光冰翼', reqStars: 4,
+      desc: '前掠式冰晶双翼，喷射极光寒冰尾焰',
+      hull: '#cffafe', wing: '#06b6d4', trim: '#38bdf8', flame: '#22d3ee', core: '#ffffff'
+    },
+    {
+      id: 'thunder', name: '绯红雷霆', reqStars: 8,
+      desc: '暗曜重装突击机甲，双叉绯红等离子尾焰',
+      hull: '#334155', wing: '#f43f5e', trim: '#c084fc', flame: '#e879f9', core: '#fde047'
+    },
+    {
+      id: 'gold', name: '黄金圣翼', reqStars: 12,
+      desc: '首章满星荣耀座驾，皇家流金四翼光羽',
+      hull: '#fef9c3', wing: '#f59e0b', trim: '#fde047', flame: '#facc15', core: '#ffffff'
+    }
+  ];
+
+  // ===== Settings & Persistent Progress =====
   const saved = (() => {
     try { return JSON.parse(localStorage.getItem('lp_typing_v2') || '{}'); } catch (_) { return {}; }
   })();
@@ -386,7 +668,31 @@
     try { return JSON.parse(localStorage.getItem('lp_typing_stats_v1') || '{"bestScore":0,"bestWpm":0,"totalKills":0}'); }
     catch (_) { return { bestScore: 0, bestWpm: 0, totalKills: 0 }; }
   })();
+  const campaignStore = (() => {
+    try {
+      const raw = JSON.parse(localStorage.getItem('lp_typing_campaign_v1') || '{}');
+      return {
+        unlockedStage: Math.min(4, Math.max(1, Number(raw.unlockedStage) || 1)),
+        stars: Object.assign({ 1: 0, 2: 0, 3: 0, 4: 0 }, raw.stars || {})
+      };
+    } catch (_) {
+      return { unlockedStage: 1, stars: { 1: 0, 2: 0, 3: 0, 4: 0 } };
+    }
+  })();
 
+  function getTotalStars() {
+    return CHAPTER_STAGES.reduce((sum, st) => sum + (Number(campaignStore.stars[st.id]) || 0), 0);
+  }
+  function saveCampaign() {
+    try { localStorage.setItem('lp_typing_campaign_v1', JSON.stringify(campaignStore)); } catch (_) {}
+  }
+
+  let gameType = saved.gameType === 'endless' ? 'endless' : 'campaign';
+  let activeMenuTab = gameType; // 'campaign' | 'endless' | 'hangar'
+  let inResultView = false;
+  let selectedStage = Math.min(campaignStore.unlockedStage, Math.max(1, Number(saved.selectedStage) || campaignStore.unlockedStage));
+  let selectedFighter = FIGHTERS.some(f => f.id === saved.selectedFighter && getTotalStars() >= f.reqStars)
+    ? saved.selectedFighter : 'sky';
   let selectedMode = saved.mode || 'phrases';
   let selectedGrade = saved.grade && UNLOCK.isGradeUnlocked(saved.grade) ? saved.grade : 'g1';
   let selectedSpeed = saved.speed || 'mid';
@@ -398,6 +704,7 @@
   function saveSettings() {
     try {
       localStorage.setItem('lp_typing_v2', JSON.stringify({
+        gameType, selectedStage, selectedFighter,
         mode: selectedMode, grade: selectedGrade, speed: selectedSpeed,
         caseSensitive, speakOnClear, bgmEnabled, kbVisible
       }));
@@ -407,10 +714,12 @@
     try { localStorage.setItem('lp_typing_stats_v1', JSON.stringify(statsStore)); } catch (_) {}
   }
 
-  // ===== Banks & Shuffle Bag =====
+  // ===== Banks & Mode-Aware Content Generators =====
+  const HOME_LOWER = 'asdfjklgh';
+  const ALPHA_LOWER = 'abcdefghijklmnopqrstuvwxyz';
   const STATIC_BANKS = {
-    home: 'asdfjklghASDFJKLGH'.split('').map(c => ({ text: c, hint: '' })),
-    alpha: 'abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ'.split('').map(c => ({ text: c, hint: '' })),
+    home: (HOME_LOWER + HOME_LOWER.toUpperCase()).split('').map(c => ({ text: c, hint: '' })),
+    alpha: (ALPHA_LOWER + ALPHA_LOWER.toUpperCase()).split('').map(c => ({ text: c, hint: '' })),
     pinyin: [
       { text: 'ni hao', hint: '你好' }, { text: 'xie xie', hint: '谢谢' }, { text: 'tai yang', hint: '太阳' },
       { text: 'yue liang', hint: '月亮' }, { text: 'xing xing', hint: '星星' }, { text: 'xiao mao', hint: '小猫' },
@@ -420,30 +729,103 @@
       { text: 'lei dian', hint: '雷电' }, { text: 'zhan ji', hint: '战机' }, { text: 'sai che', hint: '赛车' }
     ]
   };
-  const BOSS_PHRASES = [
+  const PINYIN_SYLLABLES = [
+    { text: 'ni', hint: '你' }, { text: 'hao', hint: '好' }, { text: 'xing', hint: '星' },
+    { text: 'mao', hint: '猫' }, { text: 'fei', hint: '飞' }, { text: 'lei', hint: '雷' },
+    { text: 'dian', hint: '电' }, { text: 'jia', hint: '加' }, { text: 'you', hint: '油' },
+    { text: 'kuai', hint: '快' }, { text: 'yue', hint: '月' }, { text: 'che', hint: '车' }
+  ];
+  const ENDLESS_BOSS_PHRASES = [
     { text: 'Thunder Strike', hint: '⚡ BOSS 雷霆突击' },
     { text: 'Galaxy Defender', hint: '⚡ BOSS 银河卫士' },
     { text: 'Super Laser Wave', hint: '⚡ BOSS 超级激光波' },
     { text: 'Ultimate Victory', hint: '⚡ BOSS 终极胜利' }
   ];
 
+  function isSingleCharMode() {
+    return selectedMode === 'home' || selectedMode === 'alpha';
+  }
+
   function getActiveBank() {
     if (selectedMode === 'words') return VOCAB.getList(selectedGrade, 'words');
     if (selectedMode === 'phrases') return VOCAB.getList(selectedGrade, 'phrases');
-    return STATIC_BANKS[selectedMode] || STATIC_BANKS.home;
+    if (selectedMode === 'home') {
+      const pool = caseSensitive ? (HOME_LOWER + HOME_LOWER.toUpperCase()) : HOME_LOWER.toUpperCase();
+      return pool.split('').map(c => ({ text: c, hint: '' }));
+    }
+    if (selectedMode === 'alpha') {
+      const pool = caseSensitive ? (ALPHA_LOWER + ALPHA_LOWER.toUpperCase()) : ALPHA_LOWER.toUpperCase();
+      return pool.split('').map(c => ({ text: c, hint: '' }));
+    }
+    return STATIC_BANKS.pinyin;
   }
 
   let wordBag = [];
-  function drawNextWord() {
+  function drawNextWord(avoidSet = null, preferShort = false) {
     const bank = getActiveBank();
-    const onScreen = new Set(enemies.map(e => e.text.toLowerCase()));
+    const blocked = avoidSet || new Set(enemies.map(e => e.text.toLowerCase()));
     if (wordBag.length === 0) wordBag = [...bank].sort(() => Math.random() - 0.5);
-    const idx = wordBag.findIndex(w => !onScreen.has(w.text.toLowerCase()));
-    if (idx !== -1) return wordBag.splice(idx, 1)[0];
-    return wordBag.pop() || bank[0];
+    if (preferShort && !isSingleCharMode()) {
+      const sortedShort = [...bank].sort((a, b) => a.text.length - b.text.length);
+      const pool = sortedShort.slice(0, Math.max(6, Math.ceil(sortedShort.length * 0.45)));
+      const pick = pool.filter(w => !blocked.has(w.text.toLowerCase()));
+      const chosen = (pick.length ? pick : pool)[Math.floor(Math.random() * (pick.length ? pick.length : pool.length))];
+      return { text: chosen.text, hint: chosen.hint || '' };
+    }
+    const idx = wordBag.findIndex(w => !blocked.has(w.text.toLowerCase()));
+    if (idx !== -1) {
+      const w = wordBag.splice(idx, 1)[0];
+      return { text: w.text, hint: w.hint || '' };
+    }
+    const fallback = wordBag.pop() || bank[0];
+    return { text: fallback.text, hint: fallback.hint || '' };
   }
 
-  // ===== Reliable Audio & Clean English TTS =====
+  // Generate Boss Core sequence strictly from active mode/bank
+  function drawBossCoreItem(usedTexts) {
+    if (isSingleCharMode()) {
+      const src = selectedMode === 'home' ? HOME_LOWER : ALPHA_LOWER;
+      let seq = '';
+      for (let i = 0; i < 5; i++) {
+        let ch = src[Math.floor(Math.random() * src.length)];
+        if (seq.endsWith(ch)) ch = src[(src.indexOf(ch) + 3) % src.length];
+        if (caseSensitive && i % 2 === 0) ch = ch.toUpperCase();
+        else if (!caseSensitive) ch = ch.toUpperCase();
+        seq += ch;
+      }
+      return { text: seq, hint: selectedMode === 'home' ? '🎯 核心装甲 · 基准键连击' : '🎯 核心装甲 · 字母连击' };
+    }
+    const bank = getActiveBank();
+    const sorted = [...bank].sort((a, b) => b.text.length - a.text.length);
+    const topHalf = sorted.slice(0, Math.max(5, Math.ceil(sorted.length * 0.55)));
+    const avail = topHalf.filter(w => !usedTexts.has(w.text.toLowerCase()));
+    const pick = (avail.length ? avail : topHalf)[Math.floor(Math.random() * (avail.length ? avail.length : topHalf.length))];
+    usedTexts.add(pick.text.toLowerCase());
+    return { text: pick.text, hint: `🎯 核心 · ${pick.hint || '重创装甲'}` };
+  }
+
+  // Generate Boss Missile strictly matching active mode/grade
+  function drawBossMissileItem(usedFirstChars) {
+    if (isSingleCharMode()) {
+      const base = selectedMode === 'home' ? HOME_LOWER : ALPHA_LOWER;
+      const pool = (caseSensitive ? (base + base.toUpperCase()) : base.toUpperCase()).split('');
+      const avail = pool.filter(c => !usedFirstChars.has(caseSensitive ? c : c.toUpperCase()));
+      const ch = (avail.length ? avail : pool)[Math.floor(Math.random() * (avail.length ? avail.length : pool.length))];
+      return { text: ch, hint: '' };
+    }
+    let pool;
+    if (selectedMode === 'pinyin') {
+      pool = PINYIN_SYLLABLES;
+    } else {
+      const gradeWords = VOCAB.getList(selectedGrade, 'words') || getActiveBank();
+      pool = [...gradeWords].sort((a, b) => a.text.length - b.text.length).slice(0, 18);
+    }
+    const avail = pool.filter(w => !usedFirstChars.has(w.text[0].toUpperCase()));
+    const pick = (avail.length ? avail : pool)[Math.floor(Math.random() * (avail.length ? avail.length : pool.length))];
+    return { text: pick.text, hint: pick.hint || '' };
+  }
+
+  // ===== Audio & Clean English TTS =====
   let ac = null, masterOut = null, bgmTimer = null, bgmStep = 0;
   function ensureAudio() {
     if (!ac) {
@@ -484,8 +866,13 @@
       else if (lv === 2) tone(1280, 0.08, 'triangle', 0.09, 480);
       else tone(920, 0.065, 'square', 0.07, 360);
     },
+    shieldBreak: () => { tone(980, 0.1, 'triangle', 0.1, 420); tone(1420, 0.11, 'sine', 0.08, 660, 0.04); },
+    freeze: () => [880, 1175, 1568].forEach((f, i) => tone(f, 0.11, 'sine', 0.08, null, i * 0.05)),
     boom: () => tone(180, 0.16, 'sawtooth', 0.1, 45),
-    bossBoom: () => [220, 160, 110, 75].forEach((f, i) => tone(f, 0.18, 'sawtooth', 0.11, 35, i * 0.09)),
+    bossHit: () => { tone(150, 0.24, 'sawtooth', 0.13, 48); tone(520, 0.16, 'square', 0.08, 220, 0.05); },
+    bossBoom: () => [240, 180, 130, 90, 65].forEach((f, i) => tone(f, 0.22, 'sawtooth', 0.12, 32, i * 0.09)),
+    warning: () => [0, 0.28, 0.56].forEach(d => tone(440, 0.18, 'sawtooth', 0.09, 310, d)),
+    victory: () => [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, 0.16, 'triangle', 0.1, null, i * 0.08)),
     nuke: () => { tone(90, 0.55, 'sawtooth', 0.14, 30); tone(820, 0.35, 'sine', 0.09, 220); },
     powerup: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, 0.08, 'triangle', 0.08, null, i * 0.045)),
     heal: () => [440, 554, 659].forEach((f, i) => tone(f, 0.08, 'sine', 0.09, null, i * 0.055)),
@@ -598,16 +985,38 @@
   const weaponBadge = document.getElementById('weaponBadge');
   const accEl = document.getElementById('accEl');
   const wpmEl = document.getElementById('wpmEl');
+  const mapQuickBtn = document.getElementById('mapQuickBtn');
+  const hangarQuickBtn = document.getElementById('hangarQuickBtn');
   const bankBtn = document.getElementById('bankBtn');
   const nukeBtn = document.getElementById('nukeBtn');
   const kbToggleBtn = document.getElementById('kbToggleBtn');
   const bgmBtn = document.getElementById('bgmBtn');
   const pauseBtn = document.getElementById('pauseBtn');
+  const campaignHud = document.getElementById('campaignHud');
+  const chStageTitle = document.getElementById('chStageTitle');
+  const progTrack = document.getElementById('progTrack');
+  const progFill = document.getElementById('progFill');
+  const progCount = document.getElementById('progCount');
+  const bossSegs = document.getElementById('bossSegs');
+  const bossPhasePill = document.getElementById('bossPhasePill');
+  const freezePill = document.getElementById('freezePill');
+  const bossAlert = document.getElementById('bossAlert');
   const stageToast = document.getElementById('stageToast');
   const capsWarn = document.getElementById('capsWarn');
+
   const overlay = document.getElementById('overlay');
   const ovTitle = document.getElementById('ovTitle');
   const ovDesc = document.getElementById('ovDesc');
+  const starWalletEl = document.getElementById('starWalletEl');
+  const navTabs = document.getElementById('navTabs');
+  const hangarTabBtn = document.getElementById('hangarTabBtn');
+  const campaignPanel = document.getElementById('campaignPanel');
+  const stageGrid = document.getElementById('stageGrid');
+  const endlessPanel = document.getElementById('endlessPanel');
+  const hangarPanel = document.getElementById('hangarPanel');
+  const hangarStarHint = document.getElementById('hangarStarHint');
+  const hangarGrid = document.getElementById('hangarGrid');
+  const settingsPanel = document.getElementById('settingsPanel');
   const bestScoreEl = document.getElementById('bestScoreEl');
   const bestWpmEl = document.getElementById('bestWpmEl');
   const totalKillsEl = document.getElementById('totalKillsEl');
@@ -621,6 +1030,8 @@
   const modeCountHint = document.getElementById('modeCountHint');
   const startBtn = document.getElementById('startBtn');
   const resumeBtn = document.getElementById('resumeBtn');
+  const backMapBtn = document.getElementById('backMapBtn');
+  const retryBtn = document.getElementById('retryBtn');
 
   let toastTimer = null;
   function showToast(msg, ms = 1800) {
@@ -629,12 +1040,194 @@
     toastTimer = setTimeout(() => stageToast.classList.remove('show'), ms);
   }
 
-  const MODE_LABELS = { home: '基准键位', alpha: '字母', words: '单词', phrases: '短语', pinyin: '拼音' };
+  const MODE_LABELS = { home: '基准键', alpha: '字母', words: '单词', phrases: '短语', pinyin: '拼音' };
+
+  function formatStarsHtml(count, max = 3) {
+    let s = '';
+    for (let i = 1; i <= max; i++) {
+      s += i <= count ? '⭐' : '<span class="dim">☆</span>';
+    }
+    return s;
+  }
+
+  // Draw fighter model on any 2D canvas context (shared between battlefield & hangar previews)
+  function renderFighterModel(g, x, y, tilt, fighterId, lv, t) {
+    const f = FIGHTERS.find(it => it.id === fighterId) || FIGHTERS[0];
+    g.save(); g.translate(x, y); g.rotate(tilt);
+    const fl = 12 + Math.sin(t * 36) * 4;
+    const flameColor = lv === 3 ? '#e879f9' : f.flame;
+
+    // Thrusters
+    [-8, 8].forEach(ox => {
+      g.fillStyle = flameColor;
+      g.beginPath(); g.moveTo(ox - 3.6, 14); g.lineTo(ox + 3.6, 14); g.lineTo(ox, 14 + fl); g.fill();
+      g.fillStyle = f.core;
+      g.beginPath(); g.moveTo(ox - 1.8, 14); g.lineTo(ox + 1.8, 14); g.lineTo(ox, 14 + fl * 0.55); g.fill();
+    });
+
+    if (f.id === 'frost') {
+      // Forward-swept crystal wings
+      g.fillStyle = f.wing;
+      g.beginPath();
+      g.moveTo(0, -14); g.lineTo(29, -4); g.lineTo(22, 13); g.lineTo(8, 8);
+      g.lineTo(-8, 8); g.lineTo(-22, 13); g.lineTo(-29, -4); g.closePath(); g.fill();
+      g.fillStyle = f.hull;
+      g.beginPath();
+      g.moveTo(0, -26); g.lineTo(11, 6); g.lineTo(0, 15); g.lineTo(-11, 6); g.closePath(); g.fill();
+    } else if (f.id === 'thunder') {
+      // Heavy twin-fork crimson mech
+      g.fillStyle = f.wing;
+      g.beginPath();
+      g.moveTo(-8, -10); g.lineTo(-28, 6); g.lineTo(-24, 16); g.lineTo(-15, 10); g.lineTo(-9, 15); g.closePath(); g.fill();
+      g.beginPath();
+      g.moveTo(8, -10); g.lineTo(28, 6); g.lineTo(24, 16); g.lineTo(15, 10); g.lineTo(9, 15); g.closePath(); g.fill();
+      g.fillStyle = f.hull;
+      g.beginPath();
+      g.moveTo(-5, -26); g.lineTo(0, -21); g.lineTo(5, -26); g.lineTo(12, 11); g.lineTo(0, 16); g.lineTo(-12, 11); g.closePath(); g.fill();
+    } else if (f.id === 'gold') {
+      // Royal four-feather golden wings
+      g.fillStyle = 'rgba(250, 204, 21, 0.35)';
+      g.beginPath();
+      g.moveTo(0, -16); g.lineTo(32, 0); g.lineTo(25, 16); g.lineTo(0, 8); g.lineTo(-25, 16); g.lineTo(-32, 0); g.closePath(); g.fill();
+      g.fillStyle = f.wing;
+      g.beginPath();
+      g.moveTo(0, -12); g.lineTo(27, 8); g.lineTo(19, 15); g.lineTo(6, 9);
+      g.lineTo(-6, 9); g.lineTo(-19, 15); g.lineTo(-27, 8); g.closePath(); g.fill();
+      g.fillStyle = f.hull;
+      g.beginPath();
+      g.moveTo(0, -27); g.lineTo(12, 9); g.lineTo(0, 16); g.lineTo(-12, 9); g.closePath(); g.fill();
+    } else {
+      // Classic Sky Fighter
+      g.fillStyle = f.hull;
+      g.beginPath();
+      g.moveTo(0, -25); g.lineTo(27, 10); g.lineTo(21, 16); g.lineTo(7, 10);
+      g.lineTo(-7, 10); g.lineTo(-21, 16); g.lineTo(-27, 10); g.closePath(); g.fill();
+      g.fillStyle = f.wing;
+      g.beginPath(); g.moveTo(-9, -6); g.lineTo(-23, 10); g.lineTo(-16, 13); g.lineTo(-6, 2); g.closePath(); g.fill();
+      g.beginPath(); g.moveTo(9, -6); g.lineTo(23, 10); g.lineTo(16, 13); g.lineTo(6, 2); g.closePath(); g.fill();
+    }
+
+    // Cockpit
+    g.fillStyle = f.trim; g.beginPath(); g.ellipse(0, -4, 4.5, 9.5, 0, 0, Math.PI * 2); g.fill();
+    g.fillStyle = '#fff'; g.beginPath(); g.ellipse(0, -7, 1.8, 4.2, 0, 0, Math.PI * 2); g.fill();
+    g.restore();
+  }
+
+  function renderStageMapUI() {
+    stageGrid.innerHTML = '';
+    CHAPTER_STAGES.forEach(st => {
+      const unlocked = st.id <= campaignStore.unlockedStage;
+      const earned = Number(campaignStore.stars[st.id]) || 0;
+      const card = document.createElement('div');
+      card.className = 'stageCard' + (st.id === selectedStage ? ' active' : '') + (!unlocked ? ' locked' : '');
+      card.innerHTML = `
+        <div class="stNum">STAGE ${st.id}</div>
+        <div class="stName">${unlocked ? st.name : '🔒 ' + st.name}</div>
+        <div class="stTag">${st.badge}</div>
+        <div class="stStars">${unlocked ? formatStarsHtml(earned, 3) : '<span class="dim">未解锁</span>'}</div>
+      `;
+      card.addEventListener('click', () => {
+        if (!unlocked) {
+          showToast(`🔒 请先通关第 ${st.id - 1} 关解锁！`);
+          return;
+        }
+        selectedStage = st.id;
+        gameType = 'campaign';
+        saveSettings();
+        renderSettingsUI();
+      });
+      stageGrid.appendChild(card);
+    });
+  }
+
+  function renderHangarUI() {
+    const totalStars = getTotalStars();
+    hangarStarHint.textContent = `已集齐 ${totalStars} / 12 ⭐`;
+    hangarGrid.innerHTML = '';
+    FIGHTERS.forEach(f => {
+      const unlocked = totalStars >= f.reqStars;
+      const isEquipped = selectedFighter === f.id;
+      const card = document.createElement('div');
+      card.className = 'fighterCard' + (isEquipped ? ' active' : '') + (!unlocked ? ' locked' : '');
+
+      const cvs = document.createElement('canvas');
+      cvs.className = 'fighterPreview';
+      cvs.width = 68; cvs.height = 58;
+      const pctx = cvs.getContext('2d');
+      renderFighterModel(pctx, 34, 30, 0, f.id, 1, 0.4);
+
+      const badgeText = isEquipped
+        ? '✓ 当前出战'
+        : (unlocked ? '点击换装' : `🔒 需 ${f.reqStars} ⭐（差 ${f.reqStars - totalStars} ⭐）`);
+      const badgeCls = isEquipped ? 'equipped' : (unlocked ? 'ready' : 'lock');
+
+      const meta = document.createElement('div');
+      meta.className = 'fighterMeta';
+      meta.innerHTML = `
+        <div class="fighterName">${f.name} <span style="font-size:10.5px;color:#facc15;font-weight:700;">${f.reqStars === 0 ? '初始' : f.reqStars + '⭐'}</span></div>
+        <div class="fighterDesc">${f.desc}</div>
+        <span class="fighterBadge ${badgeCls}">${badgeText}</span>
+      `;
+      card.appendChild(cvs);
+      card.appendChild(meta);
+      card.addEventListener('click', () => {
+        if (!unlocked) {
+          showToast(`⭐ 再拿 ${f.reqStars - totalStars} 颗星即可解锁【${f.name}】！`);
+          return;
+        }
+        selectedFighter = f.id;
+        SFX.powerup();
+        saveSettings();
+        renderSettingsUI();
+      });
+      hangarGrid.appendChild(card);
+    });
+  }
 
   function renderSettingsUI() {
+    const totalStars = getTotalStars();
+    starWalletEl.textContent = `⭐ ${totalStars} / 12 星`;
+    hangarTabBtn.textContent = `✈️ 机库 (${totalStars}⭐)`;
+
     bestScoreEl.textContent = statsStore.bestScore || 0;
     bestWpmEl.textContent = statsStore.bestWpm || 0;
     totalKillsEl.textContent = statsStore.totalKills || 0;
+
+    navTabs.style.display = inResultView ? 'none' : 'grid';
+    navTabs.querySelectorAll('.navTab').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.tab === activeMenuTab);
+    });
+
+    if (inResultView) {
+      campaignPanel.style.display = 'none';
+      endlessPanel.style.display = 'none';
+      hangarPanel.style.display = 'none';
+      settingsPanel.style.display = 'none';
+    } else {
+      reportBox.style.display = 'none';
+      campaignPanel.style.display = activeMenuTab === 'campaign' ? 'flex' : 'none';
+      endlessPanel.style.display = activeMenuTab === 'endless' ? 'flex' : 'none';
+      hangarPanel.style.display = activeMenuTab === 'hangar' ? 'flex' : 'none';
+      settingsPanel.style.display = activeMenuTab === 'hangar' ? 'none' : 'flex';
+      renderStageMapUI();
+      renderHangarUI();
+
+      backMapBtn.style.display = 'none';
+      retryBtn.style.display = 'none';
+      resumeBtn.style.display = (running && paused) ? 'inline-block' : 'none';
+      startBtn.className = 'primaryBtn';
+      if (activeMenuTab === 'hangar') {
+        const stObj = CHAPTER_STAGES.find(s => s.id === selectedStage) || CHAPTER_STAGES[0];
+        startBtn.textContent = gameType === 'campaign'
+          ? (running && paused ? `重新挑战第 ${stObj.id} 关` : `🚀 驾驶战机 · 闯第 ${stObj.id} 关`)
+          : (running && paused ? '重新开始无尽' : '🚀 驾驶战机 · 无尽起飞');
+      } else if (gameType === 'campaign') {
+        const stObj = CHAPTER_STAGES.find(s => s.id === selectedStage) || CHAPTER_STAGES[0];
+        startBtn.textContent = (running && paused) ? `重新开始第 ${stObj.id} 关` : `🚀 开始第 ${stObj.id} 关 · ${stObj.name}`;
+      } else {
+        startBtn.textContent = (running && paused) ? '重新开始无尽' : '🚀 无尽模式起飞';
+      }
+    }
 
     modeGrid.querySelectorAll('.pill').forEach(b => b.classList.toggle('active', b.dataset.mode === selectedMode));
     const showGrade = selectedMode === 'words' || selectedMode === 'phrases';
@@ -643,6 +1236,7 @@
     VOCAB.grades.forEach(g => {
       const unlocked = UNLOCK.isGradeUnlocked(g.id);
       const b = document.createElement('button');
+      b.type = 'button';
       b.className = 'pill' + (g.id === selectedGrade ? ' active' : '') + (!unlocked ? ' locked' : '');
       b.textContent = unlocked ? g.short : `🔒 ${g.short}`;
       b.onclick = () => {
@@ -666,10 +1260,22 @@
     kbToggleBtn.style.opacity = kbVisible ? '1' : '0.55';
 
     const list = getActiveBank();
-    modeCountHint.textContent = `共 ${list.length} 项`;
+    modeCountHint.textContent = `当前词库 ${list.length} 项`;
     const gObj = VOCAB.grades.find(g => g.id === selectedGrade) || VOCAB.grades[0];
     bankBtn.textContent = showGrade ? `${gObj.short}·${MODE_LABELS[selectedMode]} ▾` : `${MODE_LABELS[selectedMode]} ▾`;
   }
+
+  navTabs.addEventListener('click', (e) => {
+    const tab = e.target.closest('.navTab');
+    if (!tab) return;
+    inResultView = false;
+    activeMenuTab = tab.dataset.tab;
+    if (activeMenuTab === 'campaign' || activeMenuTab === 'endless') {
+      gameType = activeMenuTab;
+      saveSettings();
+    }
+    renderSettingsUI();
+  });
 
   modeGrid.addEventListener('click', (e) => {
     const b = e.target.closest('.pill'); if (!b) return;
@@ -694,27 +1300,40 @@
   });
   window.addEventListener('lp-vip-changed', renderSettingsUI);
   window.addEventListener('storage', renderSettingsUI);
-  renderSettingsUI();
 
   // ===== Game State =====
   let W = 960, H = 400, dpr = 1, bgCanvas = null;
-  let running = false, paused = false;
+  let running = false, paused = false, stageFinishing = false;
   let enemies = [], beams = [], shockwaves = [], sparks = [], popups = [], starLayers = [];
   let activeEnemy = null, missedWords = [], weakKeys = {};
   let score = 0, combo = 0, maxCombo = 0, lives = 5, kills = 0, wave = 1;
   let ultCharge = 0, totalKeys = 0, correctKeys = 0, activeMs = 0;
   let spawnAccum = 0, shake = 0, shipX = 480, shipTilt = 0, flashAlpha = 0, animTime = 0, weaponLv = 1;
 
+  // Campaign-specific runtime state
+  let currentStageCfg = CHAPTER_STAGES[0];
+  let campaignQueue = [];     // Pre-built main offensive queue
+  let stageTotal = 0;         // Fixed denominator for progress bar
+  let stageSpawned = 0;       // How many main ships spawned so far
+  let stageResolved = 0;      // How many main ships destroyed or leaked
+  let missedCount = 0;        // Main ships + Boss missiles leaked (excludes supplies!)
+  let supplyMilestones = [];  // Progress thresholds to drop optional supply drones
+  let freezeTimer = 0;        // Seconds remaining of ❄️ freeze slow-down
+  let avgWordLen = 1;
+  let bossState = null;       // Stage 4 multi-HP alternating Boss controller
+
   function buildBgCache() {
     bgCanvas = document.createElement('canvas');
     bgCanvas.width = Math.max(1, Math.round(W)); bgCanvas.height = Math.max(1, Math.round(H));
     const bctx = bgCanvas.getContext('2d');
     bctx.fillStyle = '#040714'; bctx.fillRect(0, 0, W, H);
-    const neb = bctx.createRadialGradient(W * 0.25, H * 0.3, 20, W * 0.25, H * 0.3, W * 0.5);
-    neb.addColorStop(0, 'rgba(56, 189, 248, 0.11)'); neb.addColorStop(1, 'rgba(0,0,0,0)');
+    const colA = (gameType === 'campaign' && currentStageCfg) ? currentStageCfg.nebulaA : 'rgba(56, 189, 248, 0.11)';
+    const colB = (gameType === 'campaign' && currentStageCfg) ? currentStageCfg.nebulaB : 'rgba(168, 85, 247, 0.12)';
+    const neb = bctx.createRadialGradient(W * 0.25, H * 0.3, 20, W * 0.25, H * 0.3, W * 0.52);
+    neb.addColorStop(0, colA); neb.addColorStop(1, 'rgba(0,0,0,0)');
     bctx.fillStyle = neb; bctx.fillRect(0, 0, W, H);
-    const neb2 = bctx.createRadialGradient(W * 0.78, H * 0.65, 20, W * 0.78, H * 0.65, W * 0.45);
-    neb2.addColorStop(0, 'rgba(168, 85, 247, 0.12)'); neb2.addColorStop(1, 'rgba(0,0,0,0)');
+    const neb2 = bctx.createRadialGradient(W * 0.78, H * 0.65, 20, W * 0.78, H * 0.65, W * 0.46);
+    neb2.addColorStop(0, colB); neb2.addColorStop(1, 'rgba(0,0,0,0)');
     bctx.fillStyle = neb2; bctx.fillRect(0, 0, W, H);
   }
 
@@ -737,12 +1356,61 @@
   }
   window.addEventListener('resize', resize);
   resize();
+  renderSettingsUI();
+
+  function measureBoxWidth(text) {
+    ctx.font = '800 18px ui-monospace, SFMono-Regular, Menlo, monospace';
+    const tw = ctx.measureText(text).width;
+    return Math.min(W - 24, Math.max(60, tw + 26));
+  }
+
+  function updateCampaignBar() {
+    if (gameType !== 'campaign' || !running) {
+      campaignHud.classList.remove('show', 'bossHud');
+      return;
+    }
+    campaignHud.classList.add('show');
+    freezePill.classList.toggle('show', freezeTimer > 0.05);
+    if (freezeTimer > 0.05) {
+      freezePill.textContent = `❄️ 寒冰减速 ${freezeTimer.toFixed(1)}s`;
+    }
+
+    if (bossState && bossState.active) {
+      campaignHud.classList.add('bossHud');
+      chStageTitle.textContent = `👾 轨道巨兽`;
+      progTrack.style.display = 'none';
+      progCount.style.display = 'none';
+      bossSegs.style.display = 'inline-flex';
+      bossPhasePill.style.display = 'inline-flex';
+      bossSegs.innerHTML = '';
+      for (let i = 0; i < bossState.maxHp; i++) {
+        const seg = document.createElement('span');
+        seg.className = 'bossSeg' + (i < bossState.hp ? ' on' : '');
+        bossSegs.appendChild(seg);
+      }
+      bossPhasePill.textContent = bossState.phase === 'core'
+        ? `🎯 核心破防 (${bossState.hp}/${bossState.maxHp})`
+        : `🚀 拦截导弹`;
+    } else {
+      campaignHud.classList.remove('bossHud');
+      chStageTitle.textContent = `第${currentStageCfg.id}关 · ${currentStageCfg.name}`;
+      progTrack.style.display = 'block';
+      progCount.style.display = 'inline';
+      bossSegs.style.display = 'none';
+      bossPhasePill.style.display = 'none';
+      const pct = stageTotal > 0 ? Math.min(100, Math.round((stageResolved / stageTotal) * 100)) : 0;
+      progFill.style.width = pct + '%';
+      progCount.textContent = currentStageCfg.hasBoss
+        ? `${stageResolved} / ${stageTotal} ➔ 👾`
+        : `${stageResolved} / ${stageTotal}`;
+    }
+  }
 
   function updateHUD() {
     scoreEl.textContent = score;
     comboEl.textContent = combo;
     lifeEl.textContent = Math.max(0, lives);
-    waveEl.textContent = 'W' + wave;
+    waveEl.textContent = gameType === 'campaign' ? `第${currentStageCfg.id}关` : ('W' + wave);
     const acc = totalKeys === 0 ? 100 : Math.round((correctKeys / totalKeys) * 100);
     accEl.textContent = acc + '%';
     const mins = Math.max(0.05, activeMs / 60000);
@@ -759,14 +1427,23 @@
     }
     weaponLv = newLv;
     weaponBadge.textContent = weaponLv === 3 ? 'Lv.3 紫电⚡' : (weaponLv === 2 ? 'Lv.2 等离子' : 'Lv.1 火神炮');
+    updateCampaignBar();
+  }
+
+  function pickSuggestedTarget() {
+    if (activeEnemy) return activeEnemy;
+    const threats = enemies.filter(e => !e.isSupply && !e.invulnerable);
+    if (threats.length > 0) return threats.reduce((a, b) => (a.y > b.y ? a : b));
+    const supplies = enemies.filter(e => e.isSupply);
+    if (supplies.length > 0) return supplies[0];
+    return null;
   }
 
   function highlightNextKey() {
     Object.values(keyEls).forEach(el => el.classList.remove('target'));
     document.querySelectorAll('.finger').forEach(el => el.classList.remove('active'));
-    let target = activeEnemy;
-    if (!target && enemies.length > 0) target = enemies.reduce((a, b) => (a.y > b.y ? a : b));
-    if (target) {
+    const target = pickSuggestedTarget();
+    if (target && !target.invulnerable) {
       const rawCh = target.text[target.typed];
       const upper = rawCh ? rawCh.toUpperCase() : '';
       const needShift = caseSensitive && /^[A-Z]$/.test(rawCh);
@@ -797,24 +1474,225 @@
       : '💡 双手食指放在 F 和 J 键上，准备拦截下一波敌机！';
   }
 
-  function spawnEnemy(forceBoss = false) {
-    const item = forceBoss
-      ? BOSS_PHRASES[Math.floor(Math.random() * BOSS_PHRASES.length)]
-      : drawNextWord();
+  // ===== Pre-Build Campaign Queue for Fixed Denominator & 1~2 Min Target =====
+  function buildCampaignStageQueue(cfg) {
+    const bank = getActiveBank();
+    avgWordLen = bank.reduce((s, w) => s + w.text.length, 0) / Math.max(1, bank.length);
+    const single = isSingleCharMode();
+    const specs = [];
+    let usedRecent = new Set();
 
-    ctx.font = '800 18px ui-monospace, SFMono-Regular, Menlo, monospace';
-    const tw = ctx.measureText(item.text).width;
-    const boxW = Math.min(W - 24, Math.max(60, tw + 24));
-    const half = boxW / 2 + 16;
+    const pullWord = (preferShort = false) => {
+      if (usedRecent.size >= Math.max(4, Math.floor(bank.length * 0.6))) usedRecent.clear();
+      const w = drawNextWord(usedRecent, preferShort);
+      usedRecent.add(w.text.toLowerCase());
+      return w;
+    };
 
-    let x = forceBoss ? W / 2 : half + Math.random() * Math.max(10, W - half * 2);
-    if (!forceBoss) {
-      for (let tries = 0; tries < 8; tries++) {
-        const cand = half + Math.random() * Math.max(10, W - half * 2);
-        const clash = enemies.some(e => e.y < 120 && Math.abs(e.x - cand) < (e.boxW + boxW) * 0.45);
-        if (!clash) { x = cand; break; }
+    // Helper to decide enemy archetype smoothly by index
+    const pickArchetype = (idx) => {
+      if (cfg.shieldRatio > 0 && idx >= 2 && (idx - 2) % 3 === 0) return 'shield';
+      if (cfg.fastRatio > 0 && idx >= 1 && (idx % 3 === 1)) return 'fast';
+      return 'normal';
+    };
+
+    if (single) {
+      for (let i = 0; i < cfg.singleCount; i++) {
+        const kind = pickArchetype(i);
+        const w1 = pullWord(false);
+        const w2 = kind === 'shield' ? pullWord(false) : null;
+        specs.push({ kind, item: w1, nextItem: w2 });
+      }
+    } else {
+      let charsAccum = 0;
+      let idx = 0;
+      while ((charsAccum < cfg.charBudget || specs.length < cfg.minShips) && specs.length < cfg.maxShips) {
+        const kind = pickArchetype(idx++);
+        const w1 = pullWord(kind === 'fast');
+        const w2 = kind === 'shield' ? pullWord(false) : null;
+        charsAccum += w1.text.length + (w2 ? w2.text.length : 0);
+        specs.push({ kind, item: w1, nextItem: w2 });
       }
     }
+    return specs;
+  }
+
+  function findNonOverlappingX(boxW) {
+    const half = boxW / 2 + 16;
+    let x = half + Math.random() * Math.max(10, W - half * 2);
+    for (let tries = 0; tries < 9; tries++) {
+      const cand = half + Math.random() * Math.max(10, W - half * 2);
+      const clash = enemies.some(e => e.y < 130 && Math.abs(e.x - cand) < (e.boxW + boxW) * 0.48);
+      if (!clash) { x = cand; break; }
+    }
+    return x;
+  }
+
+  function spawnCampaignShip(spec) {
+    const { kind, item, nextItem } = spec;
+    const boxW = measureBoxWidth(item.text);
+    const x = findNonOverlappingX(boxW);
+    const spdMap = { slow: 23, mid: 37, fast: 55, hell: 76 };
+    const lenFactor = item.text.length > 7 ? 0.56 : (item.text.length > 2 ? 0.78 : 1.0);
+    const kindMul = kind === 'fast' ? 1.35 : (kind === 'shield' ? 0.84 : 1.0);
+    const vy = spdMap[selectedSpeed] * currentStageCfg.spdMul * lenFactor * kindMul;
+    const palette = ['#38bdf8', '#a855f7', '#22c55e', '#fb923c'];
+
+    enemies.push({
+      x, y: -40,
+      vx: kind === 'fast' ? (Math.random() < 0.5 ? -26 : 26) : 0,
+      vy, text: item.text, hint: item.hint, typed: 0, boxW,
+      kind, // 'normal' | 'shield' | 'fast'
+      shieldHp: kind === 'shield' ? 2 : 1,
+      shieldMax: kind === 'shield' ? 2 : 1,
+      nextItem: nextItem || null,
+      isMain: true,
+      color: kind === 'shield' ? '#38bdf8' : (kind === 'fast' ? '#fb923c' : palette[Math.floor(Math.random() * palette.length)]),
+      hitFlash: 0
+    });
+  }
+
+  // Spawn optional supply drone (❄️ Freeze or 💚 Heal) - leaking does NOT hurt 3-star!
+  function spawnSupplyDrone(supplyType) {
+    const onScreenFirst = new Set(enemies.map(e => e.text.toLowerCase()));
+    const item = drawNextWord(onScreenFirst, true);
+    const boxW = measureBoxWidth(item.text);
+    const x = findNonOverlappingX(boxW);
+    const spdMap = { slow: 21, mid: 30, fast: 40, hell: 50 };
+    const lenFactor = item.text.length > 7 ? 0.58 : (item.text.length > 2 ? 0.8 : 1.0);
+    enemies.push({
+      x, y: -38,
+      vx: (Math.random() < 0.5 ? -18 : 18),
+      vy: spdMap[selectedSpeed] * lenFactor * 0.82,
+      text: item.text,
+      hint: supplyType === 'freeze' ? '🎁 寒冰减速 6s' : '🎁 护盾维修 +1❤️',
+      typed: 0, boxW,
+      kind: 'supply',
+      isSupply: true,
+      supplyType, // 'freeze' | 'heal'
+      color: supplyType === 'freeze' ? '#22d3ee' : '#4ade80',
+      hitFlash: 0
+    });
+    showToast(supplyType === 'freeze' ? '🎁 寒冰补给机出现！击落可全场减速' : '🎁 维修补给机出现！击落可恢复护盾');
+  }
+
+  // ===== Stage 4 Alternating Multi-HP Boss System =====
+  function startStage4BossIntro() {
+    if (bossState) return;
+    const maxHp = currentStageCfg.bossHp || 4;
+    bossState = {
+      active: false,
+      introTimer: 1.55,
+      hp: maxHp,
+      maxHp,
+      phase: 'core', // 'core' | 'missiles'
+      usedCoreTexts: new Set(),
+      missilesToSpawn: 0,
+      missileGapTimer: 0,
+      bossEntity: null
+    };
+    SFX.warning();
+    bossAlert.classList.add('show');
+    setTimeout(() => bossAlert.classList.remove('show'), 1500);
+  }
+
+  function deployBossEntity() {
+    bossState.active = true;
+    const firstCore = drawBossCoreItem(bossState.usedCoreTexts);
+    const boxW = measureBoxWidth(firstCore.text);
+    const ent = {
+      x: W / 2, y: -64, targetY: 72,
+      vx: 36, vy: 0,
+      text: firstCore.text, hint: firstCore.hint,
+      typed: 0, boxW,
+      kind: 'campaignBoss',
+      isBoss: true,
+      invulnerable: false,
+      color: '#f43f5e',
+      hitFlash: 0
+    };
+    bossState.bossEntity = ent;
+    enemies.push(ent);
+    updateCampaignBar();
+    highlightNextKey();
+  }
+
+  function enterBossMissileRound() {
+    if (!bossState || !bossState.bossEntity) return;
+    const roundIdx = bossState.maxHp - bossState.hp; // 1, 2, 3
+    bossState.phase = 'missiles';
+    bossState.missilesToSpawn = roundIdx === 1 ? 2 : 3;
+    // Leave generous reaction time (0.9s) before the first missile drops!
+    bossState.missileGapTimer = 0.9;
+    const bEnt = bossState.bossEntity;
+    bEnt.invulnerable = true;
+    bEnt.typed = 0;
+    bEnt.text = '护盾充能中';
+    bEnt.hint = '🚀 请先拦截来袭导弹！';
+    bEnt.boxW = 130;
+    if (activeEnemy === bEnt) activeEnemy = null;
+    showToast('🚀 BOSS 发射拦截导弹！打爆导弹后再破下一格装甲');
+    updateCampaignBar();
+    highlightNextKey();
+  }
+
+  function spawnBossMissile() {
+    if (!bossState || !bossState.bossEntity) return;
+    const usedFirst = new Set(
+      enemies.filter(e => e.isMissile).map(e => (caseSensitive ? e.text[0] : e.text[0].toUpperCase()))
+    );
+    const item = drawBossMissileItem(usedFirst);
+    const boxW = measureBoxWidth(item.text);
+    const bEnt = bossState.bossEntity;
+    const spread = (Math.random() - 0.5) * Math.min(260, W * 0.5);
+    const half = boxW / 2 + 18;
+    const x = Math.max(half, Math.min(W - half, bEnt.x + spread));
+    const spdMap = { slow: 26, mid: 38, fast: 52, hell: 68 };
+    const lenFactor = item.text.length > 3 ? 0.76 : 0.95;
+
+    enemies.push({
+      x, y: bEnt.y + 38,
+      vx: 0,
+      vy: spdMap[selectedSpeed] * lenFactor,
+      text: item.text,
+      hint: item.hint ? `🚀 ${item.hint}` : '🚀 导弹',
+      typed: 0, boxW,
+      kind: 'missile',
+      isMissile: true,
+      color: '#fb7185',
+      hitFlash: 0
+    });
+    tone(620, 0.08, 'sawtooth', 0.06, 320);
+    highlightNextKey();
+  }
+
+  function enterBossCoreRound() {
+    if (!bossState || !bossState.bossEntity || bossState.hp <= 0) return;
+    bossState.phase = 'core';
+    const nextCore = drawBossCoreItem(bossState.usedCoreTexts);
+    const bEnt = bossState.bossEntity;
+    bEnt.invulnerable = false;
+    bEnt.text = nextCore.text;
+    bEnt.hint = nextCore.hint;
+    bEnt.typed = 0;
+    bEnt.boxW = measureBoxWidth(nextCore.text);
+    showToast('🎯 导弹已清空！BOSS 核心弱点暴露！');
+    updateCampaignBar();
+    highlightNextKey();
+  }
+
+  // ===== Endless Enemy Spawner (Preserved) =====
+  function spawnEndlessEnemy(forceBoss = false) {
+    let item;
+    if (forceBoss) {
+      item = isSingleCharMode()
+        ? drawBossCoreItem(new Set())
+        : (selectedMode === 'pinyin' ? drawNextWord() : ENDLESS_BOSS_PHRASES[Math.floor(Math.random() * ENDLESS_BOSS_PHRASES.length)]);
+    } else {
+      item = drawNextWord();
+    }
+    const boxW = measureBoxWidth(item.text);
+    const x = forceBoss ? W / 2 : findNonOverlappingX(boxW);
 
     const spdMap = { slow: 24, mid: 40, fast: 62, hell: 88 };
     const waveBoost = Math.min(32, (wave - 1) * 5);
@@ -826,6 +1704,7 @@
       x, y: forceBoss ? -52 : -38,
       vx: forceBoss ? 34 : (selectedSpeed === 'hell' || wave >= 4 ? (Math.random() - 0.5) * 38 : 0),
       vy, text: item.text, hint: item.hint, typed: 0, boxW,
+      kind: forceBoss ? 'endlessBoss' : 'normal',
       isBoss: forceBoss, isElite: !forceBoss && item.text.length >= 9,
       color: forceBoss ? '#f43f5e' : palette[Math.floor(Math.random() * palette.length)],
       hitFlash: 0
@@ -833,7 +1712,7 @@
   }
 
   function triggerExplosion(x, y, color, big = false) {
-    shockwaves.push({ x, y, r: 8, maxR: big ? 120 : 52, color, life: big ? 0.44 : 0.28, maxLife: big ? 0.44 : 0.28 });
+    shockwaves.push({ x, y, r: 8, maxR: big ? 125 : 52, color, life: big ? 0.44 : 0.28, maxLife: big ? 0.44 : 0.28 });
     const count = big ? 32 : 16;
     for (let i = 0; i < count; i++) {
       const a = Math.random() * Math.PI * 2;
@@ -849,40 +1728,283 @@
     shake = Math.max(shake, big ? 12 : 5);
   }
 
+  function activateSupplyReward(en) {
+    if (en.supplyType === 'freeze') {
+      freezeTimer = 6.0;
+      SFX.freeze();
+      popups.push({ x: en.x, y: en.y, text: '❄️ 全场减速 6 秒!', color: '#67e8f9', life: 1.0, maxLife: 1.0 });
+      showToast('❄️ 寒冰力场已展开：全场敌机减速 55%！');
+    } else {
+      if (lives < 5) {
+        lives++;
+        SFX.heal();
+        popups.push({ x: en.x, y: en.y, text: '💚 护盾 +1 ❤️', color: '#4ade80', life: 1.0, maxLife: 1.0 });
+        showToast('💚 维修完成：恢复 1 点生命护盾！');
+      } else {
+        score += 120;
+        ultCharge = Math.min(100, ultCharge + 25);
+        SFX.powerup();
+        popups.push({ x: en.x, y: en.y, text: '💚 满血奖励 +120 & 充能!', color: '#fde047', life: 1.0, maxLife: 1.0 });
+        showToast('💚 满血过载：额外 +120 分 & 核爆充能 +25%！');
+      }
+    }
+  }
+
   function fireNuke() {
-    if (!running || paused || ultCharge < 100) return;
+    if (!running || paused || stageFinishing || ultCharge < 100) return;
+
+    // Campaign Boss fight rule: Nuke ONLY clears missiles; Boss HP requires typing core words!
+    if (gameType === 'campaign' && bossState && bossState.active) {
+      const activeMissiles = enemies.filter(e => e.isMissile);
+      if (bossState.phase !== 'missiles' || (activeMissiles.length === 0 && bossState.missilesToSpawn === 0)) {
+        showToast('🛡️ BOSS 装甲免疫核爆！请在导弹来袭时按 Enter 清导弹');
+        return;
+      }
+      ultCharge = 0; flashAlpha = 0.65; SFX.nuke();
+      shockwaves.push({ x: shipX, y: H - 40, r: 18, maxR: Math.max(W, H), color: '#fde047', life: 0.5, maxLife: 0.5 });
+      for (const m of activeMissiles) {
+        score += m.text.length * 15; kills++;
+        statsStore.totalKills = (statsStore.totalKills || 0) + 1;
+        triggerExplosion(m.x, m.y, m.color, true);
+      }
+      bossState.missilesToSpawn = 0;
+      enemies = enemies.filter(e => !e.isMissile);
+      if (activeEnemy && activeEnemy.isMissile) activeEnemy = null;
+      saveStats();
+      showToast('💥 核爆已清空全部拦截导弹！继续击破 BOSS 核心！');
+      enterBossCoreRound();
+      updateHUD();
+      return;
+    }
+
     ultCharge = 0; flashAlpha = 0.72; SFX.nuke();
     shockwaves.push({ x: shipX, y: H - 40, r: 18, maxR: Math.max(W, H), color: '#fde047', life: 0.55, maxLife: 0.55 });
     for (const en of enemies) {
       score += en.text.length * 15; kills++;
       statsStore.totalKills = (statsStore.totalKills || 0) + 1;
+      if (en.isSupply) activateSupplyReward(en);
+      if (en.isMain) stageResolved++;
       triggerExplosion(en.x, en.y, en.color, true);
     }
     if (score > (statsStore.bestScore || 0)) statsStore.bestScore = score;
     saveStats();
     enemies = []; activeEnemy = null;
     showToast('💥 全屏核爆清场！');
+    checkCampaignAdvance();
     updateHUD(); highlightNextKey();
+  }
+
+  function checkCampaignAdvance() {
+    if (gameType !== 'campaign' || !running || stageFinishing || lives <= 0) return;
+    if (stageResolved < stageTotal) return;
+    const remainingMain = enemies.some(e => e.isMain);
+    if (remainingMain) return;
+
+    // Clear any leftover optional supply drones cleanly when main offensive finishes
+    enemies = enemies.filter(e => !e.isSupply);
+    if (activeEnemy && activeEnemy.isSupply) activeEnemy = null;
+
+    if (currentStageCfg.hasBoss) {
+      if (!bossState) startStage4BossIntro();
+    } else {
+      triggerCampaignVictory();
+    }
+  }
+
+  function triggerCampaignVictory() {
+    if (stageFinishing) return;
+    stageFinishing = true;
+    SFX.victory();
+    flashAlpha = 0.45;
+    for (let i = 0; i < 3; i++) {
+      setTimeout(() => {
+        triggerExplosion(W * (0.25 + i * 0.25), H * 0.35, ['#fde047', '#38bdf8', '#e879f9'][i], true);
+      }, i * 160);
+    }
+    setTimeout(() => openCampaignResult(true), 750);
+  }
+
+  function buildDiagnosticsHtml() {
+    const topWeak = Object.entries(weakKeys).sort((a, b) => b[1] - a[1]).slice(0, 5);
+    if (!topWeak.length && !missedWords.length) return '';
+    const weakPart = topWeak.length
+      ? `<div><div class="diagTitle">🎯 本局易错键（建议重点留心）：</div><div class="diagChips" style="margin-top:4px;">${topWeak.map(([k, n]) => `<span class="keyBadge">${k === ' ' ? '空格' : k} ×${n}</span>`).join('')}</div></div>`
+      : '';
+    const uniqMissed = [];
+    const seen = new Set();
+    for (const m of missedWords) { if (!seen.has(m.text)) { seen.add(m.text); uniqMissed.push(m); } }
+    const missPart = uniqMissed.length && (selectedMode === 'words' || selectedMode === 'phrases')
+      ? `<div><div class="diagTitle">📌 待巩固词（点词听发音）：</div><div class="diagChips" style="margin-top:4px;">${uniqMissed.slice(0, 5).map(m => `<button class="reviewChip" type="button" data-say="${m.text.replace(/"/g, '&quot;')}">🔊 ${m.text} <span>${m.hint}</span></button>`).join('')}</div></div>`
+      : '';
+    return (weakPart || missPart) ? `<div class="diagWrap">${weakPart}${missPart}</div>` : '';
+  }
+
+  function openCampaignResult(isVictory) {
+    running = false; paused = false; stageFinishing = false; stopBGM();
+    campaignHud.classList.remove('show', 'bossHud');
+    bossAlert.classList.remove('show');
+    inResultView = true;
+
+    const acc = totalKeys === 0 ? 100 : Math.round((correctKeys / totalKeys) * 100);
+    const mins = Math.max(0.05, activeMs / 60000);
+    const wpm = Math.round(correctKeys / mins);
+    const secs = Math.max(1, Math.round(activeMs / 1000));
+    if (wpm > (statsStore.bestWpm || 0) && correctKeys >= 15) statsStore.bestWpm = wpm;
+    if (score > (statsStore.bestScore || 0)) statsStore.bestScore = score;
+    saveStats();
+
+    const stId = currentStageCfg.id;
+    let earnedStars = 0;
+    let newlyUnlockedFighter = null;
+
+    if (isVictory) {
+      earnedStars = 1;
+      if (acc >= 85) earnedStars = 2;
+      if (acc >= 92 && missedCount <= 1) earnedStars = 3;
+
+      const starsBefore = getTotalStars();
+      const prevStageStars = Number(campaignStore.stars[stId]) || 0;
+      if (earnedStars > prevStageStars) {
+        campaignStore.stars[stId] = earnedStars;
+      }
+      if (stId < 4 && campaignStore.unlockedStage < stId + 1) {
+        campaignStore.unlockedStage = stId + 1;
+      }
+      saveCampaign();
+      const starsAfter = getTotalStars();
+
+      newlyUnlockedFighter = FIGHTERS.find(f => f.reqStars > 0 && starsBefore < f.reqStars && starsAfter >= f.reqStars) || null;
+
+      ovTitle.textContent = earnedStars === 3
+        ? `🏆 第 ${stId} 关 · 完美三星通关！`
+        : `🎉 第 ${stId} 关 · 闯关成功！`;
+      ovDesc.textContent = `第一章 · ${currentStageCfg.name}（用时 ${secs} 秒）`;
+    } else {
+      ovTitle.textContent = `💥 第 ${stId} 关 · 护盾耗尽`;
+      ovDesc.textContent = bossState
+        ? `已杀入 BOSS 战（BOSS 剩余 ${bossState.hp}/${bossState.maxHp} 格装甲），调整节奏再试一次！`
+        : `本局已推进攻势 ${stageResolved} / ${stageTotal}，再来一局一定能过！`;
+    }
+
+    // Build clear, simultaneous 3-star coaching tips (Rule 3)
+    let coachHtml = '';
+    if (isVictory) {
+      if (earnedStars === 3) {
+        coachHtml = `<div class="goalCoach perfect">🌟 太棒了！准确率 ${acc}% 且仅漏怪 ${missedCount} 架，已达成满星评价！</div>`;
+      } else {
+        const gaps = [];
+        if (acc < 92) gaps.push(`准确率再提高 <b>${92 - acc}%</b>（当前 ${acc}%，三星需 ≥ 92%${acc < 85 ? '，二星需 ≥ 85%' : ''}）`);
+        if (missedCount > 1) gaps.push(`再少漏 <b>${missedCount - 1}</b> 架敌机（本局漏了 ${missedCount} 架，三星需 ≤ 1 架）`);
+        coachHtml = `<div class="goalCoach">💡 <b>下一局怎么拿三星：</b>${gaps.join('；同时 ')}。</div>`;
+      }
+    } else {
+      const tips = [];
+      tips.push('优先盯住最靠近红色防线的敌机');
+      if (acc < 88) tips.push('看准发光手指先求稳再求快');
+      if (ultCharge >= 70) tips.push('能量满 100% 时按 Enter 核爆化险为夷');
+      coachHtml = `<div class="goalCoach">💡 <b>过关小贴士：</b>${tips.join('；')}。</div>`;
+    }
+
+    const unlockHtml = newlyUnlockedFighter
+      ? `<div class="unlockNotice"><span>✈️ 新战机解锁：【${newlyUnlockedFighter.name}】已入驻机库！</span><button type="button" data-goto-hangar="${newlyUnlockedFighter.id}">立即换装</button></div>`
+      : '';
+
+    reportBox.style.display = 'block';
+    reportBox.innerHTML = `
+      <div class="reportStars">${formatStarsHtml(earnedStars, 3)}</div>
+      <div class="reportStats">
+        总分 <b>${score}</b> · 准确率 <b>${acc}%</b> · 速度 <b>${wpm}</b> 字/分<br/>
+        整局漏怪 <b>${missedCount}</b> 架 · 最高连击 <b>${maxCombo}</b> · 用时 <b>${secs}s</b>
+      </div>
+      ${coachHtml}
+      ${unlockHtml}
+      ${buildDiagnosticsHtml()}
+    `;
+
+    renderSettingsUI();
+
+    // Configure buttons strictly per Rule 4
+    resumeBtn.style.display = 'none';
+    if (isVictory) {
+      if (stId < 4) {
+        // Stages 1..3 Victory: Primary = Next Stage, Secondary = Retry + Back to Map
+        backMapBtn.style.display = 'inline-block';
+        retryBtn.style.display = 'inline-block';
+        retryBtn.textContent = earnedStars < 3 ? '🔄 再刷三星' : '🔄 再挑战';
+        startBtn.className = 'primaryBtn';
+        startBtn.textContent = `🚀 进入第 ${stId + 1} 关`;
+        startBtn.dataset.action = 'nextStage';
+      } else {
+        // Stage 4 Victory: Primary = Return to Star Map, Secondary = Retry
+        backMapBtn.style.display = 'none';
+        retryBtn.style.display = 'inline-block';
+        retryBtn.textContent = '🔄 再挑战';
+        startBtn.className = 'primaryBtn goldBtn';
+        startBtn.textContent = '🗺️ 返回星图';
+        startBtn.dataset.action = 'returnMap';
+      }
+    } else {
+      // Defeat: Primary = Retry this stage, Secondary = Return to Star Map
+      backMapBtn.style.display = 'inline-block';
+      retryBtn.style.display = 'none';
+      startBtn.className = 'primaryBtn';
+      startBtn.textContent = `🔄 再次挑战第 ${stId} 关`;
+      startBtn.dataset.action = 'retryStage';
+    }
+
+    overlay.style.display = 'flex';
   }
 
   function startNewGame() {
     ensureAudio();
-    enemies = []; beams = []; shockwaves = []; sparks = []; popups = []; missedWords = []; weakKeys = {}; wordBag = [];
+    inResultView = false;
+    startBtn.dataset.action = '';
+    enemies = []; beams = []; shockwaves = []; sparks = []; popups = [];
+    missedWords = []; weakKeys = {}; wordBag = [];
     activeEnemy = null;
     score = 0; combo = 0; maxCombo = 0; lives = 5; kills = 0; wave = 1; ultCharge = 0; weaponLv = 1;
     totalKeys = 0; correctKeys = 0; activeMs = 0; spawnAccum = 0; bgmStep = 0;
+    stageFinishing = false; freezeTimer = 0; bossState = null; missedCount = 0;
+    bossAlert.classList.remove('show');
+
+    if (gameType === 'campaign') {
+      currentStageCfg = CHAPTER_STAGES.find(s => s.id === selectedStage) || CHAPTER_STAGES[0];
+      campaignQueue = buildCampaignStageQueue(currentStageCfg);
+      stageTotal = campaignQueue.length;
+      stageSpawned = 0;
+      stageResolved = 0;
+      // Schedule 2 optional supply drops at ~35% and ~70% progress
+      const m1 = Math.max(2, Math.floor(stageTotal * 0.35));
+      const m2 = Math.max(m1 + 2, Math.floor(stageTotal * 0.72));
+      supplyMilestones = stageTotal >= 5
+        ? [{ at: m1, type: 'freeze', done: false }, { at: m2, type: 'heal', done: false }]
+        : [{ at: m1, type: 'freeze', done: false }];
+      buildBgCache();
+    } else {
+      campaignQueue = []; stageTotal = 0; stageSpawned = 0; stageResolved = 0; supplyMilestones = [];
+      buildBgCache();
+    }
+
     running = true; paused = false;
     reportBox.style.display = 'none';
-    resumeBtn.style.display = 'none';
     overlay.style.display = 'none';
     if (bgmEnabled) startBGM();
-    spawnEnemy(false);
+
+    if (gameType === 'campaign') {
+      if (stageSpawned < campaignQueue.length) {
+        spawnCampaignShip(campaignQueue[stageSpawned++]);
+      }
+    } else {
+      spawnEndlessEnemy(false);
+    }
     updateHUD(); highlightNextKey();
   }
 
-  function openMenu(isGameOver = false) {
-    if (isGameOver) {
+  function openMenu(isEndlessGameOver = false, targetTab = null) {
+    startBtn.dataset.action = '';
+    if (isEndlessGameOver) {
       running = false; paused = false; stopBGM();
+      inResultView = true;
       const acc = totalKeys === 0 ? 100 : Math.round((correctKeys / totalKeys) * 100);
       const mins = Math.max(0.05, activeMs / 60000);
       const wpm = Math.round(correctKeys / mins);
@@ -890,32 +2012,17 @@
       if (score > (statsStore.bestScore || 0)) statsStore.bestScore = score;
       saveStats();
 
-      const stars = kills >= 25 && acc >= 90 ? '⭐⭐⭐' : (kills >= 10 ? '⭐⭐' : '⭐');
-      const rank = kills >= 25 && acc >= 90 ? '星际盲打王牌' : (kills >= 10 ? '太空打字能手' : '潜力新星');
-      ovTitle.textContent = `🌟 ${rank}`;
+      const stars = kills >= 25 && acc >= 90 ? 3 : (kills >= 10 ? 2 : 1);
+      const rank = stars === 3 ? '星际盲打王牌' : (stars === 2 ? '太空打字能手' : '潜力新星');
+      ovTitle.textContent = `🌟 无尽结算 · ${rank}`;
       ovDesc.textContent = '看看下方的指法诊断，针对易错键再来一局！';
-
-      const topWeak = Object.entries(weakKeys).sort((a, b) => b[1] - a[1]).slice(0, 5);
-      let diagHtml = '';
-      if (topWeak.length || missedWords.length) {
-        let weakPart = topWeak.length
-          ? `<div><div class="diagTitle">🎯 本局易错键（建议重点练习）：</div><div class="diagChips" style="margin-top:5px;">${topWeak.map(([k, n]) => `<span class="keyBadge">${k === ' ' ? '空格' : k} ×${n}</span>`).join('')}</div></div>`
-          : '';
-        const uniqMissed = [];
-        const seen = new Set();
-        for (const m of missedWords) { if (!seen.has(m.text)) { seen.add(m.text); uniqMissed.push(m); } }
-        let missPart = uniqMissed.length && (selectedMode === 'words' || selectedMode === 'phrases')
-          ? `<div><div class="diagTitle">📌 待巩固词（点词听发音）：</div><div class="diagChips" style="margin-top:5px;">${uniqMissed.slice(0, 5).map(m => `<button class="reviewChip" type="button" data-say="${m.text.replace(/"/g, '&quot;')}">🔊 ${m.text} <span>${m.hint}</span></button>`).join('')}</div></div>`
-          : '';
-        if (weakPart || missPart) diagHtml = `<div class="diagWrap">${weakPart}${missPart}</div>`;
-      }
 
       reportBox.style.display = 'block';
       reportBox.innerHTML = `
-        <div class="reportStars">${stars}</div>
+        <div class="reportStars">${formatStarsHtml(stars, 3)}</div>
         <div class="reportStats">Wave <b>${wave}</b> · 总分 <b>${score}</b> · 击毁 <b>${kills}</b><br/>准确率 <b>${acc}%</b> · 速度 <b>${wpm}</b> 字/分 · 最高连击 <b>${maxCombo}</b></div>
         <div id="rankResultRow" style="margin-top:8px;font-size:12px;color:#7dd3fc;font-weight:700;"></div>
-        ${diagHtml}
+        ${buildDiagnosticsHtml()}
       `;
       if (score > 0 && BOARD) {
         const rankRow = document.getElementById('rankResultRow');
@@ -933,23 +2040,59 @@
           }
         });
       }
-      startBtn.textContent = '🚀 再次出击';
+      renderSettingsUI();
       resumeBtn.style.display = 'none';
-    } else if (running) {
-      paused = true;
-      ovTitle.textContent = '⚙️ 词库与设置';
-      ovDesc.textContent = '切换模式或年级后点击「重新开始」立即生效';
-      reportBox.style.display = 'none';
-      startBtn.textContent = '重新开始';
-      resumeBtn.style.display = 'inline-block';
+      retryBtn.style.display = 'none';
+      backMapBtn.style.display = 'inline-block';
+      backMapBtn.textContent = '⚙️ 切换模式/词库';
+      startBtn.className = 'primaryBtn';
+      startBtn.textContent = '🚀 再次出击';
+    } else {
+      inResultView = false;
+      backMapBtn.textContent = '🗺️ 返回星图';
+      if (running) paused = true;
+      if (targetTab) activeMenuTab = targetTab;
+      else activeMenuTab = gameType;
+      ovTitle.textContent = running ? '⚙️ 暂停 · 星图与设置' : '⚡ 雷电太空打字';
+      ovDesc.textContent = running
+        ? '可继续当前战斗，或切换关卡、战机与词库后重新开始'
+        : '跟着发光按键与高亮手指练盲打 · 闯关攒星解锁酷炫战机';
+      renderSettingsUI();
     }
-    renderSettingsUI();
     overlay.style.display = 'flex';
+  }
+
+  function returnToMapView(tab = 'campaign') {
+    inResultView = false;
+    startBtn.dataset.action = '';
+    backMapBtn.textContent = '🗺️ 返回星图';
+    activeMenuTab = tab;
+    if (tab === 'campaign' || tab === 'endless') {
+      gameType = tab;
+      if (tab === 'campaign' && selectedStage < campaignStore.unlockedStage && selectedStage < 4) {
+        // Keep selectedStage valid
+      }
+      saveSettings();
+    }
+    ovTitle.textContent = '⚡ 雷电太空打字';
+    ovDesc.textContent = '跟着发光按键与高亮手指练盲打 · 闯关攒星解锁酷炫战机';
+    renderSettingsUI();
   }
 
   reportBox.addEventListener('click', (e) => {
     if (e.target.closest('[data-open-board]')) {
       BOARD && BOARD.openBoardModal({ game: 'typing', period: 'day' });
+      return;
+    }
+    const hangarJump = e.target.closest('[data-goto-hangar]');
+    if (hangarJump) {
+      const fid = hangarJump.dataset.gotoHangar;
+      if (FIGHTERS.some(f => f.id === fid && getTotalStars() >= f.reqStars)) {
+        selectedFighter = fid;
+        saveSettings();
+      }
+      returnToMapView('hangar');
+      showToast('✈️ 已为你装备新解锁的战机！');
       return;
     }
     const chip = e.target.closest('[data-say]');
@@ -968,10 +2111,38 @@
     if (bgmEnabled) startBGM();
   }
 
-  startBtn.addEventListener('click', startNewGame);
+  startBtn.addEventListener('click', () => {
+    const act = startBtn.dataset.action;
+    if (act === 'nextStage') {
+      selectedStage = Math.min(4, currentStageCfg.id + 1);
+      gameType = 'campaign';
+      saveSettings();
+      startNewGame();
+      return;
+    }
+    if (act === 'returnMap') {
+      returnToMapView('campaign');
+      return;
+    }
+    startNewGame();
+  });
+
+  retryBtn.addEventListener('click', () => {
+    gameType = 'campaign';
+    selectedStage = currentStageCfg.id;
+    saveSettings();
+    startNewGame();
+  });
+
+  backMapBtn.addEventListener('click', () => {
+    returnToMapView(gameType === 'endless' ? 'endless' : 'campaign');
+  });
+
   resumeBtn.addEventListener('click', resumeGame);
-  bankBtn.addEventListener('click', () => openMenu(false));
-  pauseBtn.addEventListener('click', () => openMenu(false));
+  mapQuickBtn.addEventListener('click', () => openMenu(false, 'campaign'));
+  hangarQuickBtn.addEventListener('click', () => openMenu(false, 'hangar'));
+  bankBtn.addEventListener('click', () => openMenu(false, gameType));
+  pauseBtn.addEventListener('click', () => openMenu(false, gameType));
   nukeBtn.addEventListener('click', fireNuke);
 
   function charsMatch(expected, actual) {
@@ -979,16 +2150,15 @@
   }
 
   window.addEventListener('keydown', (e) => {
-    // CapsLock detection warning
     if (typeof e.getModifierState === 'function') {
       capsWarn.classList.toggle('show', caseSensitive && e.getModifierState('CapsLock'));
     }
-    if (e.code === 'Escape' && running) {
+    if (e.code === 'Escape' && running && !stageFinishing) {
       e.preventDefault();
-      if (paused) resumeGame(); else openMenu(false);
+      if (paused) resumeGame(); else openMenu(false, gameType);
       return;
     }
-    if (!running || paused) return;
+    if (!running || paused || stageFinishing) return;
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.code === 'Enter') { e.preventDefault(); fireNuke(); return; }
     if (e.code === 'Tab') { e.preventDefault(); activeEnemy = null; highlightNextKey(); return; }
@@ -997,13 +2167,22 @@
     if (!/^[A-Za-z ]$/.test(ch)) return;
     e.preventDefault();
 
+    const targetables = enemies.filter(en => !en.invulnerable);
+    if (targetables.length === 0) return;
+
     totalKeys++;
     const kEl = keyEls[ch.toUpperCase()];
 
-    if (!activeEnemy) {
+    if (!activeEnemy || activeEnemy.invulnerable) {
+      activeEnemy = null;
       let best = null;
-      for (const en of enemies) {
-        if (charsMatch(en.text[0], ch) && (!best || en.y > best.y)) best = en;
+      // Prefer dangerous/main targets over optional supply drones if both match first char
+      for (const en of targetables) {
+        if (!charsMatch(en.text[0], ch)) continue;
+        if (!best) { best = en; continue; }
+        const enScore = en.y + (en.isSupply ? -120 : 0);
+        const bestScore = best.y + (best.isSupply ? -120 : 0);
+        if (enScore > bestScore) best = en;
       }
       if (best) activeEnemy = best;
     }
@@ -1026,51 +2205,124 @@
       }
       if (kEl) { kEl.classList.add('pressed'); setTimeout(() => kEl.classList.remove('pressed'), 100); }
 
+      if (combo === 10 || combo === 25 || combo === 40) {
+        popups.push({ x: shipX, y: H - 76, text: `🔥 ${combo} 连击!`, color: '#fde047', life: 0.85, maxLife: 0.85 });
+      }
+
       if (activeEnemy.typed >= activeEnemy.text.length) {
         const cleared = activeEnemy;
-        const pts = cleared.text.length * (cleared.isBoss ? 35 : 12) + Math.min(80, combo * 3);
-        score += pts; kills++;
-        statsStore.totalKills = (statsStore.totalKills || 0) + 1;
-        if (score > (statsStore.bestScore || 0)) statsStore.bestScore = score;
-        saveStats();
-
-        if (speakOnClear && (selectedMode === 'words' || selectedMode === 'phrases' || cleared.isBoss)) {
-          speakWord(cleared.text);
+        const completedText = cleared.text;
+        if (speakOnClear && (selectedMode === 'words' || selectedMode === 'phrases' || cleared.kind === 'endlessBoss')) {
+          speakWord(completedText);
         }
-        if (cleared.isBoss) {
-          SFX.bossBoom();
-          triggerExplosion(cleared.x, cleared.y, '#fde047', true);
-          popups.push({ x: cleared.x, y: cleared.y, text: `🏆 BOSS +${pts}`, color: '#fde047', life: 1.0, maxLife: 1.0 });
-        } else {
-          SFX.boom();
-          triggerExplosion(cleared.x, cleared.y, cleared.color, cleared.isElite);
-          popups.push({ x: cleared.x, y: cleared.y, text: `+${pts}`, color: '#7dd3fc', life: 0.7, maxLife: 0.7 });
-        }
-        enemies = enemies.filter(en => en !== cleared);
-        activeEnemy = null;
 
-        const nextWave = 1 + Math.floor(kills / 10);
-        if (nextWave > wave) {
-          wave = nextWave;
-          if (lives < 5) {
-            lives++; SFX.heal();
-            showToast(`🚀 进入 Wave ${wave} · 护盾恢复 +1 ❤️`);
+        // Case A: Shield Ship phase 1 -> break shield, swap to 2nd word seamlessly!
+        if (cleared.kind === 'shield' && cleared.shieldHp > 1 && cleared.nextItem) {
+          const pts = completedText.length * 10 + Math.min(50, combo * 2);
+          score += pts;
+          cleared.shieldHp = 1;
+          cleared.text = cleared.nextItem.text;
+          cleared.hint = cleared.nextItem.hint;
+          cleared.typed = 0;
+          cleared.boxW = measureBoxWidth(cleared.text);
+          cleared.y = Math.max(20, cleared.y - 22); // Gentle knockback buffer
+          cleared.color = '#a855f7';
+          SFX.shieldBreak();
+          triggerExplosion(cleared.x, cleared.y, '#38bdf8', false);
+          popups.push({ x: cleared.x, y: cleared.y - 10, text: `🛡️ 破盾 +${pts}`, color: '#7dd3fc', life: 0.75, maxLife: 0.75 });
+          // Keep activeEnemy locked onto this ship so the kid immediately types word 2!
+        }
+        // Case B: Stage 4 Multi-HP Boss core word completed -> deduct 1 Boss HP!
+        else if (cleared.kind === 'campaignBoss' && bossState) {
+          const pts = completedText.length * 28 + Math.min(90, combo * 3);
+          score += pts; kills++;
+          statsStore.totalKills = (statsStore.totalKills || 0) + 1;
+          saveStats();
+          bossState.hp = Math.max(0, bossState.hp - 1);
+
+          if (bossState.hp > 0) {
+            SFX.bossHit();
+            triggerExplosion(cleared.x, cleared.y + 10, '#f43f5e', true);
+            popups.push({ x: cleared.x, y: cleared.y, text: `💥 装甲击破 -1 (+${pts})`, color: '#fde047', life: 1.0, maxLife: 1.0 });
+            enterBossMissileRound();
           } else {
-            showToast(`🚀 进入 Wave ${wave}！敌军加速！`);
+            // Boss defeated!
+            SFX.bossBoom();
+            triggerExplosion(cleared.x, cleared.y, '#fde047', true);
+            popups.push({ x: cleared.x, y: cleared.y, text: `🏆 巨兽击毁 +${pts}`, color: '#fde047', life: 1.2, maxLife: 1.2 });
+            enemies = enemies.filter(en => en !== cleared && !en.isMissile);
+            activeEnemy = null;
+            bossState.active = false;
+            triggerCampaignVictory();
           }
-          if (wave % 2 === 0) spawnEnemy(true);
+        }
+        // Case C: Supply Drone, Boss Missile, Normal/Fast/Unshielded Ship, or Endless Boss
+        else {
+          const mult = cleared.isBoss ? 35 : (cleared.kind === 'fast' ? 16 : 12);
+          const pts = completedText.length * mult + Math.min(80, combo * 3);
+          score += pts; kills++;
+          statsStore.totalKills = (statsStore.totalKills || 0) + 1;
+          if (score > (statsStore.bestScore || 0)) statsStore.bestScore = score;
+          saveStats();
+
+          if (cleared.isSupply) {
+            triggerExplosion(cleared.x, cleared.y, cleared.color, false);
+            activateSupplyReward(cleared);
+          } else if (cleared.isBoss) {
+            SFX.bossBoom();
+            triggerExplosion(cleared.x, cleared.y, '#fde047', true);
+            popups.push({ x: cleared.x, y: cleared.y, text: `🏆 BOSS +${pts}`, color: '#fde047', life: 1.0, maxLife: 1.0 });
+          } else {
+            SFX.boom();
+            triggerExplosion(cleared.x, cleared.y, cleared.color, cleared.isElite || cleared.kind === 'shield');
+            popups.push({ x: cleared.x, y: cleared.y, text: `+${pts}`, color: '#7dd3fc', life: 0.7, maxLife: 0.7 });
+          }
+
+          enemies = enemies.filter(en => en !== cleared);
+          activeEnemy = null;
+
+          if (gameType === 'campaign') {
+            if (cleared.isMain) {
+              stageResolved++;
+              for (const ms of supplyMilestones) {
+                if (!ms.done && stageResolved >= ms.at && stageResolved < stageTotal) {
+                  ms.done = true;
+                  spawnSupplyDrone(ms.type);
+                }
+              }
+              checkCampaignAdvance();
+            } else if (cleared.isMissile && bossState && bossState.phase === 'missiles') {
+              const anyMissilesLeft = enemies.some(e => e.isMissile);
+              if (!anyMissilesLeft && bossState.missilesToSpawn <= 0) {
+                enterBossCoreRound();
+              }
+            }
+          } else {
+            const nextWave = 1 + Math.floor(kills / 10);
+            if (nextWave > wave) {
+              wave = nextWave;
+              if (lives < 5) {
+                lives++; SFX.heal();
+                showToast(`🚀 进入 Wave ${wave} · 护盾恢复 +1 ❤️`);
+              } else {
+                showToast(`🚀 进入 Wave ${wave}！敌军加速！`);
+              }
+              if (wave % 2 === 0) spawnEndlessEnemy(true);
+            }
+          }
         }
       }
     } else {
       combo = 0; SFX.wrong();
+      const suggested = pickSuggestedTarget();
       const expectedChar = activeEnemy
         ? activeEnemy.text[activeEnemy.typed]
-        : (enemies.length ? enemies.reduce((a, b) => (a.y > b.y ? a : b)).text[0] : '');
+        : (suggested ? suggested.text[0] : '');
       if (expectedChar) {
         const wk = expectedChar.toUpperCase();
         weakKeys[wk] = (weakKeys[wk] || 0) + 1;
       }
-      if (activeEnemy && caseSensitive && activeEnemy.text[activeEnemy.typed].toUpperCase() === ch.toUpperCase()) {
+      if (activeEnemy && caseSensitive && activeEnemy.text[activeEnemy.typed] && activeEnemy.text[activeEnemy.typed].toUpperCase() === ch.toUpperCase()) {
         popups.push({ x: shipX, y: H - 72, text: '注意大小写 (Shift)', color: '#fb7185', life: 0.7, maxLife: 0.7 });
       }
       if (kEl) { kEl.classList.add('wrong'); setTimeout(() => kEl.classList.remove('wrong'), 140); }
@@ -1078,59 +2330,120 @@
     updateHUD(); highlightNextKey();
   });
 
-  // ===== Drawing =====
-  function drawFighter(x, y, tilt) {
-    ctx.save(); ctx.translate(x, y); ctx.rotate(tilt);
-    const fl = 13 + Math.sin(animTime * 36) * 4;
-    [-8, 8].forEach(ox => {
-      ctx.fillStyle = weaponLv === 3 ? '#e879f9' : '#38bdf8';
-      ctx.beginPath(); ctx.moveTo(ox - 3.5, 14); ctx.lineTo(ox + 3.5, 14); ctx.lineTo(ox, 14 + fl); ctx.fill();
-      ctx.fillStyle = '#fef08a';
-      ctx.beginPath(); ctx.moveTo(ox - 1.8, 14); ctx.lineTo(ox + 1.8, 14); ctx.lineTo(ox, 14 + fl * 0.55); ctx.fill();
-    });
-    ctx.fillStyle = '#e2e8f0';
-    ctx.beginPath();
-    ctx.moveTo(0, -25); ctx.lineTo(27, 10); ctx.lineTo(21, 16); ctx.lineTo(7, 10);
-    ctx.lineTo(-7, 10); ctx.lineTo(-21, 16); ctx.lineTo(-27, 10); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#ef4444';
-    ctx.beginPath(); ctx.moveTo(-9, -6); ctx.lineTo(-23, 10); ctx.lineTo(-16, 13); ctx.lineTo(-6, 2); ctx.closePath(); ctx.fill();
-    ctx.beginPath(); ctx.moveTo(9, -6); ctx.lineTo(23, 10); ctx.lineTo(16, 13); ctx.lineTo(6, 2); ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#38bdf8'; ctx.beginPath(); ctx.ellipse(0, -3, 4.5, 10, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.ellipse(0, -6, 1.8, 4.4, 0, 0, Math.PI * 2); ctx.fill();
-    ctx.restore();
-  }
-
+  // ===== Battlefield Drawing =====
   function drawEnemyShip(en) {
     const isLocked = en === activeEnemy;
-    const isDanger = en.y > H - 155;
+    const isDanger = !en.isSupply && !en.isBoss && en.y > H - 155;
     ctx.save(); ctx.translate(en.x, en.y);
-    const sz = en.isBoss ? 1.75 : (en.isElite ? 1.2 : 0.95);
-    ctx.fillStyle = en.hitFlash > 0 ? '#ffffff' : (isDanger ? '#f43f5e' : en.color);
-    ctx.beginPath();
-    ctx.moveTo(0, 15 * sz); ctx.lineTo(20 * sz, -9 * sz); ctx.lineTo(9 * sz, -14 * sz);
-    ctx.lineTo(0, -5 * sz); ctx.lineTo(-9 * sz, -14 * sz); ctx.lineTo(-20 * sz, -9 * sz);
-    ctx.closePath(); ctx.fill();
-    ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.arc(0, 0, 4 * sz, 0, Math.PI * 2); ctx.fill();
 
-    if (isLocked) {
-      ctx.strokeStyle = isDanger ? '#fb7185' : '#fde047'; ctx.lineWidth = 2;
-      ctx.beginPath(); ctx.arc(0, 0, 23 * sz, animTime * 4.5, animTime * 4.5 + Math.PI * 1.4); ctx.stroke();
+    if (en.kind === 'campaignBoss') {
+      // Multi-HP Stage 4 Orbital Boss
+      const pulse = 1 + Math.sin(animTime * 5) * 0.04;
+      ctx.save(); ctx.scale(pulse, pulse);
+      ctx.fillStyle = en.hitFlash > 0 ? '#ffffff' : (en.invulnerable ? '#475569' : '#e11d48');
+      ctx.beginPath();
+      ctx.moveTo(0, 26); ctx.lineTo(46, 2); ctx.lineTo(36, -20); ctx.lineTo(14, -14);
+      ctx.lineTo(0, -26); ctx.lineTo(-14, -14); ctx.lineTo(-36, -20); ctx.lineTo(-46, 2);
+      ctx.closePath(); ctx.fill();
+      ctx.strokeStyle = en.invulnerable ? '#38bdf8' : '#fde047';
+      ctx.lineWidth = 2; ctx.stroke();
+      ctx.fillStyle = en.invulnerable ? '#38bdf8' : '#fef08a';
+      ctx.beginPath(); ctx.arc(0, 0, 9, 0, Math.PI * 2); ctx.fill();
+      if (en.invulnerable) {
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.7)'; ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(0, 0, 48, 0, Math.PI * 2); ctx.stroke();
+      }
+      ctx.restore();
+    } else if (en.isSupply) {
+      // Supply Drone Pod
+      ctx.fillStyle = en.hitFlash > 0 ? '#fff' : en.color;
+      ctx.beginPath(); ctx.roundRect(-15, -13, 30, 24, 8); ctx.fill();
+      ctx.strokeStyle = '#fef08a'; ctx.lineWidth = 2; ctx.stroke();
+      ctx.font = '14px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(en.supplyType === 'freeze' ? '❄️' : '💚', 0, -1);
+    } else if (en.isMissile) {
+      // Boss Homing/Falling Missile
+      ctx.fillStyle = en.hitFlash > 0 ? '#fff' : '#fb7185';
+      ctx.beginPath();
+      ctx.moveTo(0, 15); ctx.lineTo(8, -4); ctx.lineTo(5, -14); ctx.lineTo(-5, -14); ctx.lineTo(-8, -4);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#fde047';
+      ctx.beginPath(); ctx.arc(0, -16, 3.5 + Math.sin(animTime * 28), 0, Math.PI * 2); ctx.fill();
+    } else {
+      // Normal / Shield / Fast / Endless Boss Ship
+      const sz = en.isBoss ? 1.75 : (en.kind === 'shield' ? 1.18 : (en.kind === 'fast' ? 0.88 : (en.isElite ? 1.18 : 0.96)));
+      if (en.kind === 'fast') {
+        // Speed trail
+        ctx.fillStyle = 'rgba(251, 146, 60, 0.35)';
+        ctx.beginPath(); ctx.moveTo(-7, -12); ctx.lineTo(7, -12); ctx.lineTo(0, -34); ctx.closePath(); ctx.fill();
+      }
+      ctx.fillStyle = en.hitFlash > 0 ? '#ffffff' : (isDanger ? '#f43f5e' : en.color);
+      ctx.beginPath();
+      ctx.moveTo(0, 15 * sz); ctx.lineTo(20 * sz, -9 * sz); ctx.lineTo(9 * sz, -14 * sz);
+      ctx.lineTo(0, -5 * sz); ctx.lineTo(-9 * sz, -14 * sz); ctx.lineTo(-20 * sz, -9 * sz);
+      ctx.closePath(); ctx.fill();
+      ctx.fillStyle = '#fef08a'; ctx.beginPath(); ctx.arc(0, 0, 4 * sz, 0, Math.PI * 2); ctx.fill();
+
+      // Active Energy Shield Ring for 2-phase Shield Ship
+      if (en.kind === 'shield' && en.shieldHp > 1) {
+        ctx.strokeStyle = 'rgba(56, 189, 248, 0.9)';
+        ctx.lineWidth = 2.6;
+        ctx.beginPath(); ctx.arc(0, 0, 23 * sz, 0, Math.PI * 2); ctx.stroke();
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.14)';
+        ctx.fill();
+      }
+
+      if (isLocked) {
+        ctx.strokeStyle = isDanger ? '#fb7185' : '#fde047'; ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(0, 0, 25 * sz, animTime * 4.5, animTime * 4.5 + Math.PI * 1.4); ctx.stroke();
+      }
+    }
+
+    // Label Box
+    const isBossEnt = en.kind === 'campaignBoss';
+    const by = isBossEnt ? 34 : (en.isBoss ? 32 : 21);
+
+    if (en.invulnerable) {
+      const boxW = 148, boxH = 38;
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.88)';
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.5)';
+      ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.roundRect(-boxW / 2, by, boxW, boxH, 10); ctx.fill(); ctx.stroke();
+      ctx.font = '700 12px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
+      ctx.fillStyle = '#7dd3fc'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('🛡️ 拦截导弹破除护盾', 0, by + boxH / 2);
+      ctx.restore();
+      return;
     }
 
     ctx.font = '800 18px ui-monospace, SFMono-Regular, Menlo, monospace';
     const tw = ctx.measureText(en.text).width;
-    const boxW = Math.max(56, tw + 22);
+    const extraBadgeW = (en.kind === 'shield' && en.shieldHp > 1) ? 24 : 0;
+    const boxW = Math.max(58, tw + 24 + extraBadgeW);
     const boxH = en.hint ? 46 : 32;
-    const by = 15 * sz + 6;
 
-    ctx.fillStyle = isDanger ? 'rgba(69, 10, 26, 0.92)' : (isLocked ? 'rgba(30, 41, 59, 0.95)' : 'rgba(10, 16, 34, 0.9)');
-    ctx.strokeStyle = isDanger ? '#fb7185' : (isLocked ? '#facc15' : en.color);
-    ctx.lineWidth = isLocked || isDanger ? 2.5 : 1.5;
+    ctx.fillStyle = en.isSupply
+      ? 'rgba(8, 47, 73, 0.92)'
+      : (isDanger ? 'rgba(69, 10, 26, 0.93)' : (isLocked ? 'rgba(30, 41, 59, 0.96)' : 'rgba(10, 16, 34, 0.9)'));
+    ctx.strokeStyle = en.isSupply
+      ? en.color
+      : (isDanger ? '#fb7185' : (isLocked ? '#facc15' : (en.kind === 'shield' && en.shieldHp > 1 ? '#38bdf8' : en.color)));
+    ctx.lineWidth = isLocked || isDanger || isBossEnt ? 2.5 : 1.6;
+    if (en.isSupply) ctx.setLineDash([5, 3]);
     ctx.beginPath(); ctx.roundRect(-boxW / 2, by, boxW, boxH, 10); ctx.fill(); ctx.stroke();
+    ctx.setLineDash([]);
 
     ctx.textBaseline = 'middle'; ctx.textAlign = 'left';
-    let cx = -tw / 2;
+    let cx = -(tw + extraBadgeW) / 2;
     const ty = en.hint ? by + 16 : by + boxH / 2 + 1;
+
+    if (en.kind === 'shield' && en.shieldHp > 1) {
+      ctx.font = '13px sans-serif';
+      ctx.fillText('🛡️', cx, ty);
+      cx += 22;
+      ctx.font = '800 18px ui-monospace, SFMono-Regular, Menlo, monospace';
+    }
+
     for (let i = 0; i < en.text.length; i++) {
       const ch = en.text[i];
       if (ch === ' ' && i >= en.typed) {
@@ -1143,7 +2456,7 @@
     }
     if (en.hint) {
       ctx.font = '600 11px -apple-system, BlinkMacSystemFont, "PingFang SC", sans-serif';
-      ctx.fillStyle = en.isBoss ? '#fda4af' : '#94a3b8';
+      ctx.fillStyle = en.isSupply ? '#fde047' : (en.isBoss || en.isMissile ? '#fda4af' : '#94a3b8');
       ctx.textAlign = 'center';
       ctx.fillText(en.hint, 0, by + 35);
     }
@@ -1165,13 +2478,21 @@
     if (bgCanvas) ctx.drawImage(bgCanvas, 0, 0, W, H);
     else { ctx.fillStyle = '#040714'; ctx.fillRect(0, 0, W, H); }
 
-    // Faint defense line
-    ctx.strokeStyle = 'rgba(244, 63, 94, 0.16)';
+    // Ice freeze battlefield aura
+    if (freezeTimer > 0.05) {
+      ctx.strokeStyle = 'rgba(34, 211, 238, 0.35)';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(2, 2, W - 4, H - 4);
+    }
+
+    // Defense line
+    ctx.strokeStyle = 'rgba(244, 63, 94, 0.18)';
     ctx.setLineDash([6, 6]); ctx.lineWidth = 1;
     ctx.beginPath(); ctx.moveTo(14, H - 80); ctx.lineTo(W - 14, H - 80); ctx.stroke();
     ctx.setLineDash([]);
 
-    const starFactor = (running && !paused) ? 1.0 : 0.35;
+    const slowMul = freezeTimer > 0 ? 0.45 : 1.0;
+    const starFactor = (running && !paused) ? slowMul : 0.35;
     for (const layer of starLayers) {
       ctx.fillStyle = layer[0] ? layer[0].c : '#fff';
       for (const s of layer) {
@@ -1181,36 +2502,119 @@
       }
     }
 
-    const targetX = activeEnemy ? activeEnemy.x : W / 2;
+    const aimTarget = (activeEnemy && !activeEnemy.invulnerable) ? activeEnemy : null;
+    const targetX = aimTarget ? aimTarget.x : W / 2;
     const dxShip = targetX - shipX;
     shipX += dxShip * Math.min(1, dt * 6);
     shipTilt = Math.max(-0.26, Math.min(0.26, dxShip * 0.0024));
 
-    if (running && !paused) {
+    if (running && !paused && !stageFinishing) {
       activeMs += dt * 1000;
-      spawnAccum += dt;
-      const baseInt = { slow: 2.5, mid: 1.8, fast: 1.25, hell: 0.85 }[selectedSpeed];
-      const interval = Math.max(0.55, baseInt - (wave - 1) * 0.1);
-      const maxOnScreen = selectedSpeed === 'hell' ? 7 : 5;
-      if (spawnAccum >= interval && enemies.length < maxOnScreen) { spawnAccum = 0; spawnEnemy(false); highlightNextKey(); }
-      if (enemies.length === 0) { spawnAccum = 0; spawnEnemy(false); highlightNextKey(); }
+      if (freezeTimer > 0) {
+        freezeTimer = Math.max(0, freezeTimer - dt);
+        updateCampaignBar();
+      }
 
+      if (gameType === 'campaign') {
+        // 1. Spawn pre-built main offensive queue with word-length-aware pacing
+        if (stageSpawned < campaignQueue.length) {
+          spawnAccum += dt;
+          const baseInt = { slow: 2.35, mid: 1.85, fast: 1.35, hell: 0.98 }[selectedSpeed];
+          const lenScale = isSingleCharMode() ? 1.0 : (1 + Math.min(1.6, (avgWordLen - 1) * 0.15));
+          const interval = baseInt * currentStageCfg.intMul * lenScale;
+          const maxMain = isSingleCharMode() ? currentStageCfg.maxSingle : currentStageCfg.maxMulti;
+          const activeMainCount = enemies.filter(e => e.isMain).length;
+
+          // Fast kids get quick next-spawn (0.42s) when screen is clear; slower kids get capped on-screen enemies
+          if ((activeMainCount === 0 && spawnAccum >= 0.42) || (spawnAccum >= interval && activeMainCount < maxMain)) {
+            spawnAccum = 0;
+            spawnCampaignShip(campaignQueue[stageSpawned++]);
+            highlightNextKey();
+          }
+        }
+
+        // 2. Stage 4 Boss intro & missile round controller
+        if (bossState) {
+          if (!bossState.active) {
+            bossState.introTimer -= dt;
+            if (bossState.introTimer <= 0) deployBossEntity();
+          } else if (bossState.phase === 'missiles' && bossState.missilesToSpawn > 0) {
+            bossState.missileGapTimer -= dt;
+            if (bossState.missileGapTimer <= 0) {
+              bossState.missilesToSpawn--;
+              bossState.missileGapTimer = 0.88;
+              spawnBossMissile();
+            }
+          }
+        }
+      } else {
+        // Endless Mode spawning
+        spawnAccum += dt;
+        const baseInt = { slow: 2.5, mid: 1.8, fast: 1.25, hell: 0.85 }[selectedSpeed];
+        const interval = Math.max(0.55, baseInt - (wave - 1) * 0.1);
+        const maxOnScreen = selectedSpeed === 'hell' ? 7 : 5;
+        if (spawnAccum >= interval && enemies.length < maxOnScreen) { spawnAccum = 0; spawnEndlessEnemy(false); highlightNextKey(); }
+        if (enemies.length === 0) { spawnAccum = 0; spawnEndlessEnemy(false); highlightNextKey(); }
+      }
+
+      // Move enemies & check defense line
       for (let i = enemies.length - 1; i >= 0; i--) {
         const en = enemies[i];
-        en.y += en.vy * dt; en.x += en.vx * dt;
-        const half = (en.boxW || 80) / 2 + 12;
-        if (en.x < half) { en.x = half; en.vx = Math.abs(en.vx); }
-        if (en.x > W - half) { en.x = W - half; en.vx = -Math.abs(en.vx); }
+        const spdFactor = en.isSupply ? 1.0 : slowMul;
+
+        if (en.kind === 'campaignBoss') {
+          if (en.y < en.targetY) en.y = Math.min(en.targetY, en.y + 95 * dt);
+          en.x += en.vx * spdFactor * dt;
+          const half = Math.max(85, (en.boxW || 130) / 2 + 24);
+          if (en.x < half) { en.x = half; en.vx = Math.abs(en.vx); }
+          if (en.x > W - half) { en.x = W - half; en.vx = -Math.abs(en.vx); }
+        } else {
+          en.y += en.vy * spdFactor * dt;
+          en.x += en.vx * spdFactor * dt;
+          const half = (en.boxW || 80) / 2 + 12;
+          if (en.x < half) { en.x = half; en.vx = Math.abs(en.vx); }
+          if (en.x > W - half) { en.x = W - half; en.vx = -Math.abs(en.vx); }
+        }
         if (en.hitFlash > 0) en.hitFlash = Math.max(0, en.hitFlash - dt);
 
-        if (en.y >= H - 88) {
-          lives--; combo = 0; SFX.damage();
-          missedWords.push({ text: en.text, hint: en.hint || '' });
-          triggerExplosion(en.x, H - 70, '#ef4444', true);
+        if (en.kind !== 'campaignBoss' && en.y >= H - 88) {
           if (activeEnemy === en) activeEnemy = null;
           enemies.splice(i, 1);
-          updateHUD(); highlightNextKey();
-          if (lives <= 0) openMenu(true);
+
+          // Rule 3: Leaking a supply drone ONLY loses the reward (no life loss, no missedCount penalty!)
+          if (en.isSupply) {
+            popups.push({ x: en.x, y: H - 82, text: '补给飞走', color: '#94a3b8', life: 0.65, maxLife: 0.65 });
+            highlightNextKey();
+            continue;
+          }
+
+          lives--; combo = 0; missedCount++;
+          SFX.damage();
+          if (!en.isMissile) missedWords.push({ text: en.text, hint: en.hint || '' });
+          triggerExplosion(en.x, H - 70, '#ef4444', true);
+
+          if (gameType === 'campaign') {
+            if (en.isMain) stageResolved++;
+            updateHUD(); highlightNextKey();
+            if (lives <= 0) {
+              openCampaignResult(false);
+              break;
+            }
+            if (en.isMain) {
+              checkCampaignAdvance();
+            } else if (en.isMissile && bossState && bossState.phase === 'missiles') {
+              const anyMissilesLeft = enemies.some(e => e.isMissile);
+              if (!anyMissilesLeft && bossState.missilesToSpawn <= 0) {
+                enterBossCoreRound();
+              }
+            }
+          } else {
+            updateHUD(); highlightNextKey();
+            if (lives <= 0) {
+              openMenu(true);
+              break;
+            }
+          }
         }
       }
     }
@@ -1251,7 +2655,7 @@
     }
     ctx.globalAlpha = 1;
 
-    drawFighter(shipX, H - 34, shipTilt);
+    renderFighterModel(ctx, shipX, H - 34, shipTilt, selectedFighter, weaponLv, animTime);
 
     ctx.font = '800 16px -apple-system, BlinkMacSystemFont, sans-serif'; ctx.textAlign = 'center';
     for (let i = popups.length - 1; i >= 0; i--) {

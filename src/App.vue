@@ -18,6 +18,7 @@ const cnStats = ref({ bestScore: 0, totalIdioms: 0, totalStars: 0 })
 const poetryStats = ref({ bestScore: 0, totalPoems: 0 })
 const survivorStats = ref({ bestScore: 0, bestKills: 0 })
 const melonStats = ref({ bestScore: 0, melons: 0 })
+const fruitStats = ref({ credit: 200, bestWin: 0, totalSpins: 0 })
 const typingStats = ref({ bestScore: 0, bestWpm: 0, totalKills: 0 })
 
 const currentGame = computed(() => PUBLIC_GAMES[selectedIndex.value] || PUBLIC_GAMES[0])
@@ -78,6 +79,9 @@ function refreshState() {
     melonStats.value = JSON.parse(localStorage.getItem('lp_melon_stats_v1') || '{"bestScore":0,"melons":0}')
   } catch { /* ignore */ }
   try {
+    fruitStats.value = JSON.parse(localStorage.getItem('lp_fruit_slot_v1') || '{}') ?? {}
+  } catch { /* ignore */ }
+  try {
     typingStats.value = JSON.parse(localStorage.getItem('lp_typing_stats_v1') || '{"bestScore":0,"bestWpm":0,"totalKills":0}')
   } catch { /* ignore */ }
 }
@@ -112,6 +116,15 @@ function openReferralHub() {
 
 const currentMetrics = computed(() => {
   const id = currentGame.value?.id
+  if (id === 'fruit-slot') {
+    return {
+      bestLabel: '单局最高赢得',
+      bestVal: `${fruitStats.value.bestWin || 0} 币`,
+      statLabel: '当前欢乐币',
+      statVal: `${fruitStats.value.credit ?? 200} 币`,
+      roundCount: `${fruitStats.value.totalSpins || 0} 局`
+    }
+  }
   if (id === 'melon-merge') {
     return {
       bestLabel: '最高得分',
@@ -294,8 +307,25 @@ onUnmounted(() => {
 
     <!-- 动态右侧主视觉艺术装饰（随选中游戏丝滑切换） -->
     <div class="ps-hero-art" :key="currentGame.id" aria-hidden="true">
+      <!-- 怀旧水果机主题艺术 -->
+      <svg v-if="currentGame.id === 'fruit-slot'" viewBox="0 0 560 440" class="art-svg">
+        <defs>
+          <radialGradient id="gFruit" cx="50%" cy="50%" r="50%">
+            <stop offset="0%" stop-color="#f4d797" stop-opacity="0.52" />
+            <stop offset="55%" stop-color="#94d4c5" stop-opacity="0.28" />
+            <stop offset="100%" stop-color="#a7d8e7" stop-opacity="0" />
+          </radialGradient>
+        </defs>
+        <circle cx="330" cy="215" r="195" fill="url(#gFruit)" />
+        <rect x="210" y="85" width="240" height="260" rx="24" fill="#f7fcf6" stroke="#f4d797" stroke-width="5" />
+        <rect x="236" y="110" width="188" height="42" rx="8" fill="#ddf1ee" stroke="#86bcb3" stroke-width="2.5" />
+        <text x="330" y="139" fill="#175d49" font-family="monospace" font-size="28" font-weight="900" text-anchor="middle">BAR ×120</text>
+        <circle cx="330" cy="235" r="62" fill="#d8eee8" stroke="#8fbaa9" stroke-width="4" stroke-dasharray="8 6" />
+        <text x="330" y="245" fill="#1f6756" font-size="30" font-weight="900" text-anchor="middle">大满贯</text>
+      </svg>
+
       <!-- 萌果大合成主题艺术 -->
-      <svg v-if="currentGame.id === 'melon-merge'" viewBox="0 0 560 440" class="art-svg">
+      <svg v-else-if="currentGame.id === 'melon-merge'" viewBox="0 0 560 440" class="art-svg">
         <defs>
           <radialGradient id="gMelon" cx="50%" cy="50%" r="50%">
             <stop offset="0%" stop-color="#facc15" stop-opacity="0.46" />
@@ -520,7 +550,7 @@ onUnmounted(() => {
           <span>{{ currentGame.heroTag }}</span>
         </div>
 
-        <h1 class="ps-hero-title">{{ currentGame.title }}</h1>
+        <h1 class="ps-hero-title" :class="{ 'ps-hero-title--fruit': currentGame.id === 'fruit-slot' }">{{ currentGame.title }}</h1>
         <p class="ps-hero-desc">{{ currentGame.description }}</p>
 
         <div class="ps-tags">
@@ -544,7 +574,7 @@ onUnmounted(() => {
           </button>
 
           <button
-            v-if="paywallEnabled && !isVip && currentGame.id !== 'star-survivor'"
+            v-if="paywallEnabled && !isVip && currentGame.id !== 'star-survivor' && currentGame.id !== 'fruit-slot'"
             type="button"
             class="ps-vip-pill"
             @click="openVipModal"
@@ -558,7 +588,7 @@ onUnmounted(() => {
       <aside class="ps-trophy-card">
         <div class="trophy-head">
           <span class="trophy-title">🏆 个人战绩</span>
-          <span class="trophy-grade">{{ (currentGame.id === 'star-survivor' || currentGame.id === 'melon-merge') ? '休闲畅玩 · 云端榜单' : '1~6 年级畅玩' }}</span>
+          <span class="trophy-grade">{{ (currentGame.id === 'star-survivor' || currentGame.id === 'melon-merge' || currentGame.id === 'fruit-slot') ? '休闲畅玩 · 怀旧街机' : '1~6 年级畅玩' }}</span>
         </div>
 
         <div class="trophy-grid">
@@ -572,7 +602,11 @@ onUnmounted(() => {
           </div>
         </div>
 
-        <div class="trophy-bar-wrap">
+        <div v-if="currentGame.id === 'fruit-slot'" class="trophy-bar-head">
+          <span>已游玩</span>
+          <span>{{ currentMetrics.roundCount }}</span>
+        </div>
+        <div v-else class="trophy-bar-wrap">
           <div class="trophy-bar-head">
             <span>精通进度</span>
             <span>{{ currentMetrics.progressPct }}%</span>
@@ -917,6 +951,10 @@ onUnmounted(() => {
   letter-spacing: 0.5px;
   margin-bottom: 12px;
   text-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+}
+.ps-hero-title--fruit {
+  font-size: clamp(1.9rem, 3.7vw, 3.1rem);
+  text-wrap: balance;
 }
 .ps-hero-desc {
   font-size: clamp(0.92rem, 1.25vw, 1.04rem);

@@ -7,3 +7,10 @@ dist/
 .env.deploy
 !.env.example
 !.env.deploy.example
+
+# Python & LivePhoto runtime artifacts
+__pycache__/
+*.pyc
+.venv/
+livephoto-demo/data/
+livephoto-demo/liveportrait_engine/

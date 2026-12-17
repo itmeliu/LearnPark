@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>轻动实况 Studio · 本地开源 Apple Live Photo 工作台</title>
+  <link rel="icon" href="static/assets/icon.png" type="image/png" />
+  <link rel="stylesheet" href="static/styles.css?v=3.1.0" />
+</head>
+<body>
+  <div class="pc-app">
+    <!-- Top Desktop Header -->
+    <header class="pc-header">
+      <div class="header-left">
+        <img src="static/assets/icon.png" alt="轻动实况 Studio" class="brand-logo" />
+        <div class="brand-meta">
+          <h1 id="appName">轻动实况 Studio</h1>
+          <p>本地开源 Apple Live Photo 生成工作台 · 零大模型 API 依赖</p>
+        </div>
+      </div>
+
+      <!-- 3 Studio Modes -->
+      <nav class="mode-tabs" role="tablist" aria-label="生成模式">
+        <button type="button" class="mode-tab active" data-mode="portrait" role="tab" aria-selected="true">
+          <span class="tab-dot"></span>
+          人像微动实况
+        </button>
+        <button type="button" class="mode-tab" data-mode="compare" role="tab" aria-selected="false">
+          <span class="tab-dot"></span>
+          双图对比实况
+        </button>
+        <button type="button" class="mode-tab" data-mode="beauty" role="tab" aria-selected="false">
+          <span class="tab-dot"></span>
+          美颜渐变实况
+        </button>
+      </nav>
+
+      <div class="header-right">
+        <div class="engine-pill" id="engineStatusPill" title="本地开源引擎状态">
+          <span class="status-dot"></span>
+          <span id="engineStatusText">引擎检测中…</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Two-Column PC Workspace -->
+    <main class="workspace">
+      <!-- LEFT COLUMN: Controls & Upload -->
+      <section class="panel control-panel">
+        <!-- Mode Intro Banner -->
+        <div class="mode-banner" id="modeBanner">
+          <div class="mode-banner-title" id="modeBannerTitle">人像微动实况（开源 MediaPipe 478点驱动）</div>
+          <div class="mode-banner-desc" id="modeBannerDesc">
+            纯本地 CPU 识别面部五官关键点，自然驱动眨眼、微笑、轻歪头、微风拂面与呼吸微动，封装标准 Apple Live Photo（.JPG + .MOV）。
+          </div>
+        </div>
+
+        <!-- Upload Area: Single / Batch (Modes: portrait & beauty) -->
+        <div class="block" id="singleUploadBlock">
+          <div class="block-head">
+            <h3>1. 上传人像照片 <span class="muted" id="batchLimitHint">（支持批量，最多 10 张）</span></h3>
+            <div class="head-actions">
+              <button type="button" class="chip-btn" id="loadSampleBtn">一键加载示例图</button>
+              <button type="button" class="chip-btn ghost hidden" id="clearSingleBtn">清空</button>
+            </div>
+          </div>
+
+          <input type="file" id="singleFileInput" accept="image/jpeg,image/png,image/webp" multiple hidden />
+
+          <div class="dropzone" id="singleDropzone" tabindex="0">
+            <div class="dropzone-icon">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
+                <polyline points="17 8 12 3 7 8"></polyline>
+                <line x1="12" y1="3" x2="12" y2="15"></line>
+              </svg>
+            </div>
+            <div class="dropzone-title">拖拽照片到此处，或点击选择本地文件</div>
+            <div class="dropzone-sub">支持 JPG / PNG / WebP · 清晰正面或微侧人像效果最佳</div>
+          </div>
+
+          <div class="thumb-strip hidden" id="singleThumbStrip"></div>
+        </div>
+
+        <!-- Upload Area: Dual Before/After (Mode: compare) -->
+        <div class="block hidden" id="dualUploadBlock">
+          <div class="block-head">
+            <h3>1. 成对上传前后照片 <span class="muted">（按顺序一一配对）</span></h3>
+            <div class="head-actions">
+              <button type="button" class="chip-btn" id="loadDualSampleBtn">加载示例对比图</button>
+              <button type="button" class="chip-btn ghost hidden" id="clearDualBtn">清空</button>
+            </div>
+          </div>
+
+          <div class="dual-grid">
+            <div class="dual-col">
+              <div class="dual-label">变化前（Before）<span id="beforeCount" class="count-badge">0</span></div>
+              <input type="file" id="beforeFileInput" accept="image/jpeg,image/png,image/webp" multiple hidden />
+              <div class="dropzone compact" id="beforeDropzone">
+                <div class="dropzone-title">选择「前」照片</div>
+                <div class="dropzone-sub">支持多选自动配对</div>
+              </div>
+              <div class="thumb-strip compact hidden" id="beforeThumbStrip"></div>
+            </div>
+
+            <div class="dual-col">
+              <div class="dual-label">变化后（After）<span id="afterCount" class="count-badge">0</span></div>
+              <input type="file" id="afterFileInput" accept="image/jpeg,image/png,image/webp" multiple hidden />
+              <div class="dropzone compact" id="afterDropzone">
+                <div class="dropzone-title">选择「后」照片</div>
+                <div class="dropzone-sub">与左侧数量一致</div>
+              </div>
+              <div class="thumb-strip compact hidden" id="afterThumbStrip"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Style Selector: Portrait Styles (Mode: portrait) -->
+        <div class="block" id="portraitStyleBlock">
+          <div class="block-head">
+            <h3>2. 选择实况微动风格</h3>
+            <span class="muted">5 款自然动作 · 支持自定义提示词</span>
+          </div>
+          <div class="card-grid cols-2" id="portraitStyleGrid"></div>
+
+          <!-- Custom Prompt Box right after the 5 styles -->
+          <div class="custom-prompt-box">
+            <div class="prompt-head">
+              <label for="customPromptInput">自定义动作提示词 <span class="muted">（可选，留空则按上方所选风格执行）</span></label>
+              <button type="button" class="prompt-clear hidden" id="clearPromptBtn">清空</button>
+            </div>
+            <textarea
+              id="customPromptInput"
+              rows="2"
+              maxlength="300"
+              placeholder="例如：自然眨眼两下，缓慢向右侧轻歪头并露出温柔微笑，动作轻柔自然"
+            ></textarea>
+            <div class="prompt-tags" id="promptQuickTags">
+              <button type="button" class="prompt-tag" data-tag="自然眨眼">+ 眨眼</button>
+              <button type="button" class="prompt-tag" data-tag="温柔微笑">+ 微笑</button>
+              <button type="button" class="prompt-tag" data-tag="向右轻歪头">+ 轻歪头</button>
+              <button type="button" class="prompt-tag" data-tag="轻轻点头">+ 轻点头</button>
+              <button type="button" class="prompt-tag" data-tag="转眸看镜头">+ 转眸</button>
+              <button type="button" class="prompt-tag" data-tag="微风拂面发丝轻飘">+ 微风</button>
+              <button type="button" class="prompt-tag" data-tag="动作轻柔克制">+ 更轻柔</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Preset Selector: Beauty Presets (Mode: beauty) -->
+        <div class="block hidden" id="beautyPresetBlock">
+          <div class="block-head">
+            <h3>2. 选择本地美颜项目</h3>
+            <span class="muted">OpenCV 保边滤镜</span>
+          </div>
+          <div class="card-grid cols-2" id="beautyPresetGrid"></div>
+        </div>
+
+        <!-- Transition Selector: Motion Styles (Modes: compare & beauty) -->
+        <div class="block hidden" id="transitionStyleBlock">
+          <div class="block-head">
+            <h3 id="transitionStepTitle">2. 选择过渡动效</h3>
+            <span class="muted">手持微动 · 柔光过渡</span>
+          </div>
+          <div class="card-grid cols-2" id="motionStyleGrid"></div>
+        </div>
+
+        <!-- Parameters -->
+        <div class="block params-block">
+          <div class="block-head">
+            <h3>参数设置</h3>
+          </div>
+
+          <div class="param-grid">
+            <div class="param-item">
+              <label for="resolutionSelect">输出画幅</label>
+              <select id="resolutionSelect"></select>
+            </div>
+
+            <div class="param-item" id="portraitDurationWrap">
+              <label for="portraitDurationRange">实况时长：<strong id="portraitDurationVal">2.8s</strong></label>
+              <input type="range" id="portraitDurationRange" min="2.0" max="4.0" step="0.2" value="2.8" />
+            </div>
+
+            <div class="param-item">
+              <label for="intensityRange">动作幅度：<strong id="intensityVal">1.0x（自然）</strong></label>
+              <input type="range" id="intensityRange" min="0.5" max="1.5" step="0.1" value="1.0" />
+            </div>
+
+            <div class="param-item checkbox-item">
+              <label class="checkbox-label">
+                <input type="checkbox" id="watermarkCheckbox" />
+                <span>添加演示水印</span>
+              </label>
+            </div>
+          </div>
+
+          <!-- Compare / Beauty Timing Controls -->
+          <div class="timing-row hidden" id="compareTimingRow">
+            <div class="param-item">
+              <label for="beforeDurInput">前图停留 (s)</label>
+              <input type="number" id="beforeDurInput" min="0.3" max="2.5" step="0.1" value="0.8" />
+            </div>
+            <div class="param-item">
+              <label for="transDurInput">渐变过渡 (s)</label>
+              <input type="number" id="transDurInput" min="0.3" max="2.5" step="0.1" value="0.9" />
+            </div>
+            <div class="param-item">
+              <label for="afterDurInput">后图定格 (s)</label>
+              <input type="number" id="afterDurInput" min="0.3" max="2.5" step="0.1" value="0.8" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Primary Action -->
+        <div class="cta-bar">
+          <button type="button" class="primary-btn" id="generateBtn">
+            <span class="btn-spinner hidden" id="generateSpinner"></span>
+            <span id="generateBtnText">开始生成 Apple Live Photo</span>
+          </button>
+          <div class="cta-sub" id="ctaHint">纯本地开源 CPU 合成 · 自动写入 Apple 实况配对 UUID 与 mebx 元数据</div>
+        </div>
+      </section>
+
+      <!-- RIGHT COLUMN: Preview Stage & Batch Results -->
+      <section class="panel preview-panel">
+        <div class="preview-header">
+          <div>
+            <h2>实时预览与导出</h2>
+            <p class="muted" id="previewSubtitle">生成后可在此直接播放实况效果，并下载成对 .JPG + .MOV</p>
+          </div>
+          <a id="batchZipBtn" class="secondary-btn hidden" href="#" download>
+            一键批量打包下载 (.ZIP)
+          </a>
+        </div>
+
+        <!-- Empty State -->
+        <div class="empty-stage" id="emptyStage">
+          <div class="empty-live-badge">
+            <span class="live-ring"></span>
+            LIVE
+          </div>
+          <h3>等待生成实况图</h3>
+          <p>在左侧上传人像照片（或点击「一键加载示例图」），选择动作风格后点击生成，即可在此预览并导出标准 iPhone 实况图。</p>
+          <div class="feature-pills">
+            <span>MediaPipe 478 点人脸驱动</span>
+            <span>原生 .JPG + .MOV 配对</span>
+            <span>AirDrop 直入 iPhone 实况相册</span>
+            <span>浏览器 MP4 同步预览</span>
+          </div>
+        </div>
+
+        <!-- Processing State -->
+        <div class="loading-stage hidden" id="loadingStage">
+          <div class="loader-ring"></div>
+          <h3 id="loadingTitle">正在本地渲染实况图…</h3>
+          <p id="loadingDesc">正在执行人脸关键点检测、位移场动画渲染与 Apple Live Photo 封装</p>
+          <div class="elapsed-tag" id="elapsedTag">已耗时 0.0s</div>
+        </div>
+
+        <!-- Result Stage -->
+        <div class="result-stage hidden" id="resultStage">
+          <div class="stage-main">
+            <div class="player-frame">
+              <span class="live-pill">
+                <span class="live-pill-dot"></span>
+                LIVE
+              </span>
+              <video id="previewVideo" playsinline muted loop autoplay controls></video>
+            </div>
+
+            <div class="stage-sidebar">
+              <div class="result-title" id="activeItemTitle">-</div>
+              <div class="meta-chips" id="activeItemMeta"></div>
+
+              <!-- Before/After thumbnails (only for compare / beauty) -->
+              <div class="ba-preview hidden" id="baPreviewBox">
+                <div class="ba-card">
+                  <span>变化前</span>
+                  <img id="baBeforeImg" alt="变化前" />
+                </div>
+                <div class="ba-card">
+                  <span>变化后</span>
+                  <img id="baAfterImg" alt="变化后" />
+                </div>
+              </div>
+
+              <div class="download-stack">
+                <a id="dlZipBtn" class="primary-btn sm" href="#" download>
+                  下载实况包（.ZIP · 含 JPG + MOV）
+                </a>
+                <div class="download-row">
+                  <a id="dlJpgBtn" class="outline-btn" href="#" download>下载 .JPG</a>
+                  <a id="dlMovBtn" class="outline-btn" href="#" download>下载 .MOV</a>
+                  <a id="dlMp4Btn" class="outline-btn" href="#" download>下载 .MP4</a>
+                </div>
+              </div>
+
+              <div class="airdrop-guide">
+                <div class="guide-title">iPhone 实况相册验证步骤</div>
+                <ol>
+                  <li>下载上方 <strong>.ZIP</strong> 并解压，得到同名的 <code>.JPG</code> 和 <code>.MOV</code>。</li>
+                  <li>在 Mac / 电脑上<strong>同时选中这两个文件</strong>，通过隔空投送（AirDrop）发送至 iPhone。</li>
+                  <li>打开 iPhone 相册，左上角即显示 <strong>实况 (LIVE)</strong> 标识，长按播放丝滑动画。</li>
+                </ol>
+              </div>
+            </div>
+          </div>
+
+          <!-- Batch Items Strip -->
+          <div class="batch-gallery hidden" id="batchGallery">
+            <div class="gallery-title">本次批量结果（点击切换预览）</div>
+            <div class="gallery-list" id="galleryList"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <div class="toast hidden" id="toast"></div>
+  <script src="static/app.js?v=3.1.0"></script>
+</body>
+</html>

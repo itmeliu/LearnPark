@@ -6,6 +6,23 @@ export const CATEGORIES = [
 
 export const GAMES = [
   {
+    id: 'fruit-slot',
+    hidden: true,
+    title: '超级大满贯 · 怀旧水果机',
+    shortTitle: '大满贯',
+    subtitle: '24 格经典跑马灯 · 开火车 / 大三元 / 比倍大小',
+    heroTag: '怀旧街机 · 24 格跑马灯 · 虚拟欢乐币',
+    description: '用虚拟欢乐币选图案，等跑马灯停下后查看本局明细。遇到 LUCK 格会触发送灯奖励，包括开火车、大三元和大四喜。',
+    icon: '🎰',
+    category: 'arcade',
+    categoryLabel: '怀旧街机',
+    accent: 'linear-gradient(135deg, #a4e8d4, #f7d991)',
+    themeBg: 'radial-gradient(ellipse at 78% 28%, rgba(172, 225, 216, 0.65), transparent 63%), linear-gradient(125deg, #163e37 8%, #256557 60%, #4b887e)',
+    themeGlow: '#a6e1cb',
+    path: '/games/fruit-slot/index.html',
+    tags: ['24格跑马灯', '开火车/大三元', '比倍猜大小']
+  },
+  {
     id: 'melon-merge',
     boardKey: 'melon',
     title: '萌果大合成 · 缤纷大西瓜',
@@ -113,9 +130,9 @@ export const GAMES = [
     boardKey: 'typing',
     title: '雷电太空打字大冒险',
     shortTitle: '太空打字',
-    subtitle: '指法训练 · 1~6 年级单词短语',
-    heroTag: '十指盲打 · 拼完自动读英语',
-    description: '在星际战场跟着高亮十指指法练习键盘盲打，支持小学 1~6 年级英语单词、短语与拼音专项训练。',
+    subtitle: '星际闯关 · 1~6 年级单词短语',
+    heroTag: '星际三星闯关 · 十指盲打 · 战机机库',
+    description: '在星际战场跟着高亮十指指法闯关打 BOSS、攒星解锁酷炫战机，支持基准键、字母、1~6 年级英语词句与拼音训练。',
     icon: '🚀',
     category: 'typing',
     categoryLabel: '打字训练',
@@ -123,7 +140,7 @@ export const GAMES = [
     themeBg: 'radial-gradient(ellipse 78% 72% at 72% 38%, rgba(56, 189, 248, 0.34), rgba(99, 102, 241, 0.22) 45%, rgba(5, 7, 22, 0.96) 82%)',
     themeGlow: '#38bdf8',
     path: '/games/typing/index.html',
-    tags: ['十指指法', '1~6年级词库', '易错键诊断']
+    tags: ['星际闯关', '十指指法', '1~6年级词库']
   },
   {
     id: 'english-lesson18',
